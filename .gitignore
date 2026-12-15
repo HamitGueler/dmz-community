@@ -1,0 +1,15 @@
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+node_modules/
+.expo/
+dist/
+web-build/
+mobile/android/
+mobile/ios/
+*.log
+.env
+.env.*
+!.env.example

@@ -1,0 +1,61 @@
+using DMZ.Community.Api.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace DMZ.Community.Api.Data;
+
+public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Post> Posts => Set<Post>();
+    public DbSet<Reaction> Reactions => Set<Reaction>();
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<PushDevice> Devices => Set<PushDevice>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<User>(e =>
+        {
+            e.HasIndex(u => u.Email).IsUnique();
+            e.Property(u => u.Email).HasMaxLength(256);
+            e.Property(u => u.DisplayName).HasMaxLength(120);
+            e.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+            e.Property(u => u.Status).HasConversion<string>().HasMaxLength(20);
+        });
+        b.Entity<Post>(e =>
+        {
+            e.Property(p => p.Title).HasMaxLength(200);
+            e.Property(p => p.Body).HasMaxLength(4000);
+            e.Property(p => p.Place).HasMaxLength(200);
+            e.Property(p => p.Category).HasMaxLength(60);
+            e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
+            e.Property(p => p.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(p => p.PublishedAt);
+            e.HasIndex(p => p.StartsAt);
+        });
+        b.Entity<Reaction>(e =>
+        {
+            e.HasKey(r => new { r.PostId, r.UserId });
+            e.HasOne<Post>().WithMany().HasForeignKey(r => r.PostId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Campaign>(e =>
+        {
+            e.Property(c => c.Title).HasMaxLength(200);
+            e.Property(c => c.Description).HasMaxLength(2000);
+        });
+        b.Entity<PushDevice>(e =>
+        {
+            e.HasIndex(d => d.Token).IsUnique();
+            e.Property(d => d.Token).HasMaxLength(200);
+        });
+
+        // SQLite (Entwicklung und Tests) kann DateTimeOffset nicht sortieren; dort als Ticks speichern.
+        if (Database.IsSqlite())
+        {
+            var toBinary = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.DateTimeOffsetToBinaryConverter();
+            foreach (var prop in b.Model.GetEntityTypes().SelectMany(t => t.GetProperties())
+                         .Where(p => p.ClrType == typeof(DateTimeOffset) || p.ClrType == typeof(DateTimeOffset?)))
+                prop.SetValueConverter(toBinary);
+        }
+    }
+}
