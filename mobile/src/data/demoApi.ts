@@ -1,5 +1,6 @@
 import { Api, ApiError } from './api';
 import { canSee } from '../domain/rules';
+import { SPECIAL_DAYS_DEMO } from './specialDaysDemo';
 import { berlinToIso, berlinParts, dayKey } from '../domain/time';
 import { Campaign, Donation, Info, Member, MemberStatus, PrayerDay, Post, Profile, Session, UserRole } from '../domain/types';
 
@@ -105,6 +106,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     campaigns: async () => campaigns.filter((c) => c.active).map(withTotals),
     prayerTimes: async (d) => prayerDay(d || dayKey(new Date(now()).toISOString())),
     info: async () => info,
+    specialDays: async (from, to) => SPECIAL_DAYS_DEMO.filter((d) => d.date >= from && d.date <= to),
     login: async (email, password) => {
       const u = users.find((x) => x.email === email.trim().toLowerCase());
       if (!u || u.password !== password) throw new ApiError('E-Mail oder Passwort stimmt nicht.', 401);

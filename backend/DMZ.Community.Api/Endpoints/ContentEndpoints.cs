@@ -110,6 +110,20 @@ public static class ContentEndpoints
             return Results.Ok(lat is { } y && lon is { } x ? PrayerTimes.For(d, y, x) : PrayerTimes.For(d));
         });
 
+        // Besondere Tage (Weiße Tage, Aschura, Ramadan, Feste …) für einen Zeitraum von höchstens 400 Tagen.
+        g.MapGet("/special-days", (string? from, string? to) =>
+        {
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime);
+            DateOnly f = today, t = today.AddDays(60);
+            if (from is not null && !DateOnly.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out f))
+                return Results.ValidationProblem(AuthEndpoints.Err("from", "Datum als JJJJ-MM-TT angeben."));
+            if (to is not null && !DateOnly.TryParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t))
+                return Results.ValidationProblem(AuthEndpoints.Err("to", "Datum als JJJJ-MM-TT angeben."));
+            if (from is not null && to is null) t = f.AddDays(60);
+            if (t < f || t.DayNumber - f.DayNumber > 400) return Results.ValidationProblem(AuthEndpoints.Err("to", "Der Zeitraum darf höchstens 400 Tage umfassen."));
+            return Results.Ok(SpecialDays.Between(f, t));
+        });
+
         g.MapGet("/info", (IOptions<InfoOptions> o) =>
         {
             var i = o.Value;

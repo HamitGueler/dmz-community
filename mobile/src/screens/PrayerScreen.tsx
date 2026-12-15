@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useSession } from '../auth/session';
-import { HeaderPattern } from '../components/Icon';
 import { Icon } from '../components/Icon';
-import { Screen } from '../components/Screen';
+import { HeaderBand, Screen } from '../components/Screen';
 import { Button, Card, ErrorState, Loading, Notice, Select, SectionTitle, Text } from '../components/ui';
 import { useToast } from '../components/feedback';
 import { adhanAvailable, alertsSupported, syncPrayerAlerts } from '../data/prayerAlerts';
@@ -17,7 +16,6 @@ import { berlinParts, dayKey, formatDayLong, untilText } from '../domain/time';
 import { PrayerDay } from '../domain/types';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const PRAYER_LABEL: Record<AlertPrayer, string> = { fajr: 'Fadschr', dhuhr: 'Zuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' };
 
@@ -30,7 +28,6 @@ export function PrayerScreen() {
   const { settings, update } = useSettings();
   const place = placeById(settings.placeId);
   const at = useMemo(() => ({ lat: place.lat, lon: place.lon }), [place.lat, place.lon]);
-  const insets = useSafeAreaInsets();
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
   const today = dayKey(new Date(now).toISOString());
@@ -63,21 +60,24 @@ export function PrayerScreen() {
   const setOne = (p: AlertPrayer, m: AlertMode) => void apply({ ...settings, alerts: { ...settings.alerts, [p]: m } });
 
   const header = (
-    <View style={{ backgroundColor: colors.header, paddingTop: insets.top + 16, paddingHorizontal: space.xl, paddingBottom: 26, alignItems: 'center', overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', left: 45, top: -70, opacity: 0.09 }} pointerEvents="none"><HeaderPattern size={300} color="#FFFFFF" /></View>
+    <HeaderBand>
       <Text v="small" color={colors.onHeaderSoft} accessibilityRole="header">{formatDayLong(new Date(now).toISOString())} {p.year}{day ? ` · ${day.hijri}` : ''}</Text>
-      <Text color={colors.accent} style={{ fontSize: 14, marginTop: 18 }}>Nächstes Gebet</Text>
-      <Text color="#FFFFFF" style={{ fontSize: 44, fontWeight: '600', lineHeight: 50, marginTop: 4 }}>{next ? `${next.name} ${next.time}` : '–'}</Text>
-      {next ? (
-        <View style={{ marginTop: 12, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.headerGlass }}>
-          <Text color="#FFFFFF" style={{ fontSize: 14, fontWeight: '600' }}>noch {untilText(next.at, now).replace('in ', '')}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+        <View>
+          <Text color={colors.accent} style={{ fontSize: 13 }}>Nächstes Gebet</Text>
+          <Text color="#FFFFFF" style={{ fontSize: 34, fontWeight: '600', lineHeight: 40 }}>{next ? `${next.name} ${next.time}` : '–'}</Text>
         </View>
-      ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 }}>
+        {next ? (
+          <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.headerGlass }}>
+            <Text color="#FFFFFF" style={{ fontSize: 14, fontWeight: '600' }}>noch {untilText(next.at, now).replace('in ', '')}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
         <Icon name="pin" size={14} color={colors.onHeaderSoft} stroke={2} />
         <Text v="small" color={colors.onHeaderSoft}>{place.name}, Berlin · berechnete Gebetszeiten</Text>
       </View>
-    </View>
+    </HeaderBand>
   );
 
   return (

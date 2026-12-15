@@ -1,6 +1,6 @@
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
-import { Campaign, CampaignInput, Donation, DonationInput, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Campaign, CampaignInput, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 type Opts = { baseUrl: string; getToken: () => string | null; onUnauthorized?: () => void };
 
@@ -47,6 +47,7 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
     campaigns: () => get<Campaign[]>('/api/campaigns'),
     prayerTimes: (d, at) => get<PrayerDay>(`/api/prayer-times?date=${d}${at ? `&lat=${at.lat}&lon=${at.lon}` : ''}`),
     info: () => get<Info>('/api/info'),
+    specialDays: (from, to) => get<SpecialDay[]>(`/api/special-days?from=${from}&to=${to}`),
     login: (email, password) => call<Session>('POST', '/api/auth/login', { email, password }, false),
     register: (email, displayName, password) => call<Session>('POST', '/api/auth/register', { email, displayName, password }, false),
     me: () => get<Profile>('/api/me'),

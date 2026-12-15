@@ -42,7 +42,7 @@ export function HeaderBand({ children, onBack, backLabel = 'Zurück' }: { childr
   const insets = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: colors.header, paddingTop: insets.top + (onBack ? 4 : 16), paddingHorizontal: space.xl, paddingBottom: 18, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', right: -24, top: -52 }} pointerEvents="none" importantForAccessibility="no-hide-descendants"><LogoMark height={210} opacity={0.14} /></View>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: -34, alignItems: 'center' }} pointerEvents="none" importantForAccessibility="no-hide-descendants"><LogoMark height={270} opacity={0.2} /></View>
       {onBack ? (
         <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <Icon name="back" size={20} color={colors.accent} /><Text color={colors.accent} style={{ fontWeight: '600' }}>{backLabel}</Text>

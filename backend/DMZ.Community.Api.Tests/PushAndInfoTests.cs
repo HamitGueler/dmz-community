@@ -85,4 +85,59 @@ public class PushAndInfoTests
         Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().GetAsync("/api/prayer-times?lat=48.1&lon=11.5")).StatusCode);   // München
         Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().GetAsync("/api/prayer-times?lat=52.5")).StatusCode);            // lon fehlt
     }
+
+    static async Task<List<SpecialDays.Day>> Special(TestApp app, string from, string to) =>
+        await TestApp.Read<List<SpecialDays.Day>>(await app.Anonymous().GetAsync($"/api/special-days?from={from}&to={to}"));
+
+    [Fact]
+    public async Task Special_days_follow_the_hijri_calendar()
+    {
+        using var app = new TestApp();
+        // Aus dem Gebetszeiten-Test bekannt: 14.12.2026 ist der 5. Radschab 1448, also fallen die Weißen Tage auf den 22. bis 24.12.2026.
+        var days = await Special(app, "2026-12-20", "2026-12-26");
+        Assert.Equal(["2026-12-22", "2026-12-23", "2026-12-24"], days.Where(d => d.Id == "white-days").Select(d => d.Date).ToArray());
+        Assert.Contains(days, d => d.Id == "mon-thu" && d.Date == "2026-12-21");   // Montag
+        Assert.Contains(days, d => d.Id == "mon-thu" && d.Date == "2026-12-24");   // Donnerstag
+        Assert.Contains(days, d => d.Id == "friday" && d.Date == "2026-12-25");
+        Assert.Equal(days.Select(d => d.Date).OrderBy(x => x), days.Select(d => d.Date));
+    }
+
+    [Fact]
+    public async Task Special_days_cover_the_yearly_events_once_each()
+    {
+        using var app = new TestApp();
+        var year = await Special(app, "2027-01-01", "2027-12-31");
+        foreach (var id in new[] { "ramadan", "eid-fitr", "arafah", "eid-adha", "ashura" })
+            Assert.Single(year, d => d.Id == id);
+        Assert.Equal(6, year.Count(d => d.Id == "shawwal-six"));
+        Assert.InRange(year.Count(d => d.Id == "last-ten"), 9, 10);   // Ramadan hat 29 oder 30 Tage
+        // Zuckerfest liegt 29 oder 30 Tage nach Ramadan-Beginn
+        var span = DateOnly.Parse(year.Single(d => d.Id == "eid-fitr").Date).DayNumber - DateOnly.Parse(year.Single(d => d.Id == "ramadan").Date).DayNumber;
+        Assert.InRange(span, 29, 30);
+        // Aschura liegt rund zehn Tage nach Neujahr
+        Assert.Equal(9, DateOnly.Parse(year.Single(d => d.Id == "ashura").Date).DayNumber - DateOnly.Parse(year.Single(d => d.Id == "new-year").Date).DayNumber);
+    }
+
+    [Fact]
+    public async Task No_fasting_advice_on_eid_and_in_ramadan_white_days()
+    {
+        using var app = new TestApp();
+        var year = await Special(app, "2027-01-01", "2027-12-31");
+        var eidFitr = year.Single(d => d.Id == "eid-fitr").Date;
+        var eidAdha = DateOnly.Parse(year.Single(d => d.Id == "eid-adha").Date);
+        Assert.DoesNotContain(year, d => d.Date == eidFitr && d.Kind == "fasten");
+        for (var i = 0; i <= 3; i++)
+            Assert.DoesNotContain(year, d => d.Date == eidAdha.AddDays(i).ToString("yyyy-MM-dd") && d.Kind == "fasten");
+        var ramadan = DateOnly.Parse(year.Single(d => d.Id == "ramadan").Date);
+        Assert.DoesNotContain(year, d => d.Id == "white-days" && DateOnly.Parse(d.Date) >= ramadan && DateOnly.Parse(d.Date) < DateOnly.Parse(eidFitr));
+    }
+
+    [Fact]
+    public async Task Special_days_validate_the_range()
+    {
+        using var app = new TestApp();
+        Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().GetAsync("/api/special-days?from=2026-12-01&to=2028-12-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().GetAsync("/api/special-days?from=morgen")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await app.Anonymous().GetAsync("/api/special-days")).StatusCode);
+    }
 }

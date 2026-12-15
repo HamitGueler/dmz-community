@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings';
+export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book';
 
 /** Linien-Symbole im Stil der Design-Vorschau (24er Raster, runde Enden). Nur dekorativ; Beschriftung am Knopf. */
 export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { name: IconName; size?: number; color: string; stroke?: number; fill?: string }) {
@@ -28,6 +28,7 @@ export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { 
       {name === 'copy' && (<><Rect x="8" y="8" width="12" height="12" rx="2" {...p} /><Path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" {...p} /></>)}
       {name === 'people' && (<><Circle cx="9" cy="8" r="3" {...p} /><Path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6" {...p} /></>)}
       {name === 'rings' && (<><Circle cx="9" cy="14" r="5" {...p} /><Circle cx="15" cy="14" r="5" {...p} /><Path d="M10 4l2 3 2-3" {...p} /></>)}
+      {name === 'book' && (<><Path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z" {...p} /><Path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z" {...p} /></>)}
     </Svg>
   );
 }

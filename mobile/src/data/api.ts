@@ -1,4 +1,4 @@
-import { Campaign, CampaignInput, Donation, DonationInput, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Campaign, CampaignInput, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 /** Fehler mit lesbarer deutscher Meldung für die Anzeige; `status` für gezielte Reaktionen (401, 409). */
 export class ApiError extends Error {
@@ -14,6 +14,8 @@ export interface Api {
   /** `at`: Standort im Raum Berlin (Bezirksmitte); ohne Angabe Berlin-Mitte. */
   prayerTimes(dateKey: string, at?: { lat: number; lon: number }): Promise<PrayerDay>;
   info(): Promise<Info>;
+  /** Besondere Tage eines Zeitraums (höchstens 400 Tage), nach Datum sortiert. */
+  specialDays(fromKey: string, toKey: string): Promise<SpecialDay[]>;
   login(email: string, password: string): Promise<Session>;
   register(email: string, displayName: string, password: string): Promise<Session>;
   me(): Promise<Profile>;

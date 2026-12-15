@@ -25,6 +25,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LogoFull } from './components/Logo';
 import { SettingsProvider, useSettings } from './data/settings';
 import { syncPrayerAlerts } from './data/prayerAlerts';
+import { syncSpecialDayAlerts } from './data/specialDayAlerts';
+import { ReadScreen, SurahScreen } from './screens/ReadScreen';
 import { QiblaScreen } from './screens/QiblaScreen';
 
 function Shell() {
@@ -36,6 +38,7 @@ function Shell() {
   useEffect(() => {
     if (!settingsReady) return;
     syncPrayerAlerts(api, settings, false).catch((e) => console.warn('Gebetserinnerungen konnten nicht eingeplant werden', e));
+    syncSpecialDayAlerts(api, settings, false).catch((e) => console.warn('Erinnerungen an besondere Tage konnten nicht eingeplant werden', e));
   }, [api, settings, settingsReady]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center', gap: 24 }}><LogoFull height={200} /><ActivityIndicator color="#EFDDB3" /></View>;
 
@@ -46,6 +49,7 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'surah' ? <SurahScreen n={top.n} />
       : top.name === 'qibla' ? <QiblaScreen />
       : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />
       : <MembersScreen />;
@@ -55,6 +59,7 @@ function Shell() {
         <View style={{ flex: 1 }}>
           {nav.tab === 'start' && <StartScreen />}
           {nav.tab === 'prayer' && <PrayerScreen />}
+          {nav.tab === 'read' && <ReadScreen />}
           {nav.tab === 'calendar' && <CalendarScreen />}
           {nav.tab === 'donate' && <DonateScreen />}
           {nav.tab === 'profile' && <ProfileScreen />}

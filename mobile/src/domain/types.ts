@@ -29,6 +29,9 @@ export type CampaignInput = Omit<Campaign, 'id' | 'version' | 'raisedCents' | 'd
 export type Donation = { id: string; campaignId: string | null; amountCents: number; donatedAt: string; note: string | null };
 export type DonationInput = { campaignId: string | null; amountCents: number; donatedAt: string | null; note: string | null };
 
+/** Besonderer Tag im Hijri-Jahr (Weiße Tage, Aschura, Feste …); `verse` als „Sure:Vers“. */
+export type SpecialDay = { date: string; id: string; title: string; hint: string; kind: 'fasten' | 'fest' | 'nacht' | 'info'; verse: string | null };
+
 export type PrayerTime = { id: string; name: string; arabic: string; time: string; at: string };
 export type PrayerDay = { date: string; hijri: string; times: PrayerTime[] };
 
