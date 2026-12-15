@@ -1,13 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
-import React from 'react';
+import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { PageTitle, Screen } from '../components/Screen';
-import { Button, Card, Empty, ErrorState, Loading, Progress, Text } from '../components/ui';
+import { Button, Card, Chip, Empty, ErrorState, Field, Loading, Progress, Select, Text } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useLoad } from '../data/useLoad';
-import { formatCents, percent } from '../domain/format';
+import { formatCents, parseEuroToCents, percent } from '../domain/format';
 import { remainingText } from '../domain/time';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
@@ -20,6 +20,16 @@ export function DonateScreen() {
   const info = useLoad(() => api.info(), [api]);
   const campaigns = useLoad(() => api.campaigns(), [api, epoch]);
   const i = info.data;
+  // Spendenformular: Betrag und Zweck wählen, die Überweisungsdaten stehen danach fertig bereit. Es wird kein Geld in der App bewegt.
+  const [preset, setPreset] = useState<number | 'other'>(25);
+  const [other, setOther] = useState('');
+  const [purposeId, setPurposeId] = useState('general');
+  const cents = preset === 'other' ? parseEuroToCents(other) : preset * 100;
+  const amountOk = cents !== null && cents > 0;
+  const purposeTitle = purposeId === 'general' ? null : campaigns.data?.find((c) => c.id === purposeId)?.title ?? null;
+  const reference = purposeTitle ? `${i?.purpose ?? 'Spende'} ${purposeTitle}` : i?.purpose ?? 'Spende Gemeinde';
+  const purposeOptions = [{ value: 'general', label: 'Allgemeine Spende' }, ...(campaigns.data ?? []).map((c) => ({ value: c.id, label: c.title }))];
+  const paypalWithAmount = (url: string) => (amountOk ? `${url.replace(/\/+$/, '')}/${((cents as number) / 100).toFixed(2)}EUR` : url);
 
   const copy = async (label: string, value: string) => {
     try { await Clipboard.setStringAsync(value); toast.notify(`${label} kopiert.`); } catch { toast.notify('Kopieren hat nicht geklappt.'); }
@@ -32,18 +42,25 @@ export function DonateScreen() {
     <Screen header={<PageTitle title="Spenden" subtitle="„Wer für Allahs Sache spendet, gleicht einem Korn, das sieben Ähren wachsen lässt.“ (2:261)" />}
       onRefresh={() => { campaigns.refresh(); info.refresh(); }} refreshing={campaigns.refreshing}>
       <View style={{ backgroundColor: colors.header, borderRadius: 20, padding: 18, gap: 10 }}>
-        <Text v="label" color={colors.accent}>Allgemeine Spende</Text>
-        <Text v="bodyLg" color={colors.onHeaderSoft}>Für Miete, Strom, Unterricht und laufende Kosten</Text>
+        <Text v="label" color={colors.accent}>Jetzt spenden</Text>
+        <Text v="bodyLg" color={colors.onHeaderSoft}>Wähle Betrag und Zweck. Die Überweisungsdaten stehen danach bereit.</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[10, 25, 50, 100].map((v) => <Chip key={v} onDark label={`${v} €`} active={preset === v} onPress={() => setPreset(v)} />)}
+          <Chip onDark label="Anderer Betrag" active={preset === 'other'} onPress={() => setPreset('other')} />
+        </View>
+        {preset === 'other' ? <Field labelColor={colors.onHeaderSoft} label="Betrag in Euro" value={other} onChangeText={setOther} keyboard="numeric" placeholder="35" error={other && !amountOk ? 'Bitte einen Betrag wie 35 oder 12,50 eingeben.' : null} /> : null}
+        <Select labelColor={colors.onHeaderSoft} label="Wofür?" value={purposeId} options={purposeOptions} onChange={setPurposeId} />
         {info.loading && !i ? <Loading /> : null}
         {info.error && !i ? <ErrorState message={info.error} onRetry={info.reload} /> : null}
         {i && i.iban ? (
           <View style={{ gap: 8 }}>
+            {amountOk ? <Detail label="Betrag" value={formatCents(cents as number)} onCopy={() => copy('Betrag', ((cents as number) / 100).toFixed(2).replace('.', ','))} /> : null}
             <Detail label="Empfänger" value={i.accountHolder ?? i.name} onCopy={() => copy('Empfänger', i.accountHolder ?? i.name)} />
             <Detail label="IBAN" value={i.iban} onCopy={() => copy('IBAN', i.iban!)} />
-            {i.purpose ? <Detail label="Verwendungszweck" value={i.purpose} onCopy={() => copy('Verwendungszweck', i.purpose!)} /> : null}
+            <Detail label="Verwendungszweck" value={reference} onCopy={() => copy('Verwendungszweck', reference)} />
           </View>
         ) : i ? <Text v="body" color={colors.onHeaderSoft}>Die Bankverbindung wird bald hier eingetragen.</Text> : null}
-        {i?.paypalUrl ? <Button label="Per PayPal spenden" kind="accent" onPress={() => openPaypal(i.paypalUrl!)} /> : null}
+        {i?.paypalUrl ? <Button label={amountOk ? `${formatCents(cents as number)} per PayPal spenden` : 'Per PayPal spenden'} kind="accent" onPress={() => openPaypal(paypalWithAmount(i.paypalUrl!))} /> : null}
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 6, paddingHorizontal: 4 }}>

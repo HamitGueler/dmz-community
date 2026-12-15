@@ -21,7 +21,7 @@ namespace DMZ.Community.Api.Auth;
 /// </summary>
 public static class AuthSetup
 {
-    public const string AdminPolicy = "Admin", ActiveMemberPolicy = "ActiveMember", AuthRateLimit = "auth";
+    public const string AdminPolicy = "Admin", ActiveMemberPolicy = "ActiveMember", AuthRateLimit = "auth", ReactionRateLimit = "reaction";
     public const string Issuer = "dmz-community", Audience = "dmz-community-app";
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(30);
 
@@ -69,6 +69,9 @@ public static class AuthSetup
         builder.Services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy(ReactionRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
             o.AddPolicy(AuthRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = Math.Max(1, opts.RequestsPerMinute), Window = TimeSpan.FromMinutes(1) }));

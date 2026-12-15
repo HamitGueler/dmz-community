@@ -43,7 +43,8 @@ public class Post
 public class Reaction
 {
     public Guid PostId { get; set; }
-    public Guid UserId { get; set; }
+    /// <summary>Wer reagiert hat: "u:{Nutzer-ID}" bei aktiven Mitgliedern, "d:{Geräte-ID}" bei Gästen ohne Anmeldung.</summary>
+    public string Actor { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
@@ -54,11 +55,20 @@ public class Campaign
     public string? Description { get; set; }
     /// <summary>Geld immer als ganzzahlige Cent.</summary>
     public long GoalCents { get; set; }
-    public long RaisedCents { get; set; }
-    public int DonorCount { get; set; }
     public DateTimeOffset? EndsAt { get; set; }
     public bool Active { get; set; } = true;
     public int Version { get; set; } = 1;
+}
+
+/// <summary>Eine eingegangene Spende, von der Verwaltung erfasst. Stand und Spenderzahl einer Aktion werden daraus berechnet, nicht von Hand eingetragen.</summary>
+public class Donation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Null = allgemeine Spende ohne Aktion.</summary>
+    public Guid? CampaignId { get; set; }
+    public long AmountCents { get; set; }
+    public DateTimeOffset DonatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public string? Note { get; set; }
 }
 
 public class PushDevice

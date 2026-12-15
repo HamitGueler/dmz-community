@@ -1,5 +1,6 @@
 import { Api, ApiError } from './api';
-import { Campaign, CampaignInput, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { getDeviceId } from './storage';
+import { Campaign, CampaignInput, Donation, DonationInput, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 type Opts = { baseUrl: string; getToken: () => string | null; onUnauthorized?: () => void };
 
@@ -23,6 +24,7 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
     const headers: Record<string, string> = { Accept: 'application/json' };
     const token = getToken();
     if (auth && token) headers.Authorization = `Bearer ${token}`;
+    headers['X-Device-Id'] = await getDeviceId();
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     let res: Response;
     try {
@@ -59,6 +61,9 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
       createCampaign: (i: CampaignInput) => send('POST', '/api/admin/campaigns', i),
       updateCampaign: (id, i) => send('PUT', `/api/admin/campaigns/${id}`, i),
       deleteCampaign: (id) => send('DELETE', `/api/admin/campaigns/${id}`),
+      donations: (campaignId) => get<Donation[]>(campaignId === undefined ? '/api/admin/donations' : campaignId === null ? '/api/admin/donations?general=true' : `/api/admin/donations?campaignId=${campaignId}`),
+      addDonation: (i: DonationInput) => send('POST', '/api/admin/donations', i),
+      deleteDonation: (id) => send('DELETE', `/api/admin/donations/${id}`),
       members: (status?: MemberStatus) => get<Member[]>(`/api/admin/members${status ? `?status=${status}` : ''}`),
       setStatus: (id, status) => send('POST', `/api/admin/members/${id}/status`, { status }),
       setRole: (id, role: UserRole) => send('POST', `/api/admin/members/${id}/role`, { role }),

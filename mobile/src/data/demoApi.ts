@@ -1,7 +1,7 @@
 import { Api, ApiError } from './api';
 import { canSee } from '../domain/rules';
 import { berlinToIso, berlinParts, dayKey } from '../domain/time';
-import { Campaign, Info, Member, MemberStatus, PrayerDay, Post, Profile, Session, UserRole } from '../domain/types';
+import { Campaign, Donation, Info, Member, MemberStatus, PrayerDay, Post, Profile, Session, UserRole } from '../domain/types';
 
 /**
  * Demo-Modus (README, Abschnitt 7): Beispieldaten im Speicher, ohne Server. Gleiche Regeln wie das Backend
@@ -46,11 +46,24 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     { ...base, id: 'p6', kind: 'condolence', title: 'Unser Gemeindemitglied Mehmet Demir ist verstorben.', body: 'Totengebet (Dschanaza): nach dem Zuhr-Gebet\nOrt: Gemeinde-Moschee, danach Beisetzung', visibility: 'public', publishedAt: iso(-2000), reactionCount: 41 },
   ];
   const reacted = new Set<string>();
-  const campaigns: Campaign[] = [
-    { id: 'c1', title: 'Neue Gemeindeküche', description: 'Für Gemeindefeste und Kochabende.', goalCents: 2_000_000, raisedCents: 1_245_000, donorCount: 86, endsAt: iso(26 * 1440), active: true, version: 1 },
-    { id: 'c2', title: 'Eigene Räumlichkeiten', description: 'Dauerhafte Räume für Unterricht, Gebet und Begegnung.', goalCents: 15_000_000, raisedCents: 4_830_000, donorCount: 214, endsAt: null, active: true, version: 1 },
-    { id: 'c3', title: 'Neue Gebetsteppiche', description: null, goalCents: 500_000, raisedCents: 440_000, donorCount: 51, endsAt: iso(9 * 1440), active: true, version: 1 },
+  type DemoCampaign = Omit<Campaign, 'raisedCents' | 'donorCount'>;
+  const campaigns: DemoCampaign[] = [
+    { id: 'c1', title: 'Neue Gemeindeküche', description: 'Für Gemeindefeste und Kochabende.', goalCents: 2_000_000, endsAt: iso(26 * 1440), active: true, version: 1 },
+    { id: 'c2', title: 'Eigene Räumlichkeiten', description: 'Dauerhafte Räume für Unterricht, Gebet und Begegnung.', goalCents: 15_000_000, endsAt: null, active: true, version: 1 },
+    { id: 'c3', title: 'Neue Gebetsteppiche', description: null, goalCents: 500_000, endsAt: iso(9 * 1440), active: true, version: 1 },
   ];
+  const donations: Donation[] = [
+    { id: 'd1', campaignId: 'c1', amountCents: 500_000, donatedAt: iso(-12 * 1440), note: 'Sammlung Freitagsgebet' },
+    { id: 'd2', campaignId: 'c1', amountCents: 745_000, donatedAt: iso(-4 * 1440), note: null },
+    { id: 'd3', campaignId: 'c2', amountCents: 4_830_000, donatedAt: iso(-30 * 1440), note: null },
+    { id: 'd4', campaignId: 'c3', amountCents: 440_000, donatedAt: iso(-3 * 1440), note: null },
+    { id: 'd5', campaignId: null, amountCents: 20_000, donatedAt: iso(-1 * 1440), note: null },
+  ];
+  /** Wie im Backend: Stand und Anzahl ergeben sich aus den Einzelspenden. */
+  const withTotals = (c: DemoCampaign): Campaign => {
+    const own = donations.filter((d) => d.campaignId === c.id);
+    return { ...c, raisedCents: own.reduce((n, d) => n + d.amountCents, 0), donorCount: own.length };
+  };
 
   const viewer = (): Profile | null => {
     const token = getToken();
@@ -64,7 +77,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     if (!(v.role === 'admin' && v.status === 'active')) throw new ApiError('Dafür fehlt die Berechtigung.', 403);
     return v;
   };
-  const visible = () => { const v = viewer(); return posts.filter((x) => canSee(x.visibility, v)).map((x) => ({ ...x, reacted: reacted.has(x.id) && v?.status === 'active' })); };
+  const visible = () => { const v = viewer(); return posts.filter((x) => canSee(x.visibility, v)).map((x) => ({ ...x, reacted: reacted.has(x.id) })); };
   const session = (u: DemoUser): Session => ({ token: `demo-token-${u.id}`, profile: strip(u) });
   const stale = () => new ApiError('Der Eintrag wurde inzwischen geändert. Bitte neu laden.', 409);
 
@@ -82,15 +95,14 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     posts: async () => visible().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
     events: async (from, to) => visible().filter((x) => x.kind === 'event' && x.startsAt && x.startsAt >= from && x.startsAt < to).sort((a, b) => a.startsAt!.localeCompare(b.startsAt!)),
     toggleReaction: async (pid) => {
+      // Wie im Backend: ohne Anmeldung möglich, aber nur bei Beiträgen, die der Betrachter sehen darf.
       const v = viewer();
-      if (!v) throw new ApiError('Bitte melde dich an.', 401);
-      if (v.status !== 'active') throw new ApiError('Dafür fehlt die Berechtigung.', 403);
       const post = posts.find((x) => x.id === pid);
-      if (!post) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      if (!post || !canSee(post.visibility, v)) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
       if (reacted.delete(pid)) post.reactionCount--; else { reacted.add(pid); post.reactionCount++; }
       return { reacted: reacted.has(pid), count: post.reactionCount };
     },
-    campaigns: async () => campaigns.filter((c) => c.active),
+    campaigns: async () => campaigns.filter((c) => c.active).map(withTotals),
     prayerTimes: async (d) => prayerDay(d || dayKey(new Date(now()).toISOString())),
     info: async () => info,
     login: async (email, password) => {
@@ -120,15 +132,23 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
         return post;
       },
       deletePost: async (pid) => { requireAdmin(); const ix = posts.findIndex((x) => x.id === pid); if (ix >= 0) posts.splice(ix, 1); },
-      campaigns: async () => { requireAdmin(); return [...campaigns]; },
-      createCampaign: async (i) => { requireAdmin(); const c: Campaign = { ...i, id: id(), version: 1 }; campaigns.push(c); return c; },
+      campaigns: async () => { requireAdmin(); return campaigns.map(withTotals); },
+      createCampaign: async (i) => { requireAdmin(); const c: DemoCampaign = { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, id: id(), version: 1 }; campaigns.push(c); return withTotals(c); },
       updateCampaign: async (cid, i) => {
         requireAdmin(); const c = campaigns.find((x) => x.id === cid);
         if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
         if (i.version !== c.version) throw stale();
-        Object.assign(c, { ...i, version: c.version + 1 }); return c;
+        Object.assign(c, { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, version: c.version + 1 }); return withTotals(c);
       },
-      deleteCampaign: async (cid) => { requireAdmin(); const ix = campaigns.findIndex((x) => x.id === cid); if (ix >= 0) campaigns.splice(ix, 1); },
+      deleteCampaign: async (cid) => { requireAdmin(); const ix = campaigns.findIndex((x) => x.id === cid); if (ix >= 0) { campaigns.splice(ix, 1); for (let k = donations.length - 1; k >= 0; k--) if (donations[k].campaignId === cid) donations.splice(k, 1); } },
+      donations: async (cid) => { requireAdmin(); return donations.filter((d) => cid === undefined || d.campaignId === cid).sort((a, b) => b.donatedAt.localeCompare(a.donatedAt)); },
+      addDonation: async (i) => {
+        requireAdmin();
+        if (!Number.isInteger(i.amountCents) || i.amountCents <= 0) throw new ApiError('Bitte einen Betrag über 0 € eingeben.', 400);
+        if (i.campaignId && !campaigns.some((c) => c.id === i.campaignId)) throw new ApiError('Diese Spendenaktion gibt es nicht.', 400);
+        const d: Donation = { id: id(), campaignId: i.campaignId, amountCents: i.amountCents, donatedAt: i.donatedAt ?? iso(0), note: i.note }; donations.push(d); return d;
+      },
+      deleteDonation: async (did) => { requireAdmin(); const ix = donations.findIndex((x) => x.id === did); if (ix >= 0) donations.splice(ix, 1); },
       members: async (status?: MemberStatus): Promise<Member[]> => { requireAdmin(); return users.filter((u) => !status || u.status === status).map((u) => ({ ...strip(u), createdAt: u.createdAt })); },
       setStatus: async (uid, status) => {
         const me = requireAdmin(); if (uid === me.id) throw new ApiError('Das eigene Konto lässt sich hier nicht ändern.', 409);

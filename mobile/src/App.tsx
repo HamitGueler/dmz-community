@@ -12,6 +12,7 @@ import { NavigationProvider, useNav } from './navigation/navigation';
 import { AdminScreen } from './screens/AdminScreen';
 import { CampaignEditor } from './screens/CampaignEditor';
 import { CalendarScreen } from './screens/CalendarScreen';
+import { DonationsScreen } from './screens/DonationsScreen';
 import { DonateScreen } from './screens/DonateScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { MembersScreen } from './screens/MembersScreen';
@@ -21,12 +22,13 @@ import { ProfileScreen } from './screens/ProfileScreen';
 import { StartScreen } from './screens/StartScreen';
 import { AppearanceProvider, useTheme } from './theme/appearance';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LogoFull } from './components/Logo';
 
 function Shell() {
   const { colors, mode } = useTheme();
   const { ready, profile } = useSession();
   const nav = useNav();
-  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.brand} /></View>;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center', gap: 24 }}><LogoFull height={200} /><ActivityIndicator color="#EFDDB3" /></View>;
 
   const top = nav.stack[nav.stack.length - 1];
   let body: React.ReactNode;
@@ -35,6 +37,7 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />
       : <MembersScreen />;
   } else {
     body = (
@@ -56,7 +59,7 @@ function Shell() {
 export default function App() {
   const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular });
   // Fehlen die Schriften (z. B. offline beim ersten Start im Browser), läuft die App mit der Systemschrift weiter.
-  if (!loaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#2F404C' }} />;
+  if (!loaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center' }}><LogoFull height={200} /></View>;
   return (
     <SafeAreaProvider>
       <AppearanceProvider>

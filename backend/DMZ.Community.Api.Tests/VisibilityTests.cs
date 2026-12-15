@@ -69,26 +69,54 @@ public class VisibilityTests
         Assert.Equal(["Öffentlicher Termin", "Unterrichtskreis"], await Titles(member, url));
     }
 
+    const string Device = "device-0123456789abcdef";
+
+    static async Task<HttpResponseMessage> React(HttpClient c, Guid id, string? device = null)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, $"/api/posts/{id}/reaction");
+        if (device is not null) req.Headers.Add("X-Device-Id", device);
+        return await c.SendAsync(req);
+    }
+
     [Fact]
-    public async Task Reactions_are_for_active_members_only_and_toggle()
+    public async Task Guests_can_react_with_a_device_id_on_public_posts_and_it_toggles()
     {
         using var app = new TestApp();
         var admin = await app.LoginAdminAsync();
         var created = await TestApp.Read<PostDto>(await admin.PostAsJsonAsync("/api/admin/posts", Input("Hochzeit", Visibility.Public, PostKind.Family), TestApp.Json));
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await app.Anonymous().PostAsync($"/api/posts/{created.Id}/reaction", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await React(app.Anonymous(), created.Id)).StatusCode);          // ohne Geräte-ID
+        Assert.Equal(HttpStatusCode.BadRequest, (await React(app.Anonymous(), created.Id, "kurz")).StatusCode);   // ungültig
+        Assert.Equal(HttpStatusCode.OK, (await React(app.Anonymous(), created.Id, Device)).StatusCode);
+
+        var req = new HttpRequestMessage(HttpMethod.Get, "/api/posts");
+        req.Headers.Add("X-Device-Id", Device);
+        var mine = await TestApp.Read<List<PostDto>>(await app.Anonymous().SendAsync(req));
+        Assert.Equal(1, mine[0].ReactionCount);
+        Assert.True(mine[0].Reacted);
+        var other = await TestApp.Read<List<PostDto>>(await app.Anonymous().GetAsync("/api/posts"));
+        Assert.Equal(1, other[0].ReactionCount);
+        Assert.False(other[0].Reacted);
+
+        await React(app.Anonymous(), created.Id, Device);
+        Assert.Equal(0, (await TestApp.Read<List<PostDto>>(await app.Anonymous().GetAsync("/api/posts")))[0].ReactionCount);
+    }
+
+    [Fact]
+    public async Task Guests_and_pending_cannot_react_on_members_only_posts_but_active_members_can()
+    {
+        using var app = new TestApp();
+        var admin = await app.LoginAdminAsync();
+        var created = await TestApp.Read<PostDto>(await admin.PostAsJsonAsync("/api/admin/posts", Input("Gemeindereise", Visibility.Members, PostKind.Event, DateTimeOffset.UtcNow.AddDays(10)), TestApp.Json));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await React(app.Anonymous(), created.Id, Device)).StatusCode);
         var (pending, _) = await app.RegisterAsync("p@test.example");
-        Assert.Equal(HttpStatusCode.Forbidden, (await pending.PostAsync($"/api/posts/{created.Id}/reaction", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await React(pending, created.Id, Device)).StatusCode);
 
         var (member, _) = await app.ActiveMemberAsync("m@test.example");
-        Assert.Equal(HttpStatusCode.OK, (await member.PostAsync($"/api/posts/{created.Id}/reaction", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await React(member, created.Id)).StatusCode);   // Konto genügt, keine Geräte-ID nötig
         var list = await TestApp.Read<List<PostDto>>(await member.GetAsync("/api/posts"));
         Assert.Equal(1, list[0].ReactionCount);
         Assert.True(list[0].Reacted);
-        Assert.Equal(1, (await TestApp.Read<List<PostDto>>(await app.Anonymous().GetAsync("/api/posts")))[0].ReactionCount);
-        Assert.False((await TestApp.Read<List<PostDto>>(await app.Anonymous().GetAsync("/api/posts")))[0].Reacted);
-
-        await member.PostAsync($"/api/posts/{created.Id}/reaction", null);
-        Assert.Equal(0, (await TestApp.Read<List<PostDto>>(await member.GetAsync("/api/posts")))[0].ReactionCount);
     }
 }

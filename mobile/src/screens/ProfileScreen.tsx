@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Icon } from '../components/Icon';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { PageTitle, Screen } from '../components/Screen';
@@ -15,7 +16,7 @@ import { space } from '../theme';
 
 /** Profil: Konto, Benachrichtigungen, Darstellung, Verwaltung (nur Admins) und Abmelden. */
 export function ProfileScreen() {
-  const { colors, appearance, setAppearance } = useTheme();
+  const { colors, mode, appearance, setAppearance } = useTheme();
   const { api, profile, signOut, refresh } = useSession();
   const nav = useNav();
   const toast = useToast();
@@ -71,9 +72,14 @@ export function ProfileScreen() {
       )}
 
       {isAdmin(profile) ? (
-        <Card style={{ backgroundColor: colors.header, gap: 4 }}>
-          <Row label="Verwaltung öffnen" onPress={() => nav.push({ name: 'admin' })} hint="Beiträge, Termine, Spendenaktionen und Mitglieder" last />
-        </Card>
+        <Pressable accessibilityRole="button" accessibilityLabel="Verwaltung öffnen" onPress={() => nav.push({ name: 'admin' })}
+          style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16, backgroundColor: mode === 'dark' ? colors.header : colors.accent }}>
+          <View style={{ flex: 1 }}>
+            <Text v="h3" color={mode === 'dark' ? '#FFFFFF' : '#222C33'}>Verwaltung öffnen</Text>
+            <Text v="small" color={mode === 'dark' ? colors.onHeaderSoft : '#3F4C54'}>Beiträge, Termine, Spendenaktionen und Mitglieder</Text>
+          </View>
+          <Icon name="chevron" size={20} color={mode === 'dark' ? colors.accent : '#2F404C'} />
+        </Pressable>
       ) : null}
 
       <View>

@@ -42,6 +42,7 @@ export function AdminScreen() {
     { label: 'Familie', icon: 'rings', run: () => nav.push({ name: 'post', kind: 'family' }) },
     { label: 'Trauer', icon: 'heart', run: () => nav.push({ name: 'post', kind: 'condolence' }) },
     { label: 'Spendenaktion', icon: 'heart', run: () => nav.push({ name: 'campaign' }) },
+    { label: 'Spende erfassen', icon: 'plus', run: () => nav.push({ name: 'donations' }) },
     { label: 'Mitglieder', icon: 'people', run: () => nav.push({ name: 'members' }) },
   ];
 

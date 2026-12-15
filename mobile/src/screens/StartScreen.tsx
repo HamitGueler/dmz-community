@@ -44,8 +44,6 @@ export function StartScreen() {
   }, [prayer.data, now]);
 
   const react = useCallback(async (post: Post) => {
-    if (!profile) { toast.notify('Bitte melde dich an, um zu reagieren.'); nav.push({ name: 'login' }); return; }
-    if (profile.status !== 'active') { toast.notify('Nur aktive Mitglieder können reagieren. Dein Konto wartet auf Freischaltung.'); return; }
     try { await api.toggleReaction(post.id); posts.refresh(); }
     catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); }
   }, [api, profile, nav, toast, posts]);

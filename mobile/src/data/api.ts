@@ -1,4 +1,4 @@
-import { Campaign, CampaignInput, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Campaign, CampaignInput, Donation, DonationInput, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 /** Fehler mit lesbarer deutscher Meldung für die Anzeige; `status` für gezielte Reaktionen (401, 409). */
 export class ApiError extends Error {
@@ -27,6 +27,9 @@ export interface Api {
     createCampaign(input: CampaignInput): Promise<Campaign>;
     updateCampaign(id: string, input: CampaignInput): Promise<Campaign>;
     deleteCampaign(id: string): Promise<void>;
+    donations(campaignId?: string | null): Promise<Donation[]>;
+    addDonation(input: DonationInput): Promise<Donation>;
+    deleteDonation(id: string): Promise<void>;
     members(status?: MemberStatus): Promise<Member[]>;
     setStatus(id: string, status: MemberStatus): Promise<Profile>;
     setRole(id: string, role: UserRole): Promise<Profile>;

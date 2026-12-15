@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DMZ.Community.Api.Data.Migrations
 {
     [DbContext(typeof(AppDb))]
-    [Migration("20261215103917_Initial")]
+    [Migration("20261215232157_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -38,16 +38,10 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<int>("DonorCount")
-                        .HasColumnType("int");
-
                     b.Property<DateTimeOffset?>("EndsAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<long>("GoalCents")
-                        .HasColumnType("bigint");
-
-                    b.Property<long>("RaisedCents")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Title")
@@ -61,6 +55,32 @@ namespace DMZ.Community.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Campaigns");
+                });
+
+            modelBuilder.Entity("DMZ.Community.Api.Domain.Donation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("AmountCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DonatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("Donations");
                 });
 
             modelBuilder.Entity("DMZ.Community.Api.Domain.Post", b =>
@@ -148,15 +168,14 @@ namespace DMZ.Community.Api.Data.Migrations
                     b.Property<Guid>("PostId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("Actor")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
-                    b.HasKey("PostId", "UserId");
-
-                    b.HasIndex("UserId");
+                    b.HasKey("PostId", "Actor");
 
                     b.ToTable("Reactions");
                 });
@@ -202,17 +221,19 @@ namespace DMZ.Community.Api.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("DMZ.Community.Api.Domain.Donation", b =>
+                {
+                    b.HasOne("DMZ.Community.Api.Domain.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("DMZ.Community.Api.Domain.Reaction", b =>
                 {
                     b.HasOne("DMZ.Community.Api.Domain.Post", null)
                         .WithMany()
                         .HasForeignKey("PostId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("DMZ.Community.Api.Domain.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

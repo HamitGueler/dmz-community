@@ -24,7 +24,10 @@ export type Campaign = {
   id: string; title: string; description: string | null; goalCents: number; raisedCents: number; donorCount: number;
   endsAt: string | null; active: boolean; version: number;
 };
-export type CampaignInput = Omit<Campaign, 'id' | 'version'> & { version: number | null };
+/** Stand und Zahl der Spenden berechnet der Server aus den erfassten Einzelspenden; sie werden nie von Hand eingetragen. */
+export type CampaignInput = Omit<Campaign, 'id' | 'version' | 'raisedCents' | 'donorCount'> & { version: number | null };
+export type Donation = { id: string; campaignId: string | null; amountCents: number; donatedAt: string; note: string | null };
+export type DonationInput = { campaignId: string | null; amountCents: number; donatedAt: string | null; note: string | null };
 
 export type PrayerTime = { id: string; name: string; arabic: string; time: string; at: string };
 export type PrayerDay = { date: string; hijri: string; times: PrayerTime[] };

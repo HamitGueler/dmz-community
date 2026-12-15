@@ -21,7 +21,7 @@ Die App läuft ohne Server im **Demo-Modus** mit Beispieldaten (Abschnitt 7). Ei
 | --- | --- | --- |
 | Gast | jeder, ohne Konto | öffentliche Beiträge, Termine, Gebetszeiten und Spendenaktionen sehen |
 | Wartend | registriert, noch nicht freigeschaltet | wie Gast |
-| Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge und Termine „nur aktive Mitglieder“ sehen; zusagen, Mabruk und Beileid |
+| Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge und Termine „nur aktive Mitglieder“ sehen und darauf reagieren |
 | Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6) |
 | Gesperrt | von der Verwaltung gesperrt | wie Gast, Anmeldung nicht mehr möglich |
 
@@ -32,11 +32,12 @@ Tabs: **Start**, **Gebet**, **Kalender**, **Spenden**, **Profil**. Den früheren
 Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Verwaltung, jeweils hell und dunkel).
 
 - Farben der DMZ-Webseite: Marineblau `#2F404C`, Schiefer `#566670`, Beige `#EFDDB3`, Rahmen `#E9E0CB`, Grund `#FAFBF9`, Text `#222C33`. Schrift Inter, Arabisch Amiri.
+- **Logo:** das DMZ-Zeichen einfarbig weiß auf Marineblau (`mobile/assets/brand/`, Komponente `components/Logo.tsx`), ohne das rote Dreieck und das gelbe Quadrat. Im Kopfbereich als blasses Wasserzeichen (Deckkraft 14 %, nach oben gerückt), im Ladebildschirm mit Schriftzug, als App-Symbol auf Blau. Nutzerentscheidung (HG): schlicht und einfarbig, kein Beige-Hintergrund, keine Zusatzornamente.
 - Hell und Dunkel folgen dem Handy; im Profil unter „Darstellung“ lässt sich das überschreiben (Wie das Handy, Hell, Dunkel). Alle Werte stehen in `mobile/src/theme/index.ts`; Screens benutzen nur diese Tokens.
 - Start: Kopf mit Gruß und nächstem Gebet, Filter (Alle, Neuigkeiten, Veranstaltungen, Familie, Spenden, Trauer), Karten je Art: Veranstaltung mit Datumsfeld und Zusage, Hochzeit und Geburt mit Mabruk, Trauer mit Beileid, Spendenaktion mit Fortschritt.
 - Gebet: nächstes Gebet groß, alle Zeiten des Tages, Hijri-Datum.
 - Kalender: Monatsraster mit Punkten (Marineblau öffentlich, Gold nur Mitglieder), Termine des gewählten Tages, Kategorie-Filter.
-- Spenden: Bankverbindung zum Kopieren, optional PayPal-Link, laufende Aktionen mit Fortschritt. In der App wird kein Geld bewegt.
+- Spenden: Formular „Jetzt spenden“ mit Betrag (10, 25, 50, 100 oder frei) und Zweck (Allgemein oder eine laufende Aktion); danach stehen Betrag, Empfänger, IBAN und Verwendungszweck (mit Aktionsname) zum Kopieren bereit, optional PayPal-Link mit Betrag. Darunter laufende Aktionen mit Fortschrittsbalken. In der App wird kein Geld bewegt.
 - Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Darstellung, Verwaltung (nur Admins), Abmelden.
 - Auswahlfelder immer als `Select` (ComboBox: kompaktes Feld, Liste von unten). Touch-Ziele mindestens 48 dp. Jede Ansicht hat Lade-, Leer- und Fehlerzustand. Jedes Bedienelement trägt einen deutschen Accessibility-Namen.
 - Zeiten kommen als UTC und werden in Berliner Zeit angezeigt (`domain/time.ts`, eigene Umrechnung mit Sommerzeit).
@@ -49,7 +50,7 @@ Jeder Beitrag und Termin hat die Sichtbarkeit `public` oder `members`. Das Backe
 - `public`: für alle.
 - `members`: nur für Konten mit Status `active`. Gäste, Wartende und Gesperrte bekommen diese Einträge nie ausgeliefert (Feed, Kalender, Zählungen).
 
-Freischaltung und Sperre wirken sofort, auch mit dem alten Token. Reaktionszahlen sind öffentlich, reagieren dürfen nur aktive Mitglieder. Getestet in `backend/DMZ.Community.Api.Tests/VisibilityTests.cs`.
+Freischaltung und Sperre wirken sofort, auch mit dem alten Token. Reaktionszahlen sind öffentlich. Reagieren (Zusagen, Mabruk, Beileid) geht ohne Anmeldung: aktive Mitglieder zählen mit ihrem Konto, Gäste und wartende Konten mit einer anonymen Geräte-ID (Header `X-Device-Id`, 16 bis 64 Zeichen, keine Rückschlüsse auf Personen), nur bei öffentlichen Beiträgen; bei Mitglieder-Beiträgen antwortet das Backend 404. Pro Beitrag und Konto beziehungsweise Gerät zählt eine Reaktion (Umschalter), und die Route ist auf 60 Aufrufe pro Minute und IP begrenzt. Die Geräte-ID lässt sich mit neuen IDs umgehen; das genügt für eine Gemeinde-Stimmung, nicht für Abstimmungen. Getestet in `backend/DMZ.Community.Api.Tests/VisibilityTests.cs`.
 
 ## 5. Anmeldung
 
@@ -63,7 +64,7 @@ Kompromiss: Das ist bewusst schlicht und austauschbar. Langfristig soll ein zent
 
 Nur für Admins, in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
 
-1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“.
+1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion, Spende erfassen. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“. **Spenden:** Die Verwaltung legt Aktionen mit Ziel an und erfasst eingegangene Spenden einzeln (Betrag, optional Notiz ohne Spendernamen). Stand und Spendenzahl berechnet das Backend; sie sind nicht frei editierbar, damit sie später aus echten Zahlen (Bankexport) gespeist werden können.
 2. **Neue Mitglieder zur Freigabe:** Freischalten oder Ablehnen mit einem Tipp.
 3. **Zuletzt veröffentlicht:** antippen zum Bearbeiten oder Löschen.
 4. **Mitglieder:** Liste mit Freischalten, Sperren, Admin-Rolle. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
@@ -93,13 +94,14 @@ Berechnet im Backend (`Services/PrayerTimes.cs`, Verfahren von praytimes.org): B
 | `GET /api/me` | angemeldet | eigenes Profil und Status |
 | `GET /api/posts?take&before` | alle, gefiltert | Feed |
 | `GET /api/events?from&to` | alle, gefiltert | Termine eines Zeitraums |
-| `POST /api/posts/{id}/reaction` | aktive Mitglieder | Zusage, Mabruk, Beileid umschalten |
+| `POST /api/posts/{id}/reaction` | alle (Gäste mit `X-Device-Id`) | Zusage, Mabruk, Beileid umschalten |
 | `GET /api/campaigns` | alle | aktive Spendenaktionen |
 | `GET /api/prayer-times?date` | alle | Gebetszeiten und Hijri-Datum |
 | `GET /api/info` | alle | Bankverbindung und Kontakt (aus Konfiguration `Info`) |
 | `POST /api/devices` | alle | Push-Token registrieren |
 | `GET /api/admin/summary`, `/members`, `/posts`, `/campaigns` | Admin | Verwaltung |
 | `POST/PUT/DELETE /api/admin/posts`, `/campaigns` | Admin | anlegen, ändern (mit `version`), löschen |
+| `GET/POST/DELETE /api/admin/donations` | Admin | Einzelspenden erfassen; Stand und Zahl der Spenden einer Aktion werden daraus berechnet (`raisedCents`, `donorCount` in `GET /api/campaigns`) |
 | `POST /api/admin/members/{id}/status`, `/role` | Admin | freischalten, sperren, Admin-Rolle |
 | `GET /health` | alle | Lebenszeichen |
 

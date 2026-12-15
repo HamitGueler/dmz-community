@@ -3,10 +3,11 @@ import { View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { Screen, SubHeader } from '../components/Screen';
-import { Button, ConfirmDialog, ErrorState, Field, InlineError, Loading, Switch, Text } from '../components/ui';
+import { Button, ConfirmDialog, ErrorState, Field, InlineError, Loading, Progress, Switch, Text } from '../components/ui';
+import { useTheme } from '../theme/appearance';
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
-import { formatCents, parseEuroToCents } from '../domain/format';
+import { formatCents, parseEuroToCents, percent } from '../domain/format';
 import { berlinToIso, formatDate, parseDateInput } from '../domain/time';
 import { Campaign, CampaignInput } from '../domain/types';
 import { useNav } from '../navigation/navigation';
@@ -15,6 +16,7 @@ const plain = (cents: number) => formatCents(cents).replace(' €', '');
 
 /** Spendenaktion anlegen und den Stand pflegen. Beträge als Euro eingeben, gespeichert wird in Cent. */
 export function CampaignEditor({ id }: { id?: string }) {
+  const { colors } = useTheme();
   const { api } = useSession();
   const nav = useNav();
   const toast = useToast();
@@ -23,8 +25,6 @@ export function CampaignEditor({ id }: { id?: string }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [goal, setGoal] = useState('');
-  const [raised, setRaised] = useState('0');
-  const [donors, setDonors] = useState('0');
   const [endsAt, setEndsAt] = useState('');
   const [active, setActive] = useState(true);
   const [version, setVersion] = useState<number | null>(null);
@@ -35,24 +35,22 @@ export function CampaignEditor({ id }: { id?: string }) {
   useEffect(() => {
     const c = existing.data;
     if (!id || !c) return;
-    setTitle(c.title); setDescription(c.description ?? ''); setGoal(plain(c.goalCents)); setRaised(plain(c.raisedCents)); setDonors(String(c.donorCount));
+    setTitle(c.title); setDescription(c.description ?? ''); setGoal(plain(c.goalCents)); 
     setEndsAt(c.endsAt ? formatDate(c.endsAt) : ''); setActive(c.active); setVersion(c.version); setLoaded(true);
   }, [existing.data, id]);
 
   const save = async () => {
     setError(null);
     if (!title.trim()) { setError('Bitte einen Titel eingeben.'); return; }
-    const goalCents = parseEuroToCents(goal); const raisedCents = parseEuroToCents(raised || '0');
+    const goalCents = parseEuroToCents(goal);
     if (goalCents === null || goalCents <= 0) { setError('Bitte das Ziel in Euro eingeben, zum Beispiel 20.000.'); return; }
-    if (raisedCents === null) { setError('Bitte den Stand in Euro eingeben, zum Beispiel 12.450,50.'); return; }
-    if (!/^\d{1,6}$/.test(donors || '0')) { setError('Bitte die Zahl der Spender als ganze Zahl eingeben.'); return; }
     let end: string | null = null;
     if (endsAt.trim()) {
       const d = parseDateInput(endsAt);
       if (!d) { setError('Bitte das Enddatum als TT.MM.JJJJ eingeben oder leer lassen.'); return; }
       end = berlinToIso(d[0], d[1], d[2], 23, 59);
     }
-    const input: CampaignInput = { title: title.trim(), description: description.trim() || null, goalCents, raisedCents, donorCount: Number(donors || 0), endsAt: end, active, version };
+    const input: CampaignInput = { title: title.trim(), description: description.trim() || null, goalCents, endsAt: end, active, version };
     setBusy(true);
     try {
       if (id) await api.admin.updateCampaign(id, input); else await api.admin.createCampaign(input);
@@ -76,8 +74,14 @@ export function CampaignEditor({ id }: { id?: string }) {
           <Field label="Titel" value={title} onChangeText={setTitle} autoCapitalize="sentences" maxLength={200} />
           <Field label="Beschreibung (optional)" value={description} onChangeText={setDescription} multiline autoCapitalize="sentences" maxLength={2000} />
           <Field label="Ziel in Euro" value={goal} onChangeText={setGoal} keyboard="numeric" placeholder="20.000" />
-          <Field label="Bisher gespendet in Euro" value={raised} onChangeText={setRaised} keyboard="numeric" hint="Den Stand trägst du von Hand nach, wenn Spenden eingehen." />
-          <Field label="Zahl der Spender" value={donors} onChangeText={setDonors} keyboard="numeric" />
+          {id && existing.data ? (
+            <View style={{ gap: 8 }}>
+              <Progress percent={percent(existing.data.raisedCents, existing.data.goalCents)} height={10} />
+              <Text v="body">{formatCents(existing.data.raisedCents)} von {formatCents(existing.data.goalCents)} · {existing.data.donorCount} Spenden</Text>
+              <Button label="Spenden erfassen" kind="outline" icon="plus" onPress={() => nav.push({ name: 'donations', campaignId: id })} />
+              <Text v="caption" color={colors.muted}>Der Stand ergibt sich aus den erfassten Spenden und wird nicht von Hand geändert.</Text>
+            </View>
+          ) : <Text v="caption" color={colors.muted}>Spenden erfasst du nach dem Anlegen. Der Stand rechnet sich daraus von selbst.</Text>}
           <Field label="Läuft bis (optional)" value={endsAt} onChangeText={setEndsAt} keyboard="numeric" placeholder="TT.MM.JJJJ" />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text v="bodyLg" style={{ fontWeight: '500' }}>Aktion ist aktiv</Text>

@@ -21,15 +21,29 @@ describe('Demo-Modus hält dieselben Regeln wie das Backend', () => {
     expect((await api.posts()).every((p) => p.visibility === 'public')).toBe(true);
   });
 
-  it('Reaktionen nur für aktive Mitglieder und umschaltbar', async () => {
+  it('Reaktionen gehen ohne Anmeldung bei öffentlichen Beiträgen, bei Mitglieder-Beiträgen nur für aktive Mitglieder', async () => {
     const { api, login } = app();
-    await expect(api.toggleReaction('p1')).rejects.toMatchObject({ status: 401 });
-    await login('neu@demo.test');
-    await expect(api.toggleReaction('p1')).rejects.toMatchObject({ status: 403 });
-    await login('mitglied@demo.test');
     const before = (await api.posts()).find((p) => p.id === 'p1')!.reactionCount;
-    expect(await api.toggleReaction('p1')).toEqual({ reacted: true, count: before + 1 });
-    expect(await api.toggleReaction('p1')).toEqual({ reacted: false, count: before });
+    expect(await api.toggleReaction('p1')).toEqual({ reacted: true, count: before + 1 });   // Gast
+    expect(await api.toggleReaction('p1')).toEqual({ reacted: false, count: before });      // umschaltbar
+    await expect(api.toggleReaction('p3')).rejects.toMatchObject({ status: 404 });          // p3 nur Mitglieder: Gast
+    await login('neu@demo.test');
+    await expect(api.toggleReaction('p3')).rejects.toMatchObject({ status: 404 });          // wartend
+    await login('mitglied@demo.test');
+    expect((await api.toggleReaction('p3')).reacted).toBe(true);
+  });
+
+  it('Stand und Zahl der Spenden ergeben sich aus den erfassten Einzelspenden', async () => {
+    const { api, login } = app();
+    await login('admin@demo.test');
+    const k = (await api.admin.campaigns()).find((c) => c.id === 'c1')!;
+    expect(k.raisedCents).toBe(1_245_000);
+    expect(k.donorCount).toBe(2);
+    await expect(api.admin.addDonation({ campaignId: 'c1', amountCents: 0, donatedAt: null, note: null })).rejects.toMatchObject({ status: 400 });
+    const d = await api.admin.addDonation({ campaignId: 'c1', amountCents: 2_550, donatedAt: null, note: null });
+    expect((await api.campaigns()).find((c) => c.id === 'c1')).toMatchObject({ raisedCents: 1_247_550, donorCount: 3 });
+    await api.admin.deleteDonation(d.id);
+    expect((await api.campaigns()).find((c) => c.id === 'c1')!.raisedCents).toBe(1_245_000);
   });
 
   it('Verwaltung nur für Admins; Freischaltung wirkt sofort', async () => {

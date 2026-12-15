@@ -8,6 +8,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<User> Users => Set<User>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<Reaction> Reactions => Set<Reaction>();
+    public DbSet<Donation> Donations => Set<Donation>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<PushDevice> Devices => Set<PushDevice>();
 
@@ -34,9 +35,15 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         });
         b.Entity<Reaction>(e =>
         {
-            e.HasKey(r => new { r.PostId, r.UserId });
+            e.Property(r => r.Actor).HasMaxLength(80);
+            e.HasKey(r => new { r.PostId, r.Actor });
             e.HasOne<Post>().WithMany().HasForeignKey(r => r.PostId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Donation>(e =>
+        {
+            e.Property(d => d.Note).HasMaxLength(200);
+            e.HasIndex(d => d.CampaignId);
+            e.HasOne<Campaign>().WithMany().HasForeignKey(d => d.CampaignId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Campaign>(e =>
         {

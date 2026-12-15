@@ -16,8 +16,9 @@ public sealed record PostInput(PostKind Kind, string? Title, string? Body, Visib
 
 public sealed record CampaignDto(Guid Id, string Title, string? Description, long GoalCents, long RaisedCents, int DonorCount,
     DateTimeOffset? EndsAt, bool Active, int Version);
-public sealed record CampaignInput(string? Title, string? Description, long GoalCents, long RaisedCents, int DonorCount,
-    DateTimeOffset? EndsAt, bool Active, int? Version);
+public sealed record CampaignInput(string? Title, string? Description, long GoalCents, DateTimeOffset? EndsAt, bool Active, int? Version);
+public sealed record DonationDto(Guid Id, Guid? CampaignId, long AmountCents, DateTimeOffset DonatedAt, string? Note);
+public sealed record DonationInput(Guid? CampaignId, long AmountCents, DateTimeOffset? DonatedAt, string? Note);
 
 public sealed record DeviceInput(string? Token);
 public sealed record StatusInput(MemberStatus Status);
