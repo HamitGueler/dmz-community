@@ -1,3 +1,141 @@
 # DMZ Gemeinde-App
 
-App der DMZ-Gemeinde Berlin. Inhalt folgt im ersten Pull Request.
+App der DMZ-Gemeinde Berlin: Neuigkeiten, Gebetszeiten, Kalender und Spenden für alle, dazu Inhalte nur für aktive Mitglieder. Die Verwaltung veröffentlicht alles selbst; Mitglieder reichen nichts ein.
+
+Diese README ist die einzige fachliche und technische Quelle (siehe `CLAUDE.md`).
+
+## 1. Überblick
+
+| Teil | Technik | Ordner |
+| --- | --- | --- |
+| App (Android, iOS) | Expo 54, React Native 0.81, TypeScript | `mobile/` |
+| Backend | .NET 10 Minimal API, EF Core, Azure SQL (lokal SQLite) | `backend/` |
+| Bilder | geplant: Azure Blob Storage (noch nicht gebaut) | |
+| Hosting | geplant: Azure, Bicep, GitHub Actions mit OIDC (noch nicht gebaut) | |
+
+Die App läuft ohne Server im **Demo-Modus** mit Beispieldaten (Abschnitt 7). Eine APK entsteht über den Workflow „Android APK“ (Abschnitt 11).
+
+## 2. Funktionen und Rollen
+
+| Rolle | Wer | Darf |
+| --- | --- | --- |
+| Gast | jeder, ohne Konto | öffentliche Beiträge, Termine, Gebetszeiten und Spendenaktionen sehen |
+| Wartend | registriert, noch nicht freigeschaltet | wie Gast |
+| Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge und Termine „nur aktive Mitglieder“ sehen; zusagen, Mabruk und Beileid |
+| Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6) |
+| Gesperrt | von der Verwaltung gesperrt | wie Gast, Anmeldung nicht mehr möglich |
+
+Tabs: **Start**, **Gebet**, **Kalender**, **Spenden**, **Profil**. Den früheren Tab „Kreise“ gibt es nicht mehr; Unterrichtskreise und Gemeindereise sind Termine und Beiträge mit der Sichtbarkeit „nur aktive Mitglieder“.
+
+## 3. UX und Designsystem
+
+Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Verwaltung, jeweils hell und dunkel).
+
+- Farben der DMZ-Webseite: Marineblau `#2F404C`, Schiefer `#566670`, Beige `#EFDDB3`, Rahmen `#E9E0CB`, Grund `#FAFBF9`, Text `#222C33`. Schrift Inter, Arabisch Amiri.
+- Hell und Dunkel folgen dem Handy; im Profil unter „Darstellung“ lässt sich das überschreiben (Wie das Handy, Hell, Dunkel). Alle Werte stehen in `mobile/src/theme/index.ts`; Screens benutzen nur diese Tokens.
+- Start: Kopf mit Gruß und nächstem Gebet, Filter (Alle, Neuigkeiten, Veranstaltungen, Familie, Spenden, Trauer), Karten je Art: Veranstaltung mit Datumsfeld und Zusage, Hochzeit und Geburt mit Mabruk, Trauer mit Beileid, Spendenaktion mit Fortschritt.
+- Gebet: nächstes Gebet groß, alle Zeiten des Tages, Hijri-Datum.
+- Kalender: Monatsraster mit Punkten (Marineblau öffentlich, Gold nur Mitglieder), Termine des gewählten Tages, Kategorie-Filter.
+- Spenden: Bankverbindung zum Kopieren, optional PayPal-Link, laufende Aktionen mit Fortschritt. In der App wird kein Geld bewegt.
+- Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Darstellung, Verwaltung (nur Admins), Abmelden.
+- Auswahlfelder immer als `Select` (ComboBox: kompaktes Feld, Liste von unten). Touch-Ziele mindestens 48 dp. Jede Ansicht hat Lade-, Leer- und Fehlerzustand. Jedes Bedienelement trägt einen deutschen Accessibility-Namen.
+- Zeiten kommen als UTC und werden in Berliner Zeit angezeigt (`domain/time.ts`, eigene Umrechnung mit Sommerzeit).
+- Bewusst nicht aus der Vorschau übernommen: Qibla-Kompass, Monatsplan als PDF, Gebetserinnerungen, Zakat-Rechner, Spendenquittungen, Kurse, Ehrenamt, Bibliothek, Betragswahl und Bezahlbutton. Sie brauchen eigene Funktionen und sind für spätere Versionen vorgesehen.
+
+## 4. Sichtbarkeit (Kernregel)
+
+Jeder Beitrag und Termin hat die Sichtbarkeit `public` oder `members`. Das Backend entscheidet bei jeder Anfrage anhand des Kontos in der Datenbank:
+
+- `public`: für alle.
+- `members`: nur für Konten mit Status `active`. Gäste, Wartende und Gesperrte bekommen diese Einträge nie ausgeliefert (Feed, Kalender, Zählungen).
+
+Freischaltung und Sperre wirken sofort, auch mit dem alten Token. Reaktionszahlen sind öffentlich, reagieren dürfen nur aktive Mitglieder. Getestet in `backend/DMZ.Community.Api.Tests/VisibilityTests.cs`.
+
+## 5. Anmeldung
+
+Einfache eigene Konten mit E-Mail, Name und Passwort (mindestens 8 Zeichen, PBKDF2 über ASP.NET Core Identity). Das Token (JWT, 30 Tage) enthält nur die Nutzer-ID; Rolle und Status liest das Backend bei jeder Anfrage frisch aus der Datenbank. Anmelde- und Registrierversuche sind je IP begrenzt; unbekannte E-Mail und falsches Passwort geben dieselbe Antwort. Die Registrierung kann weder Rolle noch Status setzen: neue Konten sind immer `member` und `pending`.
+
+Das erste Admin-Konto entsteht beim Start aus `Auth__BootstrapAdminEmail` und `Auth__BootstrapAdminPassword`, falls es noch keinen Admin gibt. Danach kann der Admin weitere Admins ernennen. Die Variablen nach dem ersten Start entfernen.
+
+Kompromiss: Das ist bewusst schlicht und austauschbar. Langfristig soll ein zentraler Login für alle DMZ-Apps (Entra External ID) die eigenen Konten ersetzen; dafür bleibt die Rollen- und Statusprüfung im Backend, nur die Token-Ausstellung wechselt.
+
+## 6. Verwaltung
+
+Nur für Admins, in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
+
+1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“.
+2. **Neue Mitglieder zur Freigabe:** Freischalten oder Ablehnen mit einem Tipp.
+3. **Zuletzt veröffentlicht:** antippen zum Bearbeiten oder Löschen.
+4. **Mitglieder:** Liste mit Freischalten, Sperren, Admin-Rolle. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
+
+Änderungen prüfen die Version des Eintrags; wurde er inzwischen geändert, antwortet das Backend mit 409 und die App bittet um Neuladen. Termine werden mit Datum (TT.MM.JJJJ) und Uhrzeit (HH:MM) in Berliner Zeit eingegeben.
+
+## 7. Betriebsarten der App
+
+`EXPO_PUBLIC_API_URL` wird beim Bauen fest eingesetzt (`mobile/src/data/config.ts`).
+
+- **Ohne URL: Demo-Modus.** Beispieldaten im Speicher (`data/demoApi.ts`), dieselben Regeln wie das Backend, Schnellanmeldung für drei Demo-Konten, nichts bleibt erhalten. Für Vorführungen und die erste APK ohne Server.
+- **Mit URL: verbunden.** Alle Daten und Entscheidungen kommen vom Backend (`data/httpApi.ts`). Die Sitzung liegt im Keychain/Keystore (`expo-secure-store`).
+
+## 8. Push-Nachrichten
+
+Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem Konto dem Mitglied zugeordnet. Beim Veröffentlichen mit „Nachricht aufs Handy senden“ geht eine öffentliche Nachricht an alle Geräte, eine Mitglieder-Nachricht nur an Geräte aktiver Mitglieder (Expo-Push-API, `Services/Push.cs`). Voraussetzung in der App: `EXPO_PUBLIC_EAS_PROJECT_ID` und Server-Modus. Auf Android braucht Expo-Push zusätzlich Firebase-(FCM-)Zugangsdaten, die im Expo-Konto hinterlegt werden; ohne sie bleibt der Schalter in der App ohne Wirkung. Getestet mit einem Fake-Sender; ein echter Versand auf ein Gerät ist noch nicht geprüft.
+
+## 9. Gebetszeiten
+
+Berechnet im Backend (`Services/PrayerTimes.cs`, Verfahren von praytimes.org): Berlin, Muslim World League (Fadschr 18°, Ischa 17°), Asr mit einfachem Schatten, im Sommer winkelbasierte Regel für hohe Breiten. Hijri-Datum nach Umm al-Qura. Die Zeiten sind berechnet und können vom Gebetsplan der Gemeinde um Minuten abweichen; die App weist darauf hin. Ob die Gemeinde eine andere Methode (zum Beispiel Diyanet) nutzt, ist noch zu klären.
+
+## 10. API
+
+| Methode und Pfad | Wer | Zweck |
+| --- | --- | --- |
+| `POST /api/auth/register`, `/login` | alle | Konto anlegen (wartend), anmelden |
+| `GET /api/me` | angemeldet | eigenes Profil und Status |
+| `GET /api/posts?take&before` | alle, gefiltert | Feed |
+| `GET /api/events?from&to` | alle, gefiltert | Termine eines Zeitraums |
+| `POST /api/posts/{id}/reaction` | aktive Mitglieder | Zusage, Mabruk, Beileid umschalten |
+| `GET /api/campaigns` | alle | aktive Spendenaktionen |
+| `GET /api/prayer-times?date` | alle | Gebetszeiten und Hijri-Datum |
+| `GET /api/info` | alle | Bankverbindung und Kontakt (aus Konfiguration `Info`) |
+| `POST /api/devices` | alle | Push-Token registrieren |
+| `GET /api/admin/summary`, `/members`, `/posts`, `/campaigns` | Admin | Verwaltung |
+| `POST/PUT/DELETE /api/admin/posts`, `/campaigns` | Admin | anlegen, ändern (mit `version`), löschen |
+| `POST /api/admin/members/{id}/status`, `/role` | Admin | freischalten, sperren, Admin-Rolle |
+| `GET /health` | alle | Lebenszeichen |
+
+Enums sind in JSON klein geschrieben (`public`, `members`, `event`, `active`). Geld ist ganzzahlig in Cent.
+
+## 11. Bauen, testen, APK
+
+```bash
+# Backend (benötigt .NET 10 SDK)
+dotnet test backend/DMZ.Community.slnx
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project backend/DMZ.Community.Api --urls http://0.0.0.0:5000   # SQLite-Datei, Demo-Inhalte, Admin admin@example.org / Entwicklung-1234
+
+# App
+cd mobile && npm ci
+npm run typecheck && npm test
+npx expo start                       # Demo-Modus
+EXPO_PUBLIC_API_URL=http://<Rechner>:5000 npx expo start   # mit lokalem Backend
+```
+
+**APK:** GitHub, Actions, „Android APK“, Run workflow. Optional eine Server-Adresse eintragen (leer = Demo-APK). Nach rund 15 Minuten liegt `dmz-community-*.apk` als Artefakt am Lauf. Die APK ist für den Test per Direktinstallation (Unbekannte Quellen erlauben) und mit einem Debug-Schlüssel signiert, noch nicht für den Play Store. Alternativ mit Expo-Konto: `eas build -p android --profile preview` (`mobile/eas.json`, Profil `preview` baut eine APK).
+
+## 12. Engineering Guidelines
+
+- Pull Request gegen `main`, Workflow „Validate“ muss grün sein (Backend-Tests, App: Typecheck und Jest).
+- Autorisierung und Sichtbarkeit nur im Backend; die App vertraut keinem Flag.
+- Geld in Cent, Zeiten in UTC über die API, Anzeige in Berliner Zeit.
+- Jede Ansicht: Laden, Leer, Fehler. Keine stillen Fehler. Texte Deutsch.
+- Jede Verhaltensänderung mit Test; diese README mitpflegen.
+- Keine Secrets im Repo. Signierschlüssel, Passwörter und Verbindungszeichenfolgen kommen aus Umgebungsvariablen oder GitHub-Secrets.
+
+## 13. Offen
+
+- **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens).
+- Azure-Hosting (Bicep, GitHub OIDC, Azure SQL, Blob Storage) ist geplant, aber nicht angelegt; es entstehen erst nach Freigabe Kosten.
+- Zentraler Login für alle DMZ-Apps (Entra External ID) statt eigener Konten.
+- Optional: Termine auf die WordPress-Webseite spiegeln (REST-API, Schalter je Termin).
+- Bilder zu Beiträgen, Zahlungsabwicklung, Gebetserinnerungen, Kurse und Ehrenamt.
+- Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.
+- iOS-Build und Store-Veröffentlichung nicht geprüft.

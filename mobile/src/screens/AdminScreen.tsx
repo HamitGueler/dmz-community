@@ -1,0 +1,127 @@
+import React, { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { useSession } from '../auth/session';
+import { useToast } from '../components/feedback';
+import { Icon, IconName } from '../components/Icon';
+import { HeaderBand, Screen } from '../components/Screen';
+import { Badge, Button, Card, Empty, ErrorState, Group, Loading, Row, SectionTitle, Text } from '../components/ui';
+import { ApiError } from '../data/api';
+import { useLoad } from '../data/useLoad';
+import { formatCents } from '../domain/format';
+import { kindLabel } from '../domain/rules';
+import { formatDate } from '../domain/time';
+import { Member } from '../domain/types';
+import { useNav } from '../navigation/navigation';
+import { space } from '../theme';
+import { useTheme } from '../theme/appearance';
+
+/** Verwaltung: wenige große Knöpfe. Beiträge und Termine anlegen, neue Mitglieder freischalten. */
+export function AdminScreen() {
+  const { colors } = useTheme();
+  const { api } = useSession();
+  const nav = useNav();
+  const toast = useToast();
+  const summary = useLoad(() => api.admin.summary(), [api]);
+  const pending = useLoad(() => api.admin.members('pending'), [api]);
+  const posts = useLoad(() => api.admin.posts(), [api]);
+  const campaigns = useLoad(() => api.admin.campaigns(), [api]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const decide = async (m: Member, status: 'active' | 'blocked') => {
+    setBusyId(m.id);
+    try {
+      await api.admin.setStatus(m.id, status);
+      toast.notify(status === 'active' ? `${m.displayName} ist jetzt aktives Mitglied.` : `${m.displayName} wurde abgelehnt.`);
+      pending.reload(); summary.reload();
+    } catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); } finally { setBusyId(null); }
+  };
+
+  const actions: { label: string; icon: IconName; run: () => void }[] = [
+    { label: 'Beitrag', icon: 'plus', run: () => nav.push({ name: 'post', kind: 'news' }) },
+    { label: 'Termin', icon: 'calendar', run: () => nav.push({ name: 'post', kind: 'event' }) },
+    { label: 'Familie', icon: 'rings', run: () => nav.push({ name: 'post', kind: 'family' }) },
+    { label: 'Trauer', icon: 'heart', run: () => nav.push({ name: 'post', kind: 'condolence' }) },
+    { label: 'Spendenaktion', icon: 'heart', run: () => nav.push({ name: 'campaign' }) },
+    { label: 'Mitglieder', icon: 'people', run: () => nav.push({ name: 'members' }) },
+  ];
+
+  const header = (
+    <HeaderBand onBack={nav.pop}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+        <Text color="#FFFFFF" style={{ fontSize: 26, fontWeight: '700' }} accessibilityRole="header">Verwaltung</Text>
+        <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.accent }}><Text v="caption" color="#222C33" style={{ fontWeight: '700' }}>Admin</Text></View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+        {[['Mitglieder', summary.data?.members], ['zur Freigabe', summary.data?.pending], ['Beiträge', summary.data?.posts]].map(([l, v]) => (
+          <View key={String(l)} accessible accessibilityLabel={`${l}: ${v ?? 'unbekannt'}`} style={{ flex: 1, backgroundColor: colors.headerGlass, borderRadius: 12, padding: 10 }}>
+            <Text color="#FFFFFF" style={{ fontSize: 20, fontWeight: '700' }}>{v ?? '–'}</Text>
+            <Text v="caption" color={colors.onHeaderSoft}>{l}</Text>
+          </View>
+        ))}
+      </View>
+    </HeaderBand>
+  );
+
+  return (
+    <Screen header={header} gap={18}>
+      <View style={{ paddingTop: 6 }}>
+        <SectionTitle>Neu anlegen</SectionTitle>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {actions.map((a) => (
+            <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.run}
+              style={{ width: '30.8%', minHeight: 80, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 }}>
+              <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name={a.icon} size={16} color="#2F404C" stroke={2.2} /></View>
+              <Text v="caption" style={{ fontWeight: '600', textAlign: 'center' }}>{a.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <SectionTitle>Neue Mitglieder zur Freigabe</SectionTitle>
+        {pending.loading && !pending.data ? <Loading /> : null}
+        {pending.error && !pending.data ? <ErrorState message={pending.error} onRetry={pending.reload} /> : null}
+        {pending.data && pending.data.length === 0 ? <Empty title="Niemand wartet." hint="Neue Registrierungen erscheinen hier." /> : null}
+        {pending.data?.map((m) => (
+          <Card key={m.id} style={{ gap: 10 }}>
+            <View><Text v="bodyLg" style={{ fontWeight: '600' }}>{m.displayName}</Text><Text v="small" color={colors.muted}>{m.email} · registriert am {formatDate(m.createdAt)}</Text></View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button label="Freischalten" busy={busyId === m.id} onPress={() => decide(m, 'active')} style={{ flex: 1 }} accessibilityLabel={`${m.displayName} freischalten`} />
+              <Button label="Ablehnen" kind="danger" disabled={busyId === m.id} onPress={() => decide(m, 'blocked')} accessibilityLabel={`${m.displayName} ablehnen`} />
+            </View>
+          </Card>
+        ))}
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <SectionTitle>Zuletzt veröffentlicht</SectionTitle>
+        {posts.loading && !posts.data ? <Loading /> : null}
+        {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
+        {posts.data && posts.data.length === 0 ? <Empty title="Noch nichts veröffentlicht." hint="Lege oben den ersten Beitrag an." /> : null}
+        {posts.data && posts.data.length > 0 ? (
+          <Group>
+            {posts.data.slice(0, 15).map((p, i, arr) => (
+              <Row key={p.id} label={p.title} hint={`${kindLabel[p.kind]} · ${p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich'} · ${formatDate(p.publishedAt)}`} last={i === arr.length - 1}
+                onPress={() => nav.push({ name: 'post', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
+            ))}
+          </Group>
+        ) : null}
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <SectionTitle>Spendenaktionen</SectionTitle>
+        {campaigns.data && campaigns.data.length === 0 ? <Empty title="Keine Spendenaktion angelegt." /> : null}
+        {campaigns.error && !campaigns.data ? <ErrorState message={campaigns.error} onRetry={campaigns.reload} /> : null}
+        {campaigns.data && campaigns.data.length > 0 ? (
+          <Group>
+            {campaigns.data.map((c, i, arr) => (
+              <Row key={c.id} label={c.title} hint={`${formatCents(c.raisedCents)} von ${formatCents(c.goalCents)}${c.active ? '' : ' · beendet'}`} last={i === arr.length - 1}
+                onPress={() => nav.push({ name: 'campaign', id: c.id })} />
+            ))}
+          </Group>
+        ) : null}
+      </View>
+      <Badge label="Beiträge und Termine veröffentlichst du hier; Mitglieder können nichts einreichen." tone="muted" />
+    </Screen>
+  );
+}

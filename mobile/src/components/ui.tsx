@@ -1,0 +1,233 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Switch as RNSwitch, Text as RNText, TextInput, TextStyle, View, ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fonts, fontForWeight, radius, space, touch, type as typo } from '../theme';
+import { useTheme } from '../theme/appearance';
+import { Icon, IconName } from './Icon';
+
+type Variant = keyof typeof typo;
+
+/** Text mit der richtigen Inter-Schnittstufe; `arabic` setzt Amiri. */
+export function Text({ v = 'body', color, style, arabic, children, ...rest }: React.ComponentProps<typeof RNText> & { v?: Variant; color?: string; arabic?: boolean }) {
+  const { colors } = useTheme();
+  const base = typo[v] as TextStyle;
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  const weight = flat?.fontWeight ?? base.fontWeight;
+  return (
+    <RNText {...rest} style={[base, { color: color ?? colors.text, fontFamily: arabic ? fonts.arabic : fontForWeight(weight) }, style, { fontWeight: undefined }]}>{children}</RNText>
+  );
+}
+
+export function Card({ children, style, tone = 'card' }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; tone?: 'card' | 'muted' }) {
+  const { colors, mode } = useTheme();
+  return (
+    <View style={[{ backgroundColor: tone === 'muted' ? colors.surfaceMuted : colors.card, borderRadius: radius.xl, padding: space.lg, shadowColor: colors.shadow, shadowOpacity: mode === 'light' ? 0.08 : 0, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: mode === 'light' ? 1 : 0 },
+      tone === 'muted' && { borderWidth: 1, borderColor: colors.surfaceMutedBorder }, style]}>{children}</View>
+  );
+}
+
+export function Button({ label, onPress, kind = 'primary', icon, disabled, busy, style, accessibilityLabel }: {
+  label: string; onPress: () => void; kind?: 'primary' | 'accent' | 'outline' | 'danger' | 'text'; icon?: IconName; disabled?: boolean; busy?: boolean;
+  style?: StyleProp<ViewStyle>; accessibilityLabel?: string;
+}) {
+  const { colors } = useTheme();
+  const look = {
+    primary: { bg: colors.fill, fg: colors.onFill, border: colors.fill },
+    accent: { bg: colors.accent, fg: colors.onAccent, border: colors.accent },
+    outline: { bg: 'transparent', fg: colors.brand, border: colors.brand },
+    danger: { bg: 'transparent', fg: colors.error, border: colors.border },
+    text: { bg: 'transparent', fg: colors.brand, border: 'transparent' },
+  }[kind];
+  const off = disabled || busy;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!off, busy: !!busy }}
+      disabled={off} onPress={onPress}
+      style={({ pressed }) => [{ minHeight: touch, paddingHorizontal: space.xl, borderRadius: radius.lg, backgroundColor: look.bg, borderWidth: 1, borderColor: look.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: off ? 0.55 : pressed ? 0.85 : 1 }, style]}>
+      {busy ? <ActivityIndicator color={look.fg} /> : icon ? <Icon name={icon} size={18} color={look.fg} /> : null}
+      <Text v="h3" color={look.fg} style={{ fontWeight: '600', fontSize: 15 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Auswahl-Chip (Filterleiste). */
+export function Chip({ label, active, onPress, count }: { label: string; active: boolean; onPress: () => void; count?: number }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={label} onPress={onPress}
+      style={{ minHeight: touch, justifyContent: 'center' }}>
+      <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.fill : colors.card, borderWidth: 1, borderColor: active ? colors.fill : colors.border }}>
+        <Text style={{ fontWeight: '500', fontSize: 14 }} color={active ? colors.onFill : colors.text}>{label}{count ? ` · ${count}` : ''}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export function Avatar({ text, size = 44, bg, fg }: { text: string; size?: number; bg?: string; fg?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontWeight: '700', fontSize: size * 0.34 }} color={fg ?? '#2F404C'}>{text}</Text>
+    </View>
+  );
+}
+
+export function Progress({ percent: pct, height = 8 }: { percent: number; height?: number }) {
+  const { colors } = useTheme();
+  return (
+    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }} style={{ height, borderRadius: height / 2, backgroundColor: colors.track, overflow: 'hidden' }}>
+      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: colors.progress, borderRadius: height / 2 }} />
+    </View>
+  );
+}
+
+export function Switch({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ minHeight: touch, justifyContent: 'center' }}>
+      <RNSwitch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.switchOn, false: colors.switchOff }} thumbColor="#FFFFFF" />
+    </View>
+  );
+}
+
+export function Badge({ label, tone = 'tint', icon }: { label: string; tone?: 'tint' | 'muted' | 'ok' | 'error'; icon?: IconName }) {
+  const { colors } = useTheme();
+  const c = { tint: [colors.tint, colors.tintInk], muted: [colors.surfaceMuted, colors.textSoft], ok: [colors.surfaceMuted, colors.success], error: [colors.surfaceMuted, colors.error] }[tone];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: c[0] }}>
+      {icon ? <Icon name={icon} size={12} color={c[1]} /> : null}
+      <Text v="caption" color={c[1]} style={{ fontWeight: '600' }}>{label}</Text>
+    </View>
+  );
+}
+
+/** Lade-, Leer- und Fehlerzustand: jede Ansicht braucht alle drei (CLAUDE.md). */
+export function Loading({ label = 'Wird geladen …' }: { label?: string }) {
+  const { colors } = useTheme();
+  return (<View accessibilityLiveRegion="polite" style={{ padding: space.xxl, alignItems: 'center', gap: space.md }}><ActivityIndicator color={colors.brand} /><Text color={colors.muted} v="small">{label}</Text></View>);
+}
+export function Empty({ title, hint }: { title: string; hint?: string }) {
+  const { colors } = useTheme();
+  return (<Card style={{ alignItems: 'center', gap: 4 }}><Text v="h3" style={{ textAlign: 'center' }}>{title}</Text>{hint ? <Text v="small" color={colors.muted} style={{ textAlign: 'center' }}>{hint}</Text> : null}</Card>);
+}
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Card style={{ gap: space.md }}>
+      <Text v="h3" color={colors.error}>Das hat nicht geklappt</Text>
+      <Text v="body" color={colors.textSoft} accessibilityRole="alert">{message}</Text>
+      {onRetry ? <Button label="Erneut versuchen" kind="outline" onPress={onRetry} /> : null}
+    </Card>
+  );
+}
+export function InlineError({ message }: { message: string | null }) {
+  const { colors } = useTheme();
+  if (!message) return null;
+  return <Text v="small" color={colors.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{message}</Text>;
+}
+export function Notice({ text, icon = 'lock' }: { text: string; icon?: IconName }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.tint, borderRadius: radius.lg, padding: space.md, borderWidth: 1, borderColor: colors.tintBorder }}>
+      <Icon name={icon} size={18} color={colors.tintInk} />
+      <Text v="small" color={colors.tintStrong} style={{ flex: 1 }}>{text}</Text>
+    </View>
+  );
+}
+
+export function SectionTitle({ children }: { children: string }) {
+  const { colors } = useTheme();
+  return <Text v="label" color={colors.muted} style={{ fontSize: 13, marginHorizontal: 4, marginBottom: 8 }} accessibilityRole="header">{children}</Text>;
+}
+
+export function Field({ label, value, onChangeText, placeholder, multiline, secure, keyboard, autoCapitalize = 'none', error, hint, maxLength }: {
+  label: string; value: string; onChangeText: (t: string) => void; placeholder?: string; multiline?: boolean; secure?: boolean;
+  keyboard?: 'default' | 'email-address' | 'numeric'; autoCapitalize?: 'none' | 'sentences' | 'words'; error?: string | null; hint?: string; maxLength?: number;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text v="small" color={colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
+      <TextInput accessibilityLabel={label} aria-label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted}
+        multiline={multiline} secureTextEntry={secure} keyboardType={keyboard} autoCapitalize={autoCapitalize} autoCorrect={false} maxLength={maxLength}
+        style={{ minHeight: multiline ? 120 : touch, textAlignVertical: multiline ? 'top' : 'center', paddingHorizontal: space.md, paddingVertical: multiline ? space.md : 0, borderRadius: radius.md, borderWidth: 1, borderColor: error ? colors.error : colors.border, backgroundColor: colors.card, color: colors.text, fontFamily: fonts.regular, fontSize: 15 }} />
+      {hint && !error ? <Text v="caption" color={colors.muted}>{hint}</Text> : null}
+      <InlineError message={error ?? null} />
+    </View>
+  );
+}
+
+/** Auswahlfeld im ComboBox-Standard (CLAUDE.md): kompaktes Feld, Antippen öffnet die Liste, Auswahl schließt sie. */
+export function Select<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const current = options.find((o) => o.value === value)?.label ?? '';
+  return (
+    <View style={{ gap: 6 }}>
+      <Text v="small" color={colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
+      <Pressable accessibilityRole="combobox" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)}
+        style={{ minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text v="bodyLg">{current}</Text>
+        <Icon name="chevronDown" size={18} color={colors.muted} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable accessibilityLabel="Auswahl schließen" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={() => setOpen(false)}>
+          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + space.md, paddingTop: space.sm }}>
+            <Text v="h3" style={{ padding: space.lg }} accessibilityRole="header">{label}</Text>
+            <ScrollView style={{ maxHeight: 360 }}>
+              {options.map((o) => (
+                <Pressable key={o.value} accessibilityRole="menuitem" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }}
+                  onPress={() => { onChange(o.value); setOpen(false); }}
+                  style={{ minHeight: touch, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: o.value === value ? colors.tint : 'transparent' }}>
+                  <Text v="bodyLg" style={{ fontWeight: o.value === value ? '600' : '400' }}>{o.label}</Text>
+                  {o.value === value ? <Icon name="check" size={18} color={colors.brand} /> : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+/** Zeile in einer Liste (Profil, Verwaltung). */
+export function Row({ label, hint, onPress, right, icon, last, danger }: { label: string; hint?: string; onPress?: () => void; right?: React.ReactNode; icon?: IconName; last?: boolean; danger?: boolean }) {
+  const { colors } = useTheme();
+  const inner = (
+    <View style={{ minHeight: 52, paddingHorizontal: space.lg, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.divider }}>
+      {icon ? <Icon name={icon} size={20} color={danger ? colors.error : colors.brand} /> : null}
+      <View style={{ flex: 1 }}>
+        <Text v="bodyLg" color={danger ? colors.error : colors.text} style={{ fontWeight: '500' }}>{label}</Text>
+        {hint ? <Text v="caption" color={colors.muted}>{hint}</Text> : null}
+      </View>
+      {right ?? (onPress ? <Icon name="chevron" size={18} color={colors.muted} /> : null)}
+    </View>
+  );
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>{inner}</Pressable> : inner;
+}
+export function Group({ children }: { children: React.ReactNode }) {
+  const { colors, mode } = useTheme();
+  return <View style={{ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden', shadowColor: colors.shadow, shadowOpacity: mode === 'light' ? 0.08 : 0, shadowRadius: 2, elevation: mode === 'light' ? 1 : 0 }}>{children}</View>;
+}
+
+/** Bestätigungsdialog (Löschen). Eigener Dialog, weil Alert.alert im Browser nichts anzeigt. */
+export function ConfirmDialog({ visible, title, message, confirmLabel, onConfirm, onCancel }: { visible: boolean; title: string; message: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', padding: space.xl }}>
+        <View accessibilityViewIsModal style={{ backgroundColor: colors.card, borderRadius: radius.xl, padding: space.xl, gap: space.md, width: '100%', maxWidth: 420 }}>
+          <Text v="h2" accessibilityRole="header">{title}</Text>
+          <Text v="body" color={colors.textSoft}>{message}</Text>
+          <View style={{ flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end', marginTop: space.sm }}>
+            <Button label="Abbrechen" kind="outline" onPress={onCancel} />
+            <Button label={confirmLabel} kind="primary" onPress={onConfirm} style={{ backgroundColor: colors.error, borderColor: colors.error }} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
