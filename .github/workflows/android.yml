@@ -1,0 +1,46 @@
+name: Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Server-Adresse für eine Server-APK (z. B. https://dmz-community.azurewebsites.net); leer = Demo-APK'
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Wird beim Bündeln fest eingesetzt (mobile/src/data/config.ts); leer = Demo-Modus.
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npx expo prebuild --platform android --no-install
+      - uses: gradle/actions/setup-gradle@v4
+      - run: >-
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+          -x lintVitalAnalyzeRelease
+          -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+        working-directory: mobile/android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk "dmz-community-${{ inputs.api_url && 'server' || 'demo' }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.api_url && 'dmz-community-server-apk' || 'dmz-community-demo-apk' }}
+          path: mobile/dmz-community-*.apk
+          if-no-files-found: error

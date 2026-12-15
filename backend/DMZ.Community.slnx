@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DMZ.Community.Api.Tests/DMZ.Community.Api.Tests.csproj" />
+  <Project Path="DMZ.Community.Api/DMZ.Community.Api.csproj" />
+</Solution>

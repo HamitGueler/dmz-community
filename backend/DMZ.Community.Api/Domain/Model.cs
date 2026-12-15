@@ -1,0 +1,71 @@
+namespace DMZ.Community.Api.Domain;
+
+/// <summary>Wer einen Beitrag oder Termin sehen darf (README, Abschnitt 4).</summary>
+public enum Visibility { Public = 0, Members = 1 }
+
+/// <summary>Art eines Beitrags im Feed. Termine erscheinen zusätzlich im Kalender.</summary>
+public enum PostKind { News = 0, Event = 1, Family = 2, Condolence = 3 }
+
+public enum UserRole { Member = 0, Admin = 1 }
+
+/// <summary>Pending: registriert, wartet auf Freischaltung. Active: aktives Mitglied. Blocked: gesperrt.</summary>
+public enum MemberStatus { Pending = 0, Active = 1, Blocked = 2 }
+
+public class User
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Email { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public UserRole Role { get; set; }
+    public MemberStatus Status { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public class Post
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public PostKind Kind { get; set; }
+    public string Title { get; set; } = "";
+    public string Body { get; set; } = "";
+    public Visibility Visibility { get; set; }
+    public DateTimeOffset PublishedAt { get; set; } = DateTimeOffset.UtcNow;
+    /// <summary>Nur bei Terminen. Alle Zeiten UTC, die App zeigt sie in Berliner Zeit.</summary>
+    public DateTimeOffset? StartsAt { get; set; }
+    public DateTimeOffset? EndsAt { get; set; }
+    public string? Place { get; set; }
+    /// <summary>Kalender-Kategorie, z. B. Gemeinde, Unterricht, Gemeindereise; bei Familie Hochzeit oder Geburt.</summary>
+    public string? Category { get; set; }
+    /// <summary>Zählt bei jeder Änderung hoch; Grundlage für die Konflikterkennung (409).</summary>
+    public int Version { get; set; } = 1;
+}
+
+public class Reaction
+{
+    public Guid PostId { get; set; }
+    public Guid UserId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public class Campaign
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    /// <summary>Geld immer als ganzzahlige Cent.</summary>
+    public long GoalCents { get; set; }
+    public long RaisedCents { get; set; }
+    public int DonorCount { get; set; }
+    public DateTimeOffset? EndsAt { get; set; }
+    public bool Active { get; set; } = true;
+    public int Version { get; set; } = 1;
+}
+
+public class PushDevice
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Token { get; set; } = "";
+    /// <summary>Gesetzt, wenn die App mit angemeldetem Mitglied registriert wurde.</summary>
+    public Guid? UserId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}

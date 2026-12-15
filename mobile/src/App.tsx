@@ -1,0 +1,73 @@
+import { Amiri_400Regular } from '@expo-google-fonts/amiri';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import React from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SessionProvider, useSession } from './auth/session';
+import { ToastProvider } from './components/feedback';
+import { TabBar } from './components/TabBar';
+import { NavigationProvider, useNav } from './navigation/navigation';
+import { AdminScreen } from './screens/AdminScreen';
+import { CampaignEditor } from './screens/CampaignEditor';
+import { CalendarScreen } from './screens/CalendarScreen';
+import { DonateScreen } from './screens/DonateScreen';
+import { LoginScreen } from './screens/LoginScreen';
+import { MembersScreen } from './screens/MembersScreen';
+import { PostEditor } from './screens/PostEditor';
+import { PrayerScreen } from './screens/PrayerScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+import { StartScreen } from './screens/StartScreen';
+import { AppearanceProvider, useTheme } from './theme/appearance';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+function Shell() {
+  const { colors, mode } = useTheme();
+  const { ready, profile } = useSession();
+  const nav = useNav();
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.brand} /></View>;
+
+  const top = nav.stack[nav.stack.length - 1];
+  let body: React.ReactNode;
+  if (top) {
+    body = top.name === 'login' ? <LoginScreen initialMode={top.mode} />
+      : top.name === 'admin' ? <AdminScreen />
+      : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
+      : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : <MembersScreen />;
+  } else {
+    body = (
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
+          {nav.tab === 'start' && <StartScreen />}
+          {nav.tab === 'prayer' && <PrayerScreen />}
+          {nav.tab === 'calendar' && <CalendarScreen />}
+          {nav.tab === 'donate' && <DonateScreen />}
+          {nav.tab === 'profile' && <ProfileScreen />}
+        </View>
+        <TabBar active={nav.tab} onSelect={nav.switchTab} badge={profile?.status === 'pending' ? 'profile' : null} />
+      </View>
+    );
+  }
+  return (<View style={{ flex: 1, backgroundColor: colors.page }}><StatusBar style="light" />{body}</View>);
+}
+
+export default function App() {
+  const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular });
+  // Fehlen die Schriften (z. B. offline beim ersten Start im Browser), läuft die App mit der Systemschrift weiter.
+  if (!loaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#2F404C' }} />;
+  return (
+    <SafeAreaProvider>
+      <AppearanceProvider>
+        <ErrorBoundary>
+          <SessionProvider>
+            <NavigationProvider>
+              <ToastProvider><Shell /></ToastProvider>
+            </NavigationProvider>
+          </SessionProvider>
+        </ErrorBoundary>
+      </AppearanceProvider>
+    </SafeAreaProvider>
+  );
+}

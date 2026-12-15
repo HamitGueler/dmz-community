@@ -1,0 +1,45 @@
+import React from 'react';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings';
+
+/** Linien-Symbole im Stil der Design-Vorschau (24er Raster, runde Enden). Nur dekorativ; Beschriftung am Knopf. */
+export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { name: IconName; size?: number; color: string; stroke?: number; fill?: string }) {
+  const p = { stroke: color, strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {name === 'home' && (<><Path d="M4 11l8-6 8 6v9H4z" {...p} /><Path d="M10 20v-5h4v5" {...p} /></>)}
+      {name === 'prayer' && (<><Path d="M5 20V11a7 7 0 0 1 14 0v9z" {...p} /><Path d="M12 4V2M9 20v-4a3 3 0 0 1 6 0v4" {...p} /></>)}
+      {name === 'calendar' && (<><Rect x="3" y="5" width="18" height="16" rx="2" {...p} /><Path d="M3 10h18M8 3v4M16 3v4" {...p} /></>)}
+      {name === 'heart' && <Path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" {...p} fill={fill} />}
+      {name === 'user' && (<><Circle cx="12" cy="8" r="4" {...p} /><Path d="M4 21a8 8 0 0 1 16 0" {...p} /></>)}
+      {name === 'bell' && (<><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" {...p} /><Path d="M10.3 20a2 2 0 0 0 3.4 0" {...p} /></>)}
+      {name === 'clock' && (<><Circle cx="12" cy="12" r="9" {...p} /><Path d="M12 7v5l3 2" {...p} /></>)}
+      {name === 'pin' && (<><Path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" {...p} /><Circle cx="12" cy="10" r="2.5" {...p} /></>)}
+      {name === 'plus' && <Path d="M12 5v14M5 12h14" {...p} strokeWidth={2.2} />}
+      {name === 'chevron' && <Path d="M9 6l6 6-6 6" {...p} />}
+      {name === 'chevronDown' && <Path d="M6 9l6 6 6-6" {...p} />}
+      {name === 'back' && <Path d="M15 6l-6 6 6 6" {...p} />}
+      {name === 'check' && <Path d="M5 12.5l4.5 4.5L19 7.5" {...p} strokeWidth={2.2} />}
+      {name === 'lock' && (<><Rect x="5" y="11" width="14" height="9" rx="2" {...p} /><Path d="M8 11V8a4 4 0 0 1 8 0v3" {...p} /></>)}
+      {name === 'close' && <Path d="M6 6l12 12M18 6L6 18" {...p} />}
+      {name === 'edit' && <Path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" {...p} />}
+      {name === 'trash' && <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" {...p} />}
+      {name === 'copy' && (<><Rect x="8" y="8" width="12" height="12" rx="2" {...p} /><Path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" {...p} /></>)}
+      {name === 'people' && (<><Circle cx="9" cy="8" r="3" {...p} /><Path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6" {...p} /></>)}
+      {name === 'rings' && (<><Circle cx="9" cy="14" r="5" {...p} /><Circle cx="15" cy="14" r="5" {...p} /><Path d="M10 4l2 3 2-3" {...p} /></>)}
+    </Svg>
+  );
+}
+
+/** Geometrisches Muster im Kopfbereich (wie in der Vorschau). */
+export function HeaderPattern({ size = 220, color }: { size?: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100" fill="none" stroke={color} strokeWidth={1.2} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Rect x="20" y="20" width="60" height="60" />
+      <Rect x="20" y="20" width="60" height="60" transform="rotate(45 50 50)" />
+      <Circle cx="50" cy="50" r="14" />
+      <Circle cx="50" cy="50" r="42" />
+    </Svg>
+  );
+}
