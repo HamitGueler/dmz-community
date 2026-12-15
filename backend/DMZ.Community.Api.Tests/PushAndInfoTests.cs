@@ -72,4 +72,17 @@ public class PushAndInfoTests
         using var app = new TestApp();
         Assert.Equal(HttpStatusCode.OK, (await app.Anonymous().GetAsync("/health")).StatusCode);
     }
+
+    [Fact]
+    public async Task Prayer_times_accept_a_berlin_location_and_refuse_others()
+    {
+        using var app = new TestApp();
+        var mitte = await TestApp.Read<PrayerTimes.Day>(await app.Anonymous().GetAsync("/api/prayer-times?date=2026-12-14"));
+        var spandau = await TestApp.Read<PrayerTimes.Day>(await app.Anonymous().GetAsync("/api/prayer-times?date=2026-12-14&lat=52.535&lon=13.20"));
+        // Spandau liegt rund 0,2° westlich: die Zeiten kommen etwa eine Minute später
+        Assert.True(spandau.Times[2].At > mitte.Times[2].At);
+        Assert.True((spandau.Times[2].At - mitte.Times[2].At).TotalMinutes < 3);
+        Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().GetAsync("/api/prayer-times?lat=48.1&lon=11.5")).StatusCode);   // München
+        Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().GetAsync("/api/prayer-times?lat=52.5")).StatusCode);            // lon fehlt
+    }
 }

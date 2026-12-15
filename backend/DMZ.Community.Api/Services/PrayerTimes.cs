@@ -10,7 +10,9 @@ namespace DMZ.Community.Api.Services;
 /// </summary>
 public static class PrayerTimes
 {
+    /// <summary>Standard: Berlin-Mitte. Die App kann einen Bezirk wählen; erlaubt ist nur der Raum Berlin.</summary>
     public const double Latitude = 52.5200, Longitude = 13.4050;
+    public static bool IsInBerlinArea(double lat, double lon) => lat is >= 52.3 and <= 52.7 && lon is >= 13.0 and <= 13.8;
     const double FajrAngle = 18, IshaAngle = 17;
 
     public sealed record Day(string Date, string Hijri, PrayerTime[] Times);
@@ -21,10 +23,10 @@ public static class PrayerTimes
     static readonly string[] HijriMonths =
         ["Muharram", "Safar", "Rabi I", "Rabi II", "Dschumada I", "Dschumada II", "Radschab", "Schaban", "Ramadan", "Schawwal", "Dhu l-Qada", "Dhu l-Hiddscha"];
 
-    public static Day For(DateOnly date)
+    public static Day For(DateOnly date, double lat = Latitude, double lon = Longitude)
     {
         var offset = Berlin.GetUtcOffset(date.ToDateTime(new TimeOnly(12, 0))).TotalHours;
-        var t = Compute(date, offset);
+        var t = Compute(date, offset, lat, lon);
         PrayerTime P(string id, string name, string ar, double hours)
         {
             var local = date.ToDateTime(TimeOnly.MinValue).AddHours(hours);
@@ -77,22 +79,22 @@ public static class PrayerTimes
         return (decl, eqt);
     }
 
-    static double AngleTime(double angle, double noon, double decl, bool ccw)
+    static double AngleTime(double angle, double noon, double decl, bool ccw, double lat)
     {
-        var cosH = (-Math.Sin(Rad(angle)) - Math.Sin(Rad(decl)) * Math.Sin(Rad(Latitude))) / (Math.Cos(Rad(decl)) * Math.Cos(Rad(Latitude)));
+        var cosH = (-Math.Sin(Rad(angle)) - Math.Sin(Rad(decl)) * Math.Sin(Rad(lat))) / (Math.Cos(Rad(decl)) * Math.Cos(Rad(lat)));
         if (cosH is > 1 or < -1) return double.NaN;
         return noon + Deg(Math.Acos(cosH)) / 15 * (ccw ? -1 : 1);
     }
 
-    static double AsrTime(double factor, double noon, double decl)
+    static double AsrTime(double factor, double noon, double decl, double lat)
     {
-        var angle = -Deg(Math.Atan(1 / (factor + Math.Tan(Rad(Math.Abs(Latitude - decl))))));
-        return AngleTime(angle, noon, decl, false);
+        var angle = -Deg(Math.Atan(1 / (factor + Math.Tan(Rad(Math.Abs(lat - decl))))));
+        return AngleTime(angle, noon, decl, false, lat);
     }
 
-    public static Raw Compute(DateOnly date, double tz)
+    public static Raw Compute(DateOnly date, double tz, double lat = Latitude, double lon = Longitude)
     {
-        var jd = JulianDate(date.Year, date.Month, date.Day) - Longitude / (15 * 24);
+        var jd = JulianDate(date.Year, date.Month, date.Day) - lon / (15 * 24);
         double fajr = 5, sunrise = 6, dhuhr = 12, asr = 13, sunset = 18, isha = 18;
         for (var i = 0; i < 2; i++)
         {
@@ -100,13 +102,13 @@ public static class PrayerTimes
             var (decl, eqt) = Sun(Tm(dhuhr));
             var noon = Fix(12 - eqt, 24);
             dhuhr = noon;
-            fajr = AngleTime(FajrAngle, noon, Sun(Tm(fajr)).decl, true);
-            sunrise = AngleTime(0.833, noon, Sun(Tm(sunrise)).decl, true);
-            asr = AsrTime(1, noon, Sun(Tm(asr)).decl);
-            sunset = AngleTime(0.833, noon, Sun(Tm(sunset)).decl, false);
-            isha = AngleTime(IshaAngle, noon, Sun(Tm(isha)).decl, false);
+            fajr = AngleTime(FajrAngle, noon, Sun(Tm(fajr)).decl, true, lat);
+            sunrise = AngleTime(0.833, noon, Sun(Tm(sunrise)).decl, true, lat);
+            asr = AsrTime(1, noon, Sun(Tm(asr)).decl, lat);
+            sunset = AngleTime(0.833, noon, Sun(Tm(sunset)).decl, false, lat);
+            isha = AngleTime(IshaAngle, noon, Sun(Tm(isha)).decl, false, lat);
         }
-        var shift = tz - Longitude / 15;
+        var shift = tz - lon / 15;
         double Shift(double h) => h + shift;
         fajr = Shift(fajr); sunrise = Shift(sunrise); dhuhr = Shift(dhuhr) + 1 / 60.0; asr = Shift(asr); sunset = Shift(sunset); isha = Shift(isha);
 

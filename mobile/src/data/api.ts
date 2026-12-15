@@ -11,7 +11,8 @@ export interface Api {
   events(fromIso: string, toIso: string): Promise<Post[]>;
   toggleReaction(postId: string): Promise<{ reacted: boolean; count: number }>;
   campaigns(): Promise<Campaign[]>;
-  prayerTimes(dateKey: string): Promise<PrayerDay>;
+  /** `at`: Standort im Raum Berlin (Bezirksmitte); ohne Angabe Berlin-Mitte. */
+  prayerTimes(dateKey: string, at?: { lat: number; lon: number }): Promise<PrayerDay>;
   info(): Promise<Info>;
   login(email: string, password: string): Promise<Session>;
   register(email: string, displayName: string, password: string): Promise<Session>;

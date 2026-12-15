@@ -7,6 +7,8 @@ import { HeaderBand, Screen } from '../components/Screen';
 import { Avatar, Chip, Empty, ErrorState, Loading, Notice, Text } from '../components/ui';
 import { useToast } from '../components/feedback';
 import { useLoad } from '../data/useLoad';
+import { useSettings } from '../data/settings';
+import { placeById } from '../domain/places';
 import { initials } from '../domain/format';
 import { nextPrayer } from '../domain/prayer';
 import { FeedFilter, feedFilters, isAdmin, matchesFilter } from '../domain/rules';
@@ -29,14 +31,17 @@ export function StartScreen() {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
 
+  const { settings } = useSettings();
+  const place = placeById(settings.placeId);
+  const at = useMemo(() => ({ lat: place.lat, lon: place.lon }), [place.lat, place.lon]);
   const today = dayKey(new Date(now).toISOString());
   const prayer = useLoad<{ day: PrayerDay; tomorrow: PrayerDay | null }>(async () => {
-    const day = await api.prayerTimes(today);
+    const day = await api.prayerTimes(today, at);
     const done = nextPrayer(day, Date.now()) === null;
     if (!done) return { day, tomorrow: null };
     const t = new Date(Date.now() + 24 * 3600_000);
-    return { day, tomorrow: await api.prayerTimes(dayKey(t.toISOString())) };
-  }, [api, today]);
+    return { day, tomorrow: await api.prayerTimes(dayKey(t.toISOString()), at) };
+  }, [api, today, at.lat, at.lon]);
 
   const next = useMemo(() => {
     if (!prayer.data) return null;

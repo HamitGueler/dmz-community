@@ -41,7 +41,7 @@ Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Ve
 - Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Darstellung, Verwaltung (nur Admins), Abmelden.
 - Auswahlfelder immer als `Select` (ComboBox: kompaktes Feld, Liste von unten). Touch-Ziele mindestens 48 dp. Jede Ansicht hat Lade-, Leer- und Fehlerzustand. Jedes Bedienelement trägt einen deutschen Accessibility-Namen.
 - Zeiten kommen als UTC und werden in Berliner Zeit angezeigt (`domain/time.ts`, eigene Umrechnung mit Sommerzeit).
-- Bewusst nicht aus der Vorschau übernommen: Qibla-Kompass, Monatsplan als PDF, Gebetserinnerungen, Zakat-Rechner, Spendenquittungen, Kurse, Ehrenamt, Bibliothek, Betragswahl und Bezahlbutton. Sie brauchen eigene Funktionen und sind für spätere Versionen vorgesehen.
+- Bewusst nicht aus der Vorschau übernommen: Monatsplan als PDF, Zakat-Rechner, Spendenquittungen, Kurse, Ehrenamt, Bibliothek, Betragswahl und Bezahlbutton. Sie brauchen eigene Funktionen und sind für spätere Versionen vorgesehen.
 
 ## 4. Sichtbarkeit (Kernregel)
 
@@ -86,6 +86,14 @@ Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem 
 
 Berechnet im Backend (`Services/PrayerTimes.cs`, Verfahren von praytimes.org): Berlin, Muslim World League (Fadschr 18°, Ischa 17°), Asr mit einfachem Schatten, im Sommer winkelbasierte Regel für hohe Breiten. Hijri-Datum nach Umm al-Qura. Die Zeiten sind berechnet und können vom Gebetsplan der Gemeinde um Minuten abweichen; die App weist darauf hin. Ob die Gemeinde eine andere Methode (zum Beispiel Diyanet) nutzt, ist noch zu klären.
 
+**Standort:** Im Profil wählt man den Berliner Bezirk (Mitte, Spandau, Neukölln …); die Zeiten werden für die Bezirksmitte berechnet (`GET /api/prayer-times?date&lat&lon`, nur Koordinaten im Raum Berlin erlaubt, sonst 400). Der Unterschied zwischen den Bezirken beträgt nur wenige Minuten. Im Demo-Modus sind die Zeiten fest hinterlegt und ignorieren den Standort. Orte und Qibla-Berechnung: `mobile/src/domain/places.ts`.
+
+**Erinnerungen:** Im Reiter Gebet je Gebet (Fadschr, Zuhr, Asr, Maghrib, Ischa) oder für alle: Aus, Lautlos (nur Hinweis), Nur Vibration, Mit Ton, optional Adhan. Umgesetzt als lokale Benachrichtigungen (`data/prayerAlerts.ts`), die nächsten 5 Tage werden fest eingeplant und bei jedem App-Start und jeder Änderung neu berechnet; es ist kein Server nötig. Android nutzt je Modus einen eigenen Benachrichtigungskanal; iOS kennt nur Ton an oder aus. Einschränkung: Android kann Benachrichtigungen ohne Erlaubnis für exakte Alarme um einige Minuten verzögern; das ist nicht geprüft. Im Browser gibt es keine Erinnerungen.
+
+**Adhan:** Die Option „Adhan“ erscheint nur, wenn beim Bauen die Datei `mobile/assets/sounds/adhan.mp3` vorhanden ist (`app.config.js`). Es liegt bewusst keine Aufnahme im Repository: Es braucht eine kurze, frei lizenzierte Aufnahme, deren Quelle und Lizenz hier vermerkt werden. Aktuell offen.
+
+**Qibla:** Reiter Gebet, „Gebetsrichtung (Qibla)“: berechnete Richtung (Großkreis, in Berlin rund 137°) und ein Kompass mit Pfeil über den Magnetsensor (`expo-sensors`), mit etwa 5° Missweisung für Berlin korrigiert. Handy flach halten; der Sensor-Teil ist nicht auf einem echten Gerät geprüft.
+
 ## 10. API
 
 | Methode und Pfad | Wer | Zweck |
@@ -96,7 +104,7 @@ Berechnet im Backend (`Services/PrayerTimes.cs`, Verfahren von praytimes.org): B
 | `GET /api/events?from&to` | alle, gefiltert | Termine eines Zeitraums |
 | `POST /api/posts/{id}/reaction` | alle (Gäste mit `X-Device-Id`) | Zusage, Mabruk, Beileid umschalten |
 | `GET /api/campaigns` | alle | aktive Spendenaktionen |
-| `GET /api/prayer-times?date` | alle | Gebetszeiten und Hijri-Datum |
+| `GET /api/prayer-times?date&lat&lon` | alle | Gebetszeiten und Hijri-Datum (lat und lon optional, nur Raum Berlin) |
 | `GET /api/info` | alle | Bankverbindung und Kontakt (aus Konfiguration `Info`) |
 | `POST /api/devices` | alle | Push-Token registrieren |
 | `GET /api/admin/summary`, `/members`, `/posts`, `/campaigns` | Admin | Verwaltung |
@@ -149,6 +157,7 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - Azure-Hosting (Bicep, GitHub OIDC, Azure SQL, Blob Storage) ist geplant, aber nicht angelegt; es entstehen erst nach Freigabe Kosten.
 - Zentraler Login für alle DMZ-Apps (Entra External ID) statt eigener Konten.
 - Optional: Termine auf die WordPress-Webseite spiegeln (REST-API, Schalter je Termin).
-- Bilder zu Beiträgen, Zahlungsabwicklung, Gebetserinnerungen, Kurse und Ehrenamt.
+- Bilder zu Beiträgen, Zahlungsabwicklung, Kurse und Ehrenamt.
+- Adhan-Aufnahme (frei lizenziert) fehlt; Erinnerungen und Qibla-Kompass sind nicht auf einem echten Handy geprüft.
 - Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.
 - iOS-Build und Store-Veröffentlichung nicht geprüft.

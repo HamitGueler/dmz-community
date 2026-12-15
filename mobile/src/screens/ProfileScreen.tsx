@@ -8,6 +8,8 @@ import { Avatar, Badge, Button, Card, Group, Notice, Row, SectionTitle, Select, 
 import { APP_VERSION, isDemo } from '../data/config';
 import { disablePush, enablePush, pushAvailable, pushEnabled } from '../data/push';
 import { useLoad } from '../data/useLoad';
+import { useSettings } from '../data/settings';
+import { PLACES } from '../domain/places';
 import { initials } from '../domain/format';
 import { isAdmin, statusLabel } from '../domain/rules';
 import { useNav } from '../navigation/navigation';
@@ -19,6 +21,7 @@ export function ProfileScreen() {
   const { colors, mode, appearance, setAppearance } = useTheme();
   const { api, profile, signOut, refresh } = useSession();
   const nav = useNav();
+  const { settings, update } = useSettings();
   const toast = useToast();
   const [push, setPush] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,6 +91,13 @@ export function ProfileScreen() {
           <Row label="Neuigkeiten als Nachricht" hint={pushAvailable ? 'Neue Beiträge der Gemeinde aufs Handy' : 'Auf diesem Gerät noch nicht eingerichtet'} last
             right={<Switch label="Neuigkeiten als Nachricht" value={push} onChange={togglePush} />} />
         </Group>
+      </View>
+
+      <View>
+        <SectionTitle>Standort für die Gebetszeiten</SectionTitle>
+        <Select label="Wo in Berlin bist du?" value={settings.placeId} onChange={(id) => update((s) => ({ ...s, placeId: id }))}
+          options={PLACES.map((p) => ({ value: p.id, label: p.name }))} />
+        <Text v="caption" color={colors.muted} style={{ marginTop: 6, marginHorizontal: 4 }}>Die Zeiten werden für die Mitte des gewählten Bezirks berechnet. Erinnerungen und Gebetsrichtung stellst du im Reiter Gebet ein.</Text>
       </View>
 
       <View>

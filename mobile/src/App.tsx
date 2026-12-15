@@ -2,7 +2,7 @@ import { Amiri_400Regular } from '@expo-google-fonts/amiri';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './auth/session';
@@ -23,11 +23,20 @@ import { StartScreen } from './screens/StartScreen';
 import { AppearanceProvider, useTheme } from './theme/appearance';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LogoFull } from './components/Logo';
+import { SettingsProvider, useSettings } from './data/settings';
+import { syncPrayerAlerts } from './data/prayerAlerts';
+import { QiblaScreen } from './screens/QiblaScreen';
 
 function Shell() {
   const { colors, mode } = useTheme();
-  const { ready, profile } = useSession();
+  const { ready, profile, api } = useSession();
+  const { settings, ready: settingsReady } = useSettings();
   const nav = useNav();
+  // Erinnerungen bei jedem Start und jeder Änderung neu einplanen (rollierend für die nächsten Tage).
+  useEffect(() => {
+    if (!settingsReady) return;
+    syncPrayerAlerts(api, settings, false).catch((e) => console.warn('Gebetserinnerungen konnten nicht eingeplant werden', e));
+  }, [api, settings, settingsReady]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center', gap: 24 }}><LogoFull height={200} /><ActivityIndicator color="#EFDDB3" /></View>;
 
   const top = nav.stack[nav.stack.length - 1];
@@ -37,6 +46,7 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'qibla' ? <QiblaScreen />
       : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />
       : <MembersScreen />;
   } else {
@@ -65,9 +75,11 @@ export default function App() {
       <AppearanceProvider>
         <ErrorBoundary>
           <SessionProvider>
-            <NavigationProvider>
-              <ToastProvider><Shell /></ToastProvider>
-            </NavigationProvider>
+            <SettingsProvider>
+              <NavigationProvider>
+                <ToastProvider><Shell /></ToastProvider>
+              </NavigationProvider>
+            </SettingsProvider>
           </SessionProvider>
         </ErrorBoundary>
       </AppearanceProvider>

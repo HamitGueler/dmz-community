@@ -100,12 +100,14 @@ public static class ContentEndpoints
         g.MapGet("/campaigns", async (AppDb db) =>
             Results.Ok(await ToDtosAsync(db, await db.Campaigns.AsNoTracking().Where(c => c.Active).OrderBy(c => c.EndsAt == null).ThenBy(c => c.EndsAt).ToListAsync())));
 
-        g.MapGet("/prayer-times", (string? date) =>
+        g.MapGet("/prayer-times", (string? date, double? lat, double? lon) =>
         {
             var d = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime);
             if (date is not null && !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
                 return Results.ValidationProblem(AuthEndpoints.Err("date", "Datum als JJJJ-MM-TT angeben."));
-            return Results.Ok(PrayerTimes.For(d));
+            if ((lat is null) != (lon is null) || (lat is { } la && lon is { } lo && !PrayerTimes.IsInBerlinArea(la, lo)))
+                return Results.ValidationProblem(AuthEndpoints.Err("lat", "Standort (lat und lon) muss im Raum Berlin liegen."));
+            return Results.Ok(lat is { } y && lon is { } x ? PrayerTimes.For(d, y, x) : PrayerTimes.For(d));
         });
 
         g.MapGet("/info", (IOptions<InfoOptions> o) =>

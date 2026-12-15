@@ -10,7 +10,7 @@ export const pushAvailable = !isDemo && EAS_PROJECT_ID !== null;
 const KEY = 'dmz.push';
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
+  handleNotification: async (n) => ({ shouldPlaySound: n.request.content.data?.quiet !== true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
 });
 
 export async function pushEnabled(): Promise<boolean> {

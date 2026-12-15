@@ -45,7 +45,7 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
     events: (from, to) => get<Post[]>(`/api/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
     toggleReaction: (id) => send('POST', `/api/posts/${id}/reaction`),
     campaigns: () => get<Campaign[]>('/api/campaigns'),
-    prayerTimes: (d) => get<PrayerDay>(`/api/prayer-times?date=${d}`),
+    prayerTimes: (d, at) => get<PrayerDay>(`/api/prayer-times?date=${d}${at ? `&lat=${at.lat}&lon=${at.lon}` : ''}`),
     info: () => get<Info>('/api/info'),
     login: (email, password) => call<Session>('POST', '/api/auth/login', { email, password }, false),
     register: (email, displayName, password) => call<Session>('POST', '/api/auth/register', { email, displayName, password }, false),
