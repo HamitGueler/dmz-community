@@ -29,13 +29,14 @@ Tabs: **Start**, **Gebet**, **Kalender**, **Spenden**, **Profil**. Den früheren
 
 ## 3. UX und Designsystem
 
-Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Verwaltung, jeweils hell und dunkel).
+Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Verwaltung, jeweils hell und dunkel). Die App hat sechs Reiter: Start, Gebet, Lesen, Kalender, Spenden, Profil.
 
 - Farben der DMZ-Webseite: Marineblau `#2F404C`, Schiefer `#566670`, Beige `#EFDDB3`, Rahmen `#E9E0CB`, Grund `#FAFBF9`, Text `#222C33`. Schrift Inter, Arabisch Amiri.
-- **Logo:** das DMZ-Zeichen einfarbig weiß auf Marineblau (`mobile/assets/brand/`, Komponente `components/Logo.tsx`), ohne das rote Dreieck und das gelbe Quadrat. Im Kopfbereich als blasses Wasserzeichen (Deckkraft 14 %, nach oben gerückt), im Ladebildschirm mit Schriftzug, als App-Symbol auf Blau. Nutzerentscheidung (HG): schlicht und einfarbig, kein Beige-Hintergrund, keine Zusatzornamente.
+- **Logo:** das DMZ-Zeichen einfarbig weiß auf Marineblau (`mobile/assets/brand/`, Komponente `components/Logo.tsx`), ohne das rote Dreieck und das gelbe Quadrat. Im Kopfbereich als zentrales Wasserzeichen (Deckkraft 20 %, Höhe 270, in allen Kopfbereichen gleich), im Ladebildschirm mit Schriftzug, als App-Symbol auf Blau. Nutzerentscheidung (HG): schlicht und einfarbig, kein Beige-Hintergrund, keine Zusatzornamente.
 - Hell und Dunkel folgen dem Handy; im Profil unter „Darstellung“ lässt sich das überschreiben (Wie das Handy, Hell, Dunkel). Alle Werte stehen in `mobile/src/theme/index.ts`; Screens benutzen nur diese Tokens.
 - Start: Kopf mit Gruß und nächstem Gebet, Filter (Alle, Neuigkeiten, Veranstaltungen, Familie, Spenden, Trauer), Karten je Art: Veranstaltung mit Datumsfeld und Zusage, Hochzeit und Geburt mit Mabruk, Trauer mit Beileid, Spendenaktion mit Fortschritt.
-- Gebet: nächstes Gebet groß, alle Zeiten des Tages, Hijri-Datum.
+- Gebet: kompakter Kopf wie auf Start (nächstes Gebet, Hijri-Datum, Ort), alle Zeiten des Tages.
+- Lesen: Koran (arabisch, Suche, Sure lesen mit Link zur Übersetzung), Bittgebete aus dem Koran, Hadith-Quellen (Links), besondere Tage der nächsten 90 Tage mit empfohlenem Vers und optionalen Erinnerungen. Auf Start erscheint ein Hinweis, wenn heute oder morgen ein besonderer Tag ist.
 - Kalender: Monatsraster mit Punkten (Marineblau öffentlich, Gold nur Mitglieder), Termine des gewählten Tages, Kategorie-Filter.
 - Spenden: Formular „Jetzt spenden“ mit Betrag (10, 25, 50, 100 oder frei) und Zweck (Allgemein oder eine laufende Aktion); danach stehen Betrag, Empfänger, IBAN und Verwendungszweck (mit Aktionsname) zum Kopieren bereit, optional PayPal-Link mit Betrag. Darunter laufende Aktionen mit Fortschrittsbalken. In der App wird kein Geld bewegt.
 - Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Darstellung, Verwaltung (nur Admins), Abmelden.
@@ -105,6 +106,7 @@ Berechnet im Backend (`Services/PrayerTimes.cs`, Verfahren von praytimes.org): B
 | `POST /api/posts/{id}/reaction` | alle (Gäste mit `X-Device-Id`) | Zusage, Mabruk, Beileid umschalten |
 | `GET /api/campaigns` | alle | aktive Spendenaktionen |
 | `GET /api/prayer-times?date&lat&lon` | alle | Gebetszeiten und Hijri-Datum (lat und lon optional, nur Raum Berlin) |
+| `GET /api/special-days?from&to` | alle | besondere Tage (Fasten, Feste, Nächte) nach Umm al-Qura, mit Vers; Standard heute bis +60 Tage, höchstens 400 Tage |
 | `GET /api/info` | alle | Bankverbindung und Kontakt (aus Konfiguration `Info`) |
 | `POST /api/devices` | alle | Push-Token registrieren |
 | `GET /api/admin/summary`, `/members`, `/posts`, `/campaigns` | Admin | Verwaltung |
@@ -151,13 +153,22 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - Jede Verhaltensänderung mit Test; diese README mitpflegen.
 - Keine Secrets im Repo. Signierschlüssel, Passwörter und Verbindungszeichenfolgen kommen aus Umgebungsvariablen oder GitHub-Secrets.
 
+## 14. Koran, besondere Tage, Quellen und Lizenzen
+
+- **Koran:** Nur der arabische Text (Uthmani) liegt in der App (`mobile/assets/data/quran-ar.json`, 114 Suren, 6236 Verse). Quelle: npm-Paket `quran-json` 3.1.2 (Risan Bagja Pradana) mit Text von quranenc.com; die mitgelieferte Lizenzdatei (`quran-LICENSE.txt`) nennt CC BY-SA 4.0, die `package.json` nennt CC BY 4.0. Wir halten uns an die strengere Angabe und nennen die Quelle in der App. Eine deutsche Übersetzung ist bewusst nicht enthalten (Urheberrecht); die App verlinkt auf quran.com.
+- **Bittgebete:** nur solche, die im Koran stehen (Verweise auf Sure und Vers, Text aus dem Datensatz).
+- **Hadith:** keine eigenen Texte; Links zu sunnah.com. Geprüfte Datensätze zum Einbetten stehen noch aus (Herkunft der gefundenen npm-Pakete nicht belegbar).
+- **Besondere Tage:** `Services/SpecialDays.cs`, Umm al-Qura. Enthalten: Montag und Donnerstag, Freitag, weiße Tage, Ashura, Ramadan, letzte zehn Nächte, Eid al-Fitr, sechs Tage Schawwal, erste Dhul-Hijja-Tage, Arafa, Eid al-Adha, Tashriq. Strittige Nächte (zum Beispiel 15. Schaban) fehlen bewusst. Der Kalender kann je nach Mondsichtung um einen Tag abweichen.
+- **Erinnerungen** an besondere Tage sind lokale Benachrichtigungen (`data/specialDayAlerts.ts`, Regeln in `domain/specialDays.ts`): Fastentage am Vorabend 19 Uhr, Feste und Nächte morgens 8 Uhr, höchstens 40 in den nächsten 45 Tagen.
+
 ## 13. Offen
 
 - **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens).
 - Azure-Hosting (Bicep, GitHub OIDC, Azure SQL, Blob Storage) ist geplant, aber nicht angelegt; es entstehen erst nach Freigabe Kosten.
 - Zentraler Login für alle DMZ-Apps (Entra External ID) statt eigener Konten.
 - Optional: Termine auf die WordPress-Webseite spiegeln (REST-API, Schalter je Termin).
-- Bilder zu Beiträgen, Zahlungsabwicklung, Kurse und Ehrenamt.
+- Bilder zu Beiträgen, Kurse und Ehrenamt. Spendenformular: Formular von dmzberlin.de/spende (FundraisingBox) soll in der App eingebettet werden.
+- Koran: deutsche Übersetzung, Hadith-Datensätze und Adhan-Aufnahme brauchen eine geprüfte Lizenz.
 - Adhan-Aufnahme (frei lizenziert) fehlt; Erinnerungen und Qibla-Kompass sind nicht auf einem echten Handy geprüft.
 - Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.
 - iOS-Build und Store-Veröffentlichung nicht geprüft.

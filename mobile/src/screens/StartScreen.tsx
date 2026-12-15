@@ -43,6 +43,10 @@ export function StartScreen() {
     return { day, tomorrow: await api.prayerTimes(dayKey(t.toISOString()), at) };
   }, [api, today, at.lat, at.lon]);
 
+  const tomorrow = dayKey(new Date(now + 24 * 3600_000).toISOString());
+  const special = useLoad(() => api.specialDays(today, tomorrow), [api, today]);
+  const specialToday = (special.data ?? []).filter((d) => d.kind !== 'info').slice(0, 2);
+
   const next = useMemo(() => {
     if (!prayer.data) return null;
     return nextPrayer(prayer.data.day, now) ?? (prayer.data.tomorrow ? nextPrayer(prayer.data.tomorrow, now) : null);
@@ -90,6 +94,11 @@ export function StartScreen() {
           {feedFilters.map((f) => <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
         </ScrollView>
 
+        {specialToday.map((d) => (
+          <Pressable key={`${d.date}-${d.id}`} accessibilityRole="button" accessibilityLabel={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}`} onPress={() => nav.switchTab('read')}>
+            <Notice icon="calendar" text={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}. ${d.hint}`} />
+          </Pressable>
+        ))}
         {!profile ? <Notice text="Du siehst die öffentlichen Beiträge. Aktive Mitglieder sehen nach der Anmeldung mehr, zum Beispiel die Gemeindereise und die Unterrichtskreise." /> : null}
         {profile?.status === 'pending' ? <Notice icon="clock" text="Dein Konto wartet auf Freischaltung durch die Verwaltung. Danach siehst du hier auch die Beiträge für aktive Mitglieder." /> : null}
 
