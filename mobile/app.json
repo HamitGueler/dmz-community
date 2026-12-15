@@ -7,16 +7,33 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "dmz-community",
-    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#2F404C" },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#2F404C"
+    },
     "android": {
       "package": "de.dmz.community",
       "versionCode": 1,
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#2F404C" },
-      "permissions": ["POST_NOTIFICATIONS"]
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2F404C"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
     },
-    "ios": { "bundleIdentifier": "de.dmz.community", "supportsTablet": false },
-    "plugins": ["expo-secure-store", "expo-font"],
-    "web": { "bundler": "metro", "favicon": "./assets/favicon.png" },
-    "extra": { "eas": { "projectId": "" } }
+    "ios": {
+      "bundleIdentifier": "de.dmz.community",
+      "supportsTablet": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    }
   }
 }

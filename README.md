@@ -119,7 +119,18 @@ npx expo start                       # Demo-Modus
 EXPO_PUBLIC_API_URL=http://<Rechner>:5000 npx expo start   # mit lokalem Backend
 ```
 
-**APK:** GitHub, Actions, „Android APK“, Run workflow. Optional eine Server-Adresse eintragen (leer = Demo-APK). Nach rund 15 Minuten liegt `dmz-community-*.apk` als Artefakt am Lauf. Die APK ist für den Test per Direktinstallation (Unbekannte Quellen erlauben) und mit einem Debug-Schlüssel signiert, noch nicht für den Play Store. Alternativ mit Expo-Konto: `eas build -p android --profile preview` (`mobile/eas.json`, Profil `preview` baut eine APK).
+**APK:** GitHub, Actions, „Android APK“, Run workflow. Optional eine Server-Adresse eintragen (leer = Demo-APK). Nach rund 15 Minuten liegt `dmz-community-*.apk` als Artefakt am Lauf. Die APK ist für den Test per Direktinstallation (Unbekannte Quellen erlauben) und mit einem Debug-Schlüssel signiert, noch nicht für den Play Store. 
+**APK über Expo (ohne GitHub Actions):** Der Build läuft dann in der Expo-Cloud und braucht nur ein kostenloses Konto auf expo.dev.
+
+```bash
+npm install -g eas-cli
+cd mobile && npm ci
+eas login                      # Expo-Konto
+eas init                       # legt das Projekt an und trägt die Projekt-ID in app.json ein; diese Änderung committen
+npm run apk                    # = eas build --platform android --profile preview
+```
+
+Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die APK. Für eine Server-APK vorher `EXPO_PUBLIC_API_URL` in `mobile/eas.json` (Profil `preview`, `env`) eintragen. Beim ersten Android-Build fragt EAS, ob es einen Signierschlüssel erzeugen soll; mit Ja bestätigen und den Schlüssel von Expo verwalten lassen. Das Profil `preview` baut eine APK, `production` ein App-Bundle für den Play Store.
 
 ## 12. Engineering Guidelines
 

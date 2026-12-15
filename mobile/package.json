@@ -10,7 +10,8 @@
     "test": "jest",
     "export:web": "expo export --platform web",
     "android": "expo run:android",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "apk": "eas build --platform android --profile preview"
   },
   "dependencies": {
     "@expo-google-fonts/amiri": "^0.4.1",
