@@ -1,17 +1,17 @@
 import { buildWidgetModel, mabrukPostId, parseWidgetModel, tabFromWidgetUrl, upcomingEvents, WidgetInput } from '../domain/widgets';
 import { prayerDay } from '../domain/prayerCalc';
-import { Campaign, Post } from '../domain/types';
+import { Campaign, EMPTY_RICH, Post } from '../domain/types';
 
 const today = prayerDay('2026-12-15', 52.52, 13.405);
 const tomorrow = prayerDay('2026-12-16', 52.52, 13.405);
 const ms = (id: string, day = today) => new Date(day.times.find((t) => t.id === id)!.at).getTime();
 
 const campaign = (over: Partial<Campaign>): Campaign => ({
-  id: 'c', title: 'Neue Küche', description: null, goalCents: 2_000_000, raisedCents: 1_245_000, donorCount: 3, endsAt: null, active: true, version: 1, ...over,
+  id: 'c', title: 'Neue Küche', description: null, goalCents: 2_000_000, raisedCents: 1_245_000, donorCount: 3, endsAt: null, active: true, version: 1, publishedAt: '2026-12-01T10:00:00Z', rich: EMPTY_RICH, ...over,
 });
 const event = (over: Partial<Post>): Post => ({
   id: 'e', kind: 'event', title: 'Vortrag & Tee', body: '', visibility: 'public', publishedAt: '2026-12-01T10:00:00Z',
-  startsAt: '2026-12-18T18:30:00Z', endsAt: '2026-12-18T20:00:00Z', place: 'Gemeindesaal', category: null, version: 1, reactionCount: 0, reacted: false, ...over,
+  startsAt: '2026-12-18T18:30:00Z', endsAt: '2026-12-18T20:00:00Z', place: 'Gemeindesaal', category: null, version: 1, reactionCount: 0, reacted: false, rich: EMPTY_RICH, ...over,
 });
 const input = (now: number, over: Partial<WidgetInput> = {}): WidgetInput => ({ now, placeName: 'Berlin-Mitte', today, tomorrow, campaigns: [], events: [], ...over });
 

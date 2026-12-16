@@ -1,6 +1,7 @@
 // Baut die echten Widget-Bäume wie die Bibliothek auf dem Handy (ohne Android): fängt Fragmente, Hooks und fehlende Daten ab.
 import { buildWidgetModel } from '../domain/widgets';
 import { prayerDay } from '../domain/prayerCalc';
+import { EMPTY_RICH } from '../domain/types';
 import { renderWidget, WIDGET_NAMES } from '../widgets/Widgets';
 
 // Nicht öffentlich exportiert; dieselbe Funktion nutzt die Bibliothek vor dem Zeichnen auf dem Handy.
@@ -12,10 +13,10 @@ const texts = (t: Tree): string[] => [...(t.type === 'TextWidget' ? [String(t.pr
 const now = Date.parse('2026-12-15T12:00:00Z');
 const full = buildWidgetModel({
   now, placeName: 'Berlin-Mitte', today: prayerDay('2026-12-15', 52.52, 13.405), tomorrow: prayerDay('2026-12-16', 52.52, 13.405),
-  campaigns: [{ id: 'c', title: 'Neue Küche', description: null, goalCents: 2_000_000, raisedCents: 1_245_000, donorCount: 3, endsAt: null, active: true, version: 1 }],
+  campaigns: [{ id: 'c', title: 'Neue Küche', description: null, goalCents: 2_000_000, raisedCents: 1_245_000, donorCount: 3, endsAt: null, active: true, version: 1, publishedAt: '2026-12-01T00:00:00Z', rich: EMPTY_RICH }],
   events: [
-    { id: 'e1', kind: 'event', title: 'Vortrag & Tee', body: '', visibility: 'public', publishedAt: '2026-12-01T00:00:00Z', startsAt: '2026-12-18T18:30:00Z', endsAt: null, place: 'Gemeindesaal', category: null, version: 1, reactionCount: 0, reacted: false },
-    { id: 'e2', kind: 'event', title: 'Winter-Basar', body: '', visibility: 'public', publishedAt: '2026-12-01T00:00:00Z', startsAt: '2026-12-19T12:00:00Z', endsAt: null, place: null, category: null, version: 1, reactionCount: 0, reacted: false },
+    { id: 'e1', kind: 'event', title: 'Vortrag & Tee', body: '', visibility: 'public', publishedAt: '2026-12-01T00:00:00Z', startsAt: '2026-12-18T18:30:00Z', endsAt: null, place: 'Gemeindesaal', category: null, version: 1, reactionCount: 0, reacted: false, rich: EMPTY_RICH },
+    { id: 'e2', kind: 'event', title: 'Winter-Basar', body: '', visibility: 'public', publishedAt: '2026-12-01T00:00:00Z', startsAt: '2026-12-19T12:00:00Z', endsAt: null, place: null, category: null, version: 1, reactionCount: 0, reacted: false, rich: EMPTY_RICH },
   ],
 });
 const empty = buildWidgetModel({ now, placeName: 'Berlin-Mitte', today: null, tomorrow: null, campaigns: [], events: [] });
