@@ -149,16 +149,18 @@ export function SectionTitle({ children }: { children: string }) {
   return <Text v="label" color={colors.muted} style={{ fontSize: 13, marginHorizontal: 4, marginBottom: 8 }} accessibilityRole="header">{children}</Text>;
 }
 
-export function Field({ label, value, onChangeText, placeholder, multiline, secure, keyboard, autoCapitalize = 'none', error, hint, maxLength, labelColor }: {
+export function Field({ label, value, onChangeText, placeholder, multiline, secure, keyboard, autoCapitalize = 'none', error, hint, maxLength, labelColor, returnKeyType, onSubmitEditing, autoCorrect = false }: {
   labelColor?: string; label: string; value: string; onChangeText: (t: string) => void; placeholder?: string; multiline?: boolean; secure?: boolean;
-  keyboard?: 'default' | 'email-address' | 'numeric'; autoCapitalize?: 'none' | 'sentences' | 'words'; error?: string | null; hint?: string; maxLength?: number;
+  keyboard?: 'default' | 'email-address' | 'numeric' | 'url'; autoCapitalize?: 'none' | 'sentences' | 'words'; error?: string | null; hint?: string; maxLength?: number;
+  returnKeyType?: 'done' | 'next'; onSubmitEditing?: () => void; autoCorrect?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: 6 }}>
       <Text v="small" color={labelColor ?? colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
       <TextInput accessibilityLabel={tr(label)} aria-label={tr(label)} value={value} onChangeText={onChangeText} placeholder={placeholder ? tr(placeholder) : undefined} placeholderTextColor={colors.muted}
-        multiline={multiline} secureTextEntry={secure} keyboardType={keyboard} autoCapitalize={autoCapitalize} autoCorrect={false} maxLength={maxLength}
+        multiline={multiline} secureTextEntry={secure} keyboardType={keyboard} autoCapitalize={autoCapitalize} autoCorrect={autoCorrect} maxLength={maxLength}
+        returnKeyType={returnKeyType} onSubmitEditing={onSubmitEditing ? () => onSubmitEditing() : undefined}
         style={{ minHeight: multiline ? 120 : touch, textAlignVertical: multiline ? 'top' : 'center', paddingHorizontal: space.md, paddingVertical: multiline ? space.md : 0, borderRadius: radius.md, borderWidth: 1, borderColor: error ? colors.error : colors.border, backgroundColor: colors.card, color: colors.text, fontFamily: fonts.regular, fontSize: 15 }} />
       {hint && !error ? <Text v="caption" color={colors.muted}>{hint}</Text> : null}
       <InlineError message={error ?? null} />
