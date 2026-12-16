@@ -54,7 +54,7 @@ export function PrayerScreen() {
     const mode = CYCLE[(CYCLE.indexOf(settings.alerts[id]) + 1) % CYCLE.length];
     void apply({ ...settings, alerts: { ...settings.alerts, [id]: mode }, alertStyle: mode === 'off' ? settings.alertStyle : mode });
   };
-  const bellIcon = (m: AlertMode) => (m === 'off' ? 'bellOff' : m === 'vibrate' ? 'vibrate' : 'bell');
+  const bellIcon = (m: AlertMode) => (m === 'off' ? 'bellOff' : m === 'vibrate' ? 'vibrate' : m === 'silent' ? 'bell' : 'bellRing');
 
   const header = (
     <HeaderBand>
