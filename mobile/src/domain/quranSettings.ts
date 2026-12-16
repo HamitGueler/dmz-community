@@ -1,7 +1,9 @@
 /** Einstellungen der Koran-Ansicht (README, Abschnitt 14). Gespeichert unter eigenem Schlüssel, unabhängig von den Gebetseinstellungen. */
 
 export type QuranFont = 'amiriQuran' | 'amiri' | 'scheherazade' | 'naskh';
-export type QuranMode = 'mushaf' | 'translation';
+/** page: 15-Zeilen-Mushafseite, an den Bildschirm angepasst; flow: große Schrift mit Zeilenumbruch; translation: Vers für Vers mit Übersetzung. */
+export type QuranMode = 'page' | 'flow' | 'translation';
+const MODES: QuranMode[] = ['page', 'flow', 'translation'];
 
 /** Schriftstile: Familie wie in `QURAN_FONT_FILES` geladen. Alle Schriften stehen unter der SIL Open Font License. */
 export const QURAN_FONTS: { value: QuranFont; label: string; family: string }[] = [
@@ -32,10 +34,13 @@ export const RECITERS: { value: string; label: string }[] = [
   { value: '4', label: 'Abu Bakr asch-Schatri' },
 ];
 
+/** Feste Größen für Fließtext, Vers-für-Vers und Bittgebete; die Seitenansicht passt sich selbst an. */
 export const FONT_SIZES = [22, 26, 30, 34, 40, 46] as const;
 
-export type QuranSettings = { font: QuranFont; size: number; translation: string; reciter: string; mode: QuranMode; lastPage: number };
-export const DEFAULT_QURAN_SETTINGS: QuranSettings = { font: 'amiriQuran', size: 30, translation: '27', reciter: '7', mode: 'mushaf', lastPage: 1 };
+export type QuranSettings = { font: QuranFont; size: number; translation: string; reciter: string; mode: QuranMode; lastPage: number;
+  /** Antippen von „Koran“ öffnet direkt die zuletzt gelesene Seite. */
+  openLast: boolean };
+export const DEFAULT_QURAN_SETTINGS: QuranSettings = { font: 'amiriQuran', size: 30, translation: '27', reciter: '7', mode: 'page', lastPage: 1, openLast: true };
 
 export const fontFamily = (f: QuranFont): string => (QURAN_FONTS.find((x) => x.value === f) ?? QURAN_FONTS[0]).family;
 export const translationInfo = (id: string) => TRANSLATIONS.find((t) => t.value === id) ?? TRANSLATIONS[0];
@@ -59,8 +64,9 @@ export function parseQuranSettings(raw: string | null): QuranSettings {
       size: typeof v.size === 'number' && (FONT_SIZES as readonly number[]).includes(v.size) ? v.size : d.size,
       translation: TRANSLATIONS.some((t) => t.value === v.translation) ? (v.translation as string) : d.translation,
       reciter: RECITERS.some((r) => r.value === v.reciter) ? (v.reciter as string) : d.reciter,
-      mode: v.mode === 'translation' || v.mode === 'mushaf' ? v.mode : d.mode,
+      mode: (v.mode as string) === 'mushaf' ? 'page' : MODES.includes(v.mode as QuranMode) ? (v.mode as QuranMode) : d.mode,
       lastPage: typeof v.lastPage === 'number' && v.lastPage >= 1 && v.lastPage <= 604 ? Math.round(v.lastPage) : d.lastPage,
+      openLast: typeof v.openLast === 'boolean' ? v.openLast : d.openLast,
     };
   } catch { return DEFAULT_QURAN_SETTINGS; }
 }

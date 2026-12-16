@@ -13,6 +13,7 @@ import { AdminScreen } from './screens/AdminScreen';
 import { CampaignEditor } from './screens/CampaignEditor';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { DonateScreen } from './screens/DonateScreen';
+import { DuaScreen } from './screens/DuaScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { MembersScreen } from './screens/MembersScreen';
 import { PostEditor } from './screens/PostEditor';
@@ -71,6 +72,7 @@ function Shell() {
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
+      : top.name === 'dua' ? <DuaScreen id={top.id} />
       : <MembersScreen />;
   } else {
     body = (
