@@ -10,7 +10,7 @@ import { useLoad } from '../data/useLoad';
 import { useSettings } from '../data/settings';
 import { initials } from '../domain/format';
 import { nextPrayer } from '../domain/prayer';
-import { FeedFilter, feedFilters, isAdmin, matchesFilter } from '../domain/rules';
+import { FeedFilter, feedFilters, canEdit, matchesFilter } from '../domain/rules';
 import { dayKey, untilText } from '../domain/time';
 import { Post, PrayerDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
@@ -59,6 +59,11 @@ export function StartScreen() {
   const items = (posts.data ?? []).filter((p) => matchesFilter(p, filter));
   const showCampaigns = filter === 'all' || filter === 'donate';
   const camp = campaigns.data ?? [];
+  // Beiträge und Spendenaktionen in einer Liste nach Veröffentlichung; „Erneut anzeigen“ setzt den Eintrag wieder nach oben.
+  const feed = [
+    ...items.map((post) => ({ type: 'post' as const, at: post.publishedAt, post })),
+    ...(showCampaigns ? camp.map((campaign) => ({ type: 'campaign' as const, at: campaign.publishedAt, campaign })) : []),
+  ].sort((a, b) => b.at.localeCompare(a.at));
 
   const header = (
     <HeaderBand>
@@ -105,17 +110,14 @@ export function StartScreen() {
         {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
         {posts.data && items.length === 0 && !(showCampaigns && camp.length) ? <Empty title="Noch nichts hier" hint="Neue Beiträge der Gemeinde erscheinen an dieser Stelle." /> : null}
 
-        {items.map((p, i) => (
-          <React.Fragment key={p.id}>
-            <PostCard post={p} onReact={() => react(p)} />
-            {filter === 'all' && i === 2 && camp[0] ? <CampaignTeaser campaign={camp[0]} onPress={() => nav.switchTab('donate')} /> : null}
-          </React.Fragment>
+        {feed.map((f) => f.type === 'post' ? (
+          <PostCard key={f.post.id} post={f.post} onReact={() => react(f.post)} onOpen={() => nav.push({ name: 'postDetail', id: f.post.id })} />
+        ) : (
+          <CampaignTeaser key={f.campaign.id} campaign={f.campaign} onPress={() => nav.push({ name: 'campaignDetail', id: f.campaign.id })} />
         ))}
-        {filter === 'donate' ? camp.map((c) => <CampaignTeaser key={c.id} campaign={c} onPress={() => nav.switchTab('donate')} />) : null}
-        {filter === 'all' && items.length < 3 && camp[0] ? <CampaignTeaser campaign={camp[0]} onPress={() => nav.switchTab('donate')} /> : null}
-        <View style={{ height: isAdmin(profile) ? 72 : 0 }} />
+        <View style={{ height: canEdit(profile) ? 72 : 0 }} />
       </Screen>
-      {isAdmin(profile) ? (
+      {canEdit(profile) ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Beitrag veröffentlichen" onPress={() => nav.push({ name: 'post' })}
           style={{ position: 'absolute', right: 18, bottom: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
           <Icon name="plus" size={24} color="#2F404C" />

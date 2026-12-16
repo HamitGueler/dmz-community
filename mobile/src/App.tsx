@@ -21,11 +21,14 @@ import { PrayerScreen } from './screens/PrayerScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { StartScreen } from './screens/StartScreen';
 import { AppearanceProvider, useTheme } from './theme/appearance';
+import { installGlobalErrorHandler } from './data/errorReport';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LogoFull } from './components/Logo';
 import { SettingsProvider, useSettings } from './data/settings';
 import { syncPrayerAlerts } from './data/prayerAlerts';
 import { syncSpecialDayAlerts } from './data/specialDayAlerts';
+import { CampaignDetailScreen, PostDetailScreen } from './screens/DetailScreen';
+import { ErrorsScreen } from './screens/ErrorsScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { DonationFormScreen } from './screens/DonationFormScreen';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
@@ -50,6 +53,9 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'postDetail' ? <PostDetailScreen id={top.id} />
+      : top.name === 'campaignDetail' ? <CampaignDetailScreen id={top.id} />
+      : top.name === 'errors' ? <ErrorsScreen />
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} />
@@ -72,6 +78,8 @@ function Shell() {
   }
   return (<View style={{ flex: 1, backgroundColor: colors.page }}><StatusBar style="light" />{body}</View>);
 }
+
+installGlobalErrorHandler();
 
 export default function App() {
   const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular });

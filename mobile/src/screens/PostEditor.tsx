@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { Screen, SubHeader } from '../components/Screen';
+import { RichFields, RichForm, richFormFrom, richFormToInput } from '../components/RichFields';
 import { Button, ConfirmDialog, ErrorState, Field, InlineError, Loading, Notice, Select, Switch, Text } from '../components/ui';
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
@@ -34,6 +35,7 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
   const [start, setStart] = useState('19:00');
   const [end, setEnd] = useState('');
   const [notify, setNotify] = useState(false);
+  const [rich, setRich] = useState<RichForm>(() => richFormFrom());
   const [version, setVersion] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +44,7 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
   useEffect(() => {
     const p = existing.data;
     if (!id || !p) return;
-    setKind(p.kind); setTitle(p.title); setBody(p.body); setVisibility(p.visibility); setCategory(p.category ?? ''); setPlace(p.place ?? ''); setVersion(p.version);
+    setKind(p.kind); setTitle(p.title); setBody(p.body); setVisibility(p.visibility); setCategory(p.category ?? ''); setPlace(p.place ?? ''); setVersion(p.version); setRich(richFormFrom(p.rich));
     if (p.startsAt) { setDate(formatDate(p.startsAt)); setStart(hhmm(p.startsAt)); }
     setEnd(p.endsAt ? hhmm(p.endsAt) : '');
     setLoaded(true);
@@ -66,7 +68,9 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
         if (!endsAt || endsAt < startsAt) return 'Das Ende liegt vor dem Beginn.';
       }
     }
-    return { kind, title: title.trim(), body: body.trim(), visibility, startsAt, endsAt, place: kind === 'event' ? place.trim() || null : null, category: category || null, version, notify };
+    const richInput = richFormToInput(rich);
+    if (typeof richInput === 'string') return richInput;
+    return { rich: richInput, kind, title: title.trim(), body: body.trim(), visibility, startsAt, endsAt, place: kind === 'event' ? place.trim() || null : null, category: category || null, version, notify };
   };
 
   const save = async () => {
@@ -118,6 +122,7 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
               <Text v="caption" color={colors.muted}>Zeiten in Berliner Zeit. Heute ist der {todayKey().split('-').reverse().join('.')}.</Text>
             </View>
           ) : null}
+          <RichFields value={rich} onChange={setRich} />
           {!id ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <View style={{ flex: 1 }}>

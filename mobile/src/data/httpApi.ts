@@ -1,7 +1,7 @@
 import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
-import { Campaign, CampaignInput, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 type Opts = { baseUrl: string; getToken: () => string | null; onUnauthorized?: () => void };
 
@@ -46,6 +46,12 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
     events: (from, to) => get<Post[]>(`/api/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
     toggleReaction: (id) => send('POST', `/api/posts/${id}/reaction`),
     campaigns: () => get<Campaign[]>('/api/campaigns'),
+    post: (id) => get<Post>(`/api/posts/${id}`),
+    campaign: (id) => get<Campaign>(`/api/campaigns/${id}`),
+    imageUrl: (id) => `${baseUrl}/api/images/${id}`,
+    reportError: async (message, detail, screen) => {
+      try { await call<void>('POST', '/api/client-errors', { message, detail, screen }, false); } catch { /* Meldung des Fehlers darf nie selbst stören */ }
+    },
     prayerTimes: localPrayerTimes,
     info: () => get<Info>('/api/info'),
     specialDays: localSpecialDays,
@@ -59,6 +65,22 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
       createPost: (i: PostInput) => send('POST', '/api/admin/posts', i),
       updatePost: (id, i) => send('PUT', `/api/admin/posts/${id}`, i),
       deletePost: (id) => send('DELETE', `/api/admin/posts/${id}`),
+      republishPost: (id, notify) => send('POST', `/api/admin/posts/${id}/republish`, { notify }),
+      republishCampaign: (id, notify) => send('POST', `/api/admin/campaigns/${id}/republish`, { notify }),
+      uploadImage: async (uri, mimeType) => {
+        const form = new FormData();
+        // React Native nimmt für Dateien ein Objekt mit uri, name und type.
+        form.append('file', { uri, name: 'bild', type: mimeType ?? 'image/jpeg' } as unknown as Blob);
+        const token = getToken();
+        let res: Response;
+        try {
+          res = await fetch(`${baseUrl}/api/admin/images`, { method: 'POST', headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: form });
+        } catch { throw new ApiError('Keine Verbindung zum Server. Bitte Internet prüfen und erneut versuchen.', 0); }
+        if (!res.ok) throw await toError(res);
+        return ((await res.json()) as { id: string }).id;
+      },
+      errors: () => get<ErrorEntry[]>('/api/admin/errors'),
+      clearErrors: () => send('DELETE', '/api/admin/errors'),
       campaigns: () => get<Campaign[]>('/api/admin/campaigns'),
       createCampaign: (i: CampaignInput) => send('POST', '/api/admin/campaigns', i),
       updateCampaign: (id, i) => send('PUT', `/api/admin/campaigns/${id}`, i),

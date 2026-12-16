@@ -10,7 +10,7 @@ import { disablePush, enablePush, pushAvailable, pushEnabled } from '../data/pus
 import { useLoad } from '../data/useLoad';
 import { useSettings } from '../data/settings';
 import { initials } from '../domain/format';
-import { isAdmin, statusLabel } from '../domain/rules';
+import { isStaff, roleLabel, statusLabel } from '../domain/rules';
 import { useNav } from '../navigation/navigation';
 import { Appearance, useTheme } from '../theme/appearance';
 import { space } from '../theme';
@@ -56,7 +56,7 @@ export function ProfileScreen() {
               <Text v="small" color={colors.muted}>{profile.email}</Text>
             </View>
           </View>
-          <Badge label={isAdmin(profile) ? 'Verwaltung' : statusLabel[profile.status]} tone={profile.status === 'active' ? 'ok' : profile.status === 'blocked' ? 'error' : 'tint'} icon={profile.status === 'active' ? 'check' : 'clock'} />
+          <Badge label={isStaff(profile) ? roleLabel[profile.role] : statusLabel[profile.status]} tone={profile.status === 'active' ? 'ok' : profile.status === 'blocked' ? 'error' : 'tint'} icon={profile.status === 'active' ? 'check' : 'clock'} />
           {profile.status === 'pending' ? (
             <>
               <Text v="body" color={colors.textSoft}>Die Verwaltung schaltet neue Konten frei. Bis dahin siehst du die öffentlichen Inhalte. Du musst dich nach der Freischaltung nicht neu anmelden.</Text>
@@ -73,7 +73,7 @@ export function ProfileScreen() {
         </Card>
       )}
 
-      {isAdmin(profile) ? (
+      {isStaff(profile) ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Verwaltung öffnen" onPress={() => nav.push({ name: 'admin' })}
           style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16, backgroundColor: mode === 'dark' ? colors.header : colors.accent }}>
           <View style={{ flex: 1 }}>

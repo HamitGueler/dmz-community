@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { Screen, SubHeader } from '../components/Screen';
+import { RichFields, RichForm, richFormFrom, richFormToInput } from '../components/RichFields';
 import { Button, ConfirmDialog, ErrorState, Field, InlineError, Loading, Progress, Switch, Text } from '../components/ui';
 import { useTheme } from '../theme/appearance';
 import { ApiError } from '../data/api';
@@ -27,6 +28,7 @@ export function CampaignEditor({ id }: { id?: string }) {
   const [goal, setGoal] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [active, setActive] = useState(true);
+  const [rich, setRich] = useState<RichForm>(() => richFormFrom());
   const [version, setVersion] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +38,7 @@ export function CampaignEditor({ id }: { id?: string }) {
     const c = existing.data;
     if (!id || !c) return;
     setTitle(c.title); setDescription(c.description ?? ''); setGoal(plain(c.goalCents)); 
-    setEndsAt(c.endsAt ? formatDate(c.endsAt) : ''); setActive(c.active); setVersion(c.version); setLoaded(true);
+    setEndsAt(c.endsAt ? formatDate(c.endsAt) : ''); setActive(c.active); setVersion(c.version); setRich(richFormFrom(c.rich)); setLoaded(true);
   }, [existing.data, id]);
 
   const save = async () => {
@@ -50,7 +52,9 @@ export function CampaignEditor({ id }: { id?: string }) {
       if (!d) { setError('Bitte das Enddatum als TT.MM.JJJJ eingeben oder leer lassen.'); return; }
       end = berlinToIso(d[0], d[1], d[2], 23, 59);
     }
-    const input: CampaignInput = { title: title.trim(), description: description.trim() || null, goalCents, endsAt: end, active, version };
+    const richInput = richFormToInput(rich);
+    if (typeof richInput === 'string') { setError(richInput); return; }
+    const input: CampaignInput = { rich: richInput, title: title.trim(), description: description.trim() || null, goalCents, endsAt: end, active, version };
     setBusy(true);
     try {
       if (id) await api.admin.updateCampaign(id, input); else await api.admin.createCampaign(input);
@@ -83,6 +87,7 @@ export function CampaignEditor({ id }: { id?: string }) {
             </View>
           ) : <Text v="caption" color={colors.muted}>Spenden erfasst du nach dem Anlegen. Der Stand rechnet sich daraus von selbst.</Text>}
           <Field label="Läuft bis (optional)" value={endsAt} onChangeText={setEndsAt} keyboard="numeric" placeholder="TT.MM.JJJJ" />
+          <RichFields value={rich} onChange={setRich} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text v="bodyLg" style={{ fontWeight: '500' }}>Aktion ist aktiv</Text>
             <Switch label="Aktion ist aktiv" value={active} onChange={setActive} />

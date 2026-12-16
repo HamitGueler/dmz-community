@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Api } from '../data/api';
 import { API_URL, isDemo } from '../data/config';
 import { createDemoApi } from '../data/demoApi';
+import { setErrorReporter } from '../data/errorReport';
 import { createHttpApi } from '../data/httpApi';
 import { clearSessionRaw, loadSessionRaw, saveSessionRaw } from '../data/storage';
 import { Profile, Session } from '../domain/types';
@@ -60,6 +61,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setProfile((old) => { if (old?.status !== p.status || old?.role !== p.role) setEpoch((e) => e + 1); return p; });
   }, [api]);
 
+  useEffect(() => { setErrorReporter(isDemo ? null : api.reportError); return () => setErrorReporter(null); }, [api]);
   const value = useMemo(() => ({ api, profile, ready, epoch, signIn, signOut, refresh }), [api, profile, ready, epoch, signIn, signOut, refresh]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
