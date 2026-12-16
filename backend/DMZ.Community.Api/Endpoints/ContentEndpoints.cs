@@ -41,10 +41,10 @@ public static class ContentEndpoints
     }
 
     public static PostDto ToDto(this Post p, int reactions = 0, bool reacted = false) =>
-        new(p.Id, p.Kind, p.Title, p.Body, p.Visibility, p.PublishedAt, p.StartsAt, p.EndsAt, p.Place, p.Category, p.Version, reactions, reacted);
+        new(p.Id, p.Kind, p.Title, p.Body, p.Visibility, p.PublishedAt, p.StartsAt, p.EndsAt, p.Place, p.Category, p.Version, reactions, reacted, p.ToRich());
 
     public static CampaignDto ToDto(this Campaign c, long raisedCents = 0, int donorCount = 0) =>
-        new(c.Id, c.Title, c.Description, c.GoalCents, raisedCents, donorCount, c.EndsAt, c.Active, c.Version);
+        new(c.Id, c.Title, c.Description, c.GoalCents, raisedCents, donorCount, c.EndsAt, c.Active, c.Version, c.PublishedAt, c.ToRich());
 
     public static DonationDto ToDto(this Donation d) => new(d.Id, d.CampaignId, d.AmountCents, d.DonatedAt, d.Note);
 
@@ -96,6 +96,19 @@ public static class ContentEndpoints
             await db.SaveChangesAsync();
             return Results.Ok(new { reacted = existing is null, count = await db.Reactions.CountAsync(r => r.PostId == id) });
         }).RequireRateLimiting(AuthSetup.ReactionRateLimit);
+
+        g.MapGet("/posts/{id:guid}", async (Guid id, ClaimsPrincipal p, HttpRequest req, AppDb db) =>
+        {
+            var members = await SeesMembersContentAsync(p, db);
+            var post = await db.Posts.AsNoTracking().VisibleTo(members).FirstOrDefaultAsync(x => x.Id == id);
+            return post is null ? Results.NotFound() : Results.Ok((await ToDtosAsync(db, [post], ActorOf(p, req, members)))[0]);
+        });
+
+        g.MapGet("/campaigns/{id:guid}", async (Guid id, AppDb db) =>
+        {
+            var c = await db.Campaigns.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Active);
+            return c is null ? Results.NotFound() : Results.Ok((await ToDtosAsync(db, [c]))[0]);
+        });
 
         g.MapGet("/campaigns", async (AppDb db) =>
             Results.Ok(await ToDtosAsync(db, await db.Campaigns.AsNoTracking().Where(c => c.Active).OrderBy(c => c.EndsAt == null).ThenBy(c => c.EndsAt).ToListAsync())));

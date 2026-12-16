@@ -21,7 +21,7 @@ namespace DMZ.Community.Api.Auth;
 /// </summary>
 public static class AuthSetup
 {
-    public const string AdminPolicy = "Admin", ActiveMemberPolicy = "ActiveMember", AuthRateLimit = "auth", ReactionRateLimit = "reaction";
+    public const string AdminPolicy = "Admin", ContentPolicy = "Content", CashPolicy = "Cash", StaffPolicy = "Staff", ActiveMemberPolicy = "ActiveMember", AuthRateLimit = "auth", ReactionRateLimit = "reaction", ErrorRateLimit = "errors";
     public const string Issuer = "dmz-community", Audience = "dmz-community-app";
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(30);
 
@@ -61,8 +61,11 @@ public static class AuthSetup
             };
         });
         builder.Services.AddAuthorizationBuilder()
-            .AddPolicy(ActiveMemberPolicy, p => p.RequireAuthenticatedUser().AddRequirements(new DbUserRequirement(false)))
-            .AddPolicy(AdminPolicy, p => p.RequireAuthenticatedUser().AddRequirements(new DbUserRequirement(true)));
+            .AddPolicy(ActiveMemberPolicy, p => p.RequireAuthenticatedUser().AddRequirements(new DbUserRequirement(null)))
+            .AddPolicy(AdminPolicy, p => p.RequireAuthenticatedUser().AddRequirements(new DbUserRequirement([UserRole.Admin])))
+            .AddPolicy(ContentPolicy, p => p.RequireAuthenticatedUser().AddRequirements(new DbUserRequirement([UserRole.Admin, UserRole.Editor])))
+            .AddPolicy(CashPolicy, p => p.RequireAuthenticatedUser().AddRequirements(new DbUserRequirement([UserRole.Admin, UserRole.Treasurer])))
+            .AddPolicy(StaffPolicy, p => p.RequireAuthenticatedUser().AddRequirements(new DbUserRequirement([UserRole.Admin, UserRole.Editor, UserRole.Treasurer])));
         builder.Services.AddScoped<IAuthorizationHandler, DbUserHandler>();
         builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 
@@ -72,6 +75,9 @@ public static class AuthSetup
             o.AddPolicy(ReactionRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(ErrorRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
             o.AddPolicy(AuthRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = Math.Max(1, opts.RequestsPerMinute), Window = TimeSpan.FromMinutes(1) }));
@@ -114,7 +120,8 @@ public static class AuthSetup
     }
 }
 
-public sealed record DbUserRequirement(bool AdminOnly) : IAuthorizationRequirement;
+/// <summary>Roles = erlaubte Rollen; null = jedes aktive Mitglied.</summary>
+public sealed record DbUserRequirement(UserRole[]? Roles) : IAuthorizationRequirement;
 
 public sealed class DbUserHandler(AppDb db) : AuthorizationHandler<DbUserRequirement>
 {
@@ -123,6 +130,6 @@ public sealed class DbUserHandler(AppDb db) : AuthorizationHandler<DbUserRequire
         var id = ctx.User.UserId();
         if (id is null) return;
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
-        if (user is { Status: MemberStatus.Active } && (!req.AdminOnly || user.Role == UserRole.Admin)) ctx.Succeed(req);
+        if (user is { Status: MemberStatus.Active } && (req.Roles is null || req.Roles.Contains(user.Role))) ctx.Succeed(req);
     }
 }

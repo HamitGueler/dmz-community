@@ -11,6 +11,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Donation> Donations => Set<Donation>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<PushDevice> Devices => Set<PushDevice>();
+    public DbSet<StoredImage> Images => Set<StoredImage>();
+    public DbSet<ErrorEntry> Errors => Set<ErrorEntry>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -26,6 +28,9 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         {
             e.Property(p => p.Title).HasMaxLength(200);
             e.Property(p => p.Body).HasMaxLength(4000);
+            e.Property(p => p.Details).HasMaxLength(8000);
+            e.Property(p => p.LinksJson).HasMaxLength(4000);
+            e.Property(p => p.YoutubeId).HasMaxLength(11);
             e.Property(p => p.Place).HasMaxLength(200);
             e.Property(p => p.Category).HasMaxLength(60);
             e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
@@ -49,6 +54,19 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         {
             e.Property(c => c.Title).HasMaxLength(200);
             e.Property(c => c.Description).HasMaxLength(2000);
+            e.Property(c => c.Details).HasMaxLength(8000);
+            e.Property(c => c.LinksJson).HasMaxLength(4000);
+            e.Property(c => c.YoutubeId).HasMaxLength(11);
+            e.HasIndex(c => c.PublishedAt);
+        });
+        b.Entity<StoredImage>(e => e.Property(i => i.ContentType).HasMaxLength(40));
+        b.Entity<ErrorEntry>(e =>
+        {
+            e.Property(x => x.Source).HasMaxLength(10);
+            e.Property(x => x.Message).HasMaxLength(500);
+            e.Property(x => x.Detail).HasMaxLength(4000);
+            e.Property(x => x.Where).HasMaxLength(200);
+            e.HasIndex(x => x.At);
         });
         b.Entity<PushDevice>(e =>
         {
