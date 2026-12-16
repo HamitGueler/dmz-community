@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSession } from '../auth/session';
+import { SpecialDayCard } from '../components/SpecialDayCard';
 import { CampaignTeaser, PostCard } from '../components/PostCards';
 import { Icon } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
@@ -85,7 +86,7 @@ export function StartScreen() {
         <Icon name="clock" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
           <Text v="caption" color={colors.onHeaderSoft} style={{ fontSize: 12 }}>Nächstes Gebet</Text>
-          <Text color="#FFFFFF" style={{ fontSize: 16, fontWeight: '600' }}>{next ? `${next.name} · ${next.time} Uhr` : prayer.error ? 'Zeiten nicht verfügbar' : '…'}</Text>
+          <Text color="#FFFFFF" style={{ fontSize: 16, fontWeight: '600' }}>{next ? `${tr(next.name)} · ${next.time} ${tr('Uhr')}`.trim() : prayer.error ? 'Zeiten nicht verfügbar' : '…'}</Text>
         </View>
         {next ? <Text color={colors.accent} style={{ fontSize: 13, fontWeight: '600' }}>{untilText(next.at, now)}</Text> : null}
       </Pressable>
@@ -99,11 +100,7 @@ export function StartScreen() {
           {feedFilters.map((f) => <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
         </ScrollView>
 
-        {specialToday.map((d) => (
-          <Pressable key={`${d.date}-${d.id}`} accessibilityRole="button" accessibilityLabel={`${tr(d.date === today ? 'Heute' : 'Morgen')}: ${d.title}`} onPress={() => nav.switchTab('read')}>
-            <Notice icon="calendar" text={`${tr(d.date === today ? 'Heute' : 'Morgen')}: ${d.title}. ${d.hint}`} />
-          </Pressable>
-        ))}
+        {specialToday.map((d) => <SpecialDayCard key={`${d.date}-${d.id}`} day={d} when={d.date === today ? 'Heute' : 'Morgen'} />)}
         {!profile ? <Notice text="Du siehst die öffentlichen Beiträge. Aktive Mitglieder sehen nach der Anmeldung mehr, zum Beispiel die Gemeindereise und die Unterrichtskreise." /> : null}
         {profile?.status === 'pending' ? <Notice icon="clock" text="Dein Konto wartet auf Freischaltung durch die Verwaltung. Danach siehst du hier auch die Beiträge für aktive Mitglieder." /> : null}
 

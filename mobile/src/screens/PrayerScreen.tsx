@@ -62,7 +62,7 @@ export function PrayerScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
         <View>
           <Text color={colors.accent} style={{ fontSize: 13 }}>Nächstes Gebet</Text>
-          <Text color="#FFFFFF" style={{ fontSize: 34, fontWeight: '600', lineHeight: 40 }}>{next ? `${next.name} ${next.time}` : '–'}</Text>
+          <Text color="#FFFFFF" style={{ fontSize: 34, fontWeight: '600', lineHeight: 40 }}>{next ? `${tr(next.name)} ${next.time}` : '–'}</Text>
         </View>
       </View>
       {next ? <Text color="#FFFFFF" style={{ fontSize: 15, fontWeight: '600', marginTop: 6 }}>noch {untilText(next.at, now).replace('in ', '')}</Text> : null}
@@ -90,7 +90,7 @@ export function PrayerScreen() {
                   <Text v="h3" color={isPrayer(t) ? colors.text : colors.textSoft}>{t.name}</Text>
                   <Text arabic color={colors.muted} style={{ fontSize: 15, lineHeight: 22 }}>{t.arabic}</Text>
                 </View>
-                <View style={{ alignItems: 'flex-end' }} accessible accessibilityLabel={`${t.name} ${t.time} Uhr${isNext ? ', als Nächstes' : past ? ', vergangen' : ''}`}>
+                <View style={{ alignItems: 'flex-end' }} accessible accessibilityLabel={`${tr(t.name)} ${t.time} ${tr('Uhr')}${isNext ? `, ${tr('als Nächstes')}` : past ? `, ${tr('vergangen')}` : ''}`}>
                   <Text style={{ fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{t.time}</Text>
                   <Text v="caption" color={colors.muted} style={{ fontSize: 11 }}>{isNext ? 'als Nächstes' : past ? 'vergangen' : ''}</Text>
                 </View>

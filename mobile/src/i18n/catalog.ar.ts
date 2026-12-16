@@ -549,4 +549,11 @@ export const AR: Record<string, string> = {
   "Regelmäßig automatisch nach oben holen": "إعادة إلى الأعلى تلقائياً بانتظام",
   "Dann steht der Eintrag wieder ganz oben auf der Startseite und eine Nachricht geht raus, zum Beispiel jeden Freitagabend. Berliner Zeit.": "عندها يظهر المنشور في أعلى الصفحة الرئيسية ويُرسل إشعار، مثلاً كل مساء جمعة. بتوقيت برلين.",
   "Das nächste Mal am": "المرة القادمة في",
+  "Vers zum Tag": "آية اليوم",
+  "Antippen für die Übersetzung": "المس لعرض الترجمة",
+  "Empfehlung": "توصية",
+  "Buchempfehlung und Vortrag zum Nachschauen": "توصية بكتاب ومحاضرة للمشاهدة",
+  "Zwei Bücher und ein Video für die Wintermonate.": "كتابان وفيديو لأشهر الشتاء.",
+  "als Nächstes": "التالية",
+  "vergangen": "انتهت",
 };

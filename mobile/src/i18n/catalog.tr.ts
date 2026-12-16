@@ -549,4 +549,11 @@ export const TR: Record<string, string> = {
   "Regelmäßig automatisch nach oben holen": "Düzenli olarak otomatik en üste çıkar",
   "Dann steht der Eintrag wieder ganz oben auf der Startseite und eine Nachricht geht raus, zum Beispiel jeden Freitagabend. Berliner Zeit.": "O zaman kayıt ana sayfanın en üstüne çıkar ve bir bildirim gönderilir, örneğin her cuma akşamı. Berlin saati.",
   "Das nächste Mal am": "Bir sonraki sefer",
+  "Vers zum Tag": "Günün ayeti",
+  "Antippen für die Übersetzung": "Meal için dokun",
+  "Empfehlung": "Öneri",
+  "Buchempfehlung und Vortrag zum Nachschauen": "Kitap önerisi ve izlenebilir konuşma",
+  "Zwei Bücher und ein Video für die Wintermonate.": "Kış ayları için iki kitap ve bir video.",
+  "als Nächstes": "sıradaki",
+  "vergangen": "geçti",
 };

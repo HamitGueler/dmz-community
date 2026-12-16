@@ -23,7 +23,7 @@ Die App läuft ohne Server im **Demo-Modus** mit Beispieldaten (Abschnitt 7). Ei
 | Wartend | registriert, noch nicht freigeschaltet | wie Gast |
 | Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge und Termine „nur aktive Mitglieder“ sehen und darauf reagieren |
 | Redaktion | aktives Mitglied mit Rolle Redaktion | Beiträge, Termine und Spendenaktionen anlegen, ändern, erneut anzeigen |
-| Kasse | aktives Mitglied mit Rolle Kasse | eingegangene Spenden erfassen |
+| Kasse | aktives Mitglied mit Rolle Kasse | (Rolle vorgesehen für Spendenstand; in der App noch ohne Funktion) |
 | Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6), auch Mitglieder, Rollen, Fehlerprotokoll |
 | Gesperrt | von der Verwaltung gesperrt | wie Gast, Anmeldung nicht mehr möglich |
 
@@ -37,7 +37,7 @@ Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Ve
 - **Logo:** das DMZ-Zeichen einfarbig weiß auf Marineblau (`mobile/assets/brand/`, Komponente `components/Logo.tsx`), ohne das rote Dreieck und das gelbe Quadrat. Im Kopfbereich als seitliches Wasserzeichen (rechts, Deckkraft 15 %, Höhe 250, in allen Kopfbereichen gleich), im Ladebildschirm mit Schriftzug, als App-Symbol auf Blau. Nutzerentscheidung (HG): schlicht und einfarbig, kein Beige-Hintergrund, keine Zusatzornamente.
 - Hell und Dunkel folgen dem Handy; im Profil unter „Darstellung“ lässt sich das überschreiben (Wie das Handy, Hell, Dunkel). Alle Werte stehen in `mobile/src/theme/index.ts`; Screens benutzen nur diese Tokens.
 - Start: Kopf mit Gruß und nächstem Gebet, Filter (Alle, Neuigkeiten, Veranstaltungen, Familie, Spenden, Trauer), Karten je Art: Veranstaltung mit Datumsfeld und Zusage, Hochzeit und Geburt mit Mabruk, Trauer mit Beileid, Spendenaktion mit Fortschritt.
-- Gebet: kompakter Kopf wie auf Start (nächstes Gebet, Hijri-Datum, Ort), alle Zeiten des Tages mit Glocken-Symbol je Gebet (Erinnerung ein/aus; darunter die Art: lautlos, Vibration, Ton, Adhan). Der Qibla-Kompass wurde auf Wunsch entfernt, Hadithe ebenfalls.
+- Gebet: kompakter Kopf wie auf Start (nächstes Gebet, Hijri-Datum, Ort), alle Zeiten des Tages mit Glocken-Symbol je Gebet: jedes Tippen schaltet weiter, Ton, Vibration, lautlos, aus (Adhan nur, wenn die Aufnahme enthalten ist). Keine weiteren Einstellungen. Der Qibla-Kompass wurde auf Wunsch entfernt, Hadithe ebenfalls.
 - Lesen: Koran (arabisch, Suche, Sure lesen mit Link zur Übersetzung), Bittgebete aus dem Koran, besondere Tage fortlaufend (jeweils 90 Tage nachladbar) mit empfohlenem Vers und optionalen Erinnerungen. Auf Start erscheint ein Hinweis, wenn heute oder morgen ein besonderer Tag ist.
 - Kalender: Monatsraster mit Punkten (Marineblau öffentlich, Gold nur Mitglieder), Termine des gewählten Tages, Kategorie-Filter.
 - Spenden: Formular „Jetzt spenden“ mit Betrag (10, 25, 50, 100 oder frei) und Zweck (Allgemein oder eine laufende Aktion); danach stehen Betrag, Empfänger, IBAN und Verwendungszweck (mit Aktionsname) zum Kopieren bereit, optional PayPal-Link mit Betrag. Darunter laufende Aktionen mit Fortschrittsbalken. In der App wird kein Geld bewegt.
@@ -68,13 +68,13 @@ Kompromiss: Das ist bewusst schlicht und austauschbar. Langfristig soll ein zent
 
 Für Admin, Redaktion und Kasse (je nach Rolle sichtbar), in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
 
-1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion, Spende erfassen. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“. **Spenden:** Die Verwaltung legt Aktionen mit Ziel an und erfasst eingegangene Spenden einzeln (Betrag, optional Notiz ohne Spendernamen). Stand und Spendenzahl berechnet das Backend; sie sind nicht frei editierbar, damit sie später aus echten Zahlen (Bankexport) gespeist werden können.
+1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“. **Spenden:** Die Verwaltung legt Aktionen mit Ziel an und erfasst eingegangene Spenden einzeln (Betrag, optional Notiz ohne Spendernamen). Stand und Spendenzahl berechnet das Backend; sie sind nicht frei editierbar, damit sie später aus echten Zahlen (Bankexport) gespeist werden können.
 2. **Neue Mitglieder zur Freigabe:** Freischalten oder Ablehnen mit einem Tipp.
 3. **Zuletzt veröffentlicht:** antippen zum Bearbeiten oder Löschen.
 4. **Mitglieder:** Liste mit Freischalten, Sperren und Rolle (Mitglied, Redaktion, Kasse, Admin). Wartende und gesperrte Nutzer sind „normale Nutzer“ ohne Rolle; eine Rolle gibt es erst für aktive Mitglieder.
 5. **Fehlerprotokoll (nur Admin):** Fehler der App (Darstellung, Abstürze, ohne persönliche Daten) und unbehandelte Fehler des Servers, neueste zuerst, mit Details und Leeren.
 
-**Detailseiten und Inhalte:** Ein Tipp auf einen Beitrag oder eine Spendenaktion öffnet die Detailseite mit ausführlichem Text (Markdown: Überschrift `##`, fett `**`, Liste `-`, Zitat `>`, Link, Bild `![](dmzimg:ID)`), Titelbild, Links (Buch, Gelehrter …) und YouTube-Video (Link zur YouTube-App). Bilder lädt die Redaktion aus der Galerie hoch (JPEG, PNG, WebP, GIF, bis 3 MB). **Erneut anzeigen:** Knopf auf der Detailseite, rückt den Eintrag auf der Startseite nach oben, optional mit neuer Nachricht; Zusagen und Text bleiben. **Automatisch wiederholen:** je Eintrag jede Woche, alle 2, 3, 4 Wochen oder täglich ab einem Datum, mit Uhrzeit (Beispiel: Freitagabend-Erinnerung). Spendenaktionen stehen auf der Startseite nach ihrem Veröffentlichungsdatum zwischen den Beiträgen. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
+**Detailseiten und Inhalte:** Ein Tipp auf einen Beitrag oder eine Spendenaktion öffnet die Detailseite mit ausführlichem Text (Markdown: Überschrift `##`, fett `**`, Liste `-`, Zitat `>`, Link, Bild `![](dmzimg:ID)`), Titelbild, Links (Buch, Gelehrter …) und YouTube-Video (Link zur YouTube-App). Bilder lädt die Redaktion aus der Galerie hoch (JPEG, PNG, WebP, GIF, bis 3 MB). **Nochmal nach oben holen:** Knopf „Nach oben holen“ auf der Detailseite (nur Redaktion/Admin) setzt den Eintrag wieder ganz nach oben auf die Startseite, optional mit zusätzlicher Nachricht; am Inhalt ändert sich nichts. Der Spendenstand wird in der App nicht von Hand eingetragen (die Erfassung von Einzelspenden wurde aus der Oberfläche entfernt; die Schnittstelle bleibt für einen späteren Bank- oder FundraisingBox-Import). **Regelmäßig automatisch nach oben holen:** je Eintrag jede Woche, alle 2, 3, 4 Wochen oder täglich ab einem Datum, mit Uhrzeit (Beispiel: Freitagabend-Erinnerung). Spendenaktionen stehen auf der Startseite nach ihrem Veröffentlichungsdatum zwischen den Beiträgen. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
 
 Änderungen prüfen die Version des Eintrags; wurde er inzwischen geändert, antwortet das Backend mit 409 und die App bittet um Neuladen. Termine werden mit Datum (TT.MM.JJJJ) und Uhrzeit (HH:MM) in Berliner Zeit eingegeben.
 
@@ -194,6 +194,11 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 **Mitteilungen mit „Mabruk senden“:** Familiennachrichten tragen die Kategorie `family` mit den Knöpfen „Mabruk senden“ und „In der App öffnen“ (`data/mabruk.ts`, angemeldet beim Start). „Mabruk senden“ öffnet die App kurz und setzt die Reaktion; eine bestehende Reaktion wird nie zurückgenommen (erst nachsehen, dann umschalten), danach eine Rückmeldung „Mabruk gesendet.“ Der Kanal „Gemeinde“ zeigt den Inhalt auf dem Sperrbildschirm. Zum Ausprobieren ohne Server: Profil › „Beispiel-Mitteilung zeigen“ (neueste Familiennachricht als lokale Mitteilung).
 
 **Nicht auf einem echten Handy geprüft:** Darstellung der Widgets auf verschiedenen Launchern, die 30-Minuten-Aktualisierung, das Anheften aus der App und die Schnellaktion. Geprüft sind die Inhalte (Jest), der Aufbau der Widget-Bäume hell und dunkel mit der Bibliothek selbst (Jest), der Prebuild (Manifest, Provider, Schriften, Vorschaubilder) und der APK-Build in GitHub Actions.
+
+## 17. Besondere Tage auf der Startseite und Mabruk
+
+- Besondere Tage von heute und morgen erscheinen auf Start und unter Lesen als Karte: Datum und Hijri-Datum, Bedeutung, ein motivierender Satz und „Vers zum Tag“ mit Quelle. Der Vers ist eine Auswahl der App zum Thema des Tages, keine Vorschrift; Antippen zeigt Übersetzung (Auswahl wie in den Koran-Leseeinstellungen) und Quelle.
+- Zusagen und Mabruk lösen beim Antippen eine kurze Animation aus (Funken, federnder Knopf); beim Zurücknehmen und bei Beileid nicht.
 
 ## 16. Sprachen (Deutsch, Türkisch, Arabisch)
 

@@ -26,7 +26,7 @@ export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
     if (!h) continue;
     const { m, d } = h;
     const wd = cur.getDay();
-    const add = (id: string, title: string, hint: string, kind: SpecialDay['kind'], verse: string | null, remind: Remind[] = []) => out.push({ date, id, title: tr(title), hint: tr(hint), kind, verse, remind: remind.map((r) => ({ ...r, title: tr(r.title), body: tr(r.body) })) });
+    const add = (id: string, title: string, hint: string, kind: SpecialDay['kind'], verse: string | null, remind: Remind[] = []) => out.push({ date, id, title: tr(title), hint: tr(hint), kind, verse, message: remind[0] ? tr(remind[0].body) : null, remind: remind.map((r) => ({ ...r, title: tr(r.title), body: tr(r.body) })) });
 
     if ((wd === 1 || wd === 4) && m !== 9 && !noFast(m, d) && !(d >= 13 && d <= 15)) {
       const name = wd === 1 ? 'Montag' : 'Donnerstag';
