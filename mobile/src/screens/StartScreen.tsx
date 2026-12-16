@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSession } from '../auth/session';
+import { SpecialDayCard } from '../components/SpecialDayCard';
 import { CampaignTeaser, PostCard } from '../components/PostCards';
 import { Icon } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
@@ -17,6 +18,7 @@ import { useNav } from '../navigation/navigation';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { ApiError } from '../data/api';
+import { tr } from '../i18n/lang';
 
 /** Start: Neuigkeiten der Gemeinde, nächstes Gebet im Kopf (README, Abschnitt 3). */
 export function StartScreen() {
@@ -79,12 +81,12 @@ export function StartScreen() {
           )}
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={next ? `Nächstes Gebet ${next.name} um ${next.time} Uhr, ${untilText(next.at, now)}` : 'Gebetszeiten öffnen'} onPress={() => nav.switchTab('prayer')}
+      <Pressable accessibilityRole="button" accessibilityLabel={next ? tr('Nächstes Gebet {0} um {1} Uhr, {2}', tr(next.name), next.time, untilText(next.at, now)) : 'Gebetszeiten öffnen'} onPress={() => nav.switchTab('prayer')}
         style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.headerGlass, borderRadius: 14, padding: 12, minHeight: 56 }}>
         <Icon name="clock" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
           <Text v="caption" color={colors.onHeaderSoft} style={{ fontSize: 12 }}>Nächstes Gebet</Text>
-          <Text color="#FFFFFF" style={{ fontSize: 16, fontWeight: '600' }}>{next ? `${next.name} · ${next.time} Uhr` : prayer.error ? 'Zeiten nicht verfügbar' : '…'}</Text>
+          <Text color="#FFFFFF" style={{ fontSize: 16, fontWeight: '600' }}>{next ? `${tr(next.name)} · ${next.time} ${tr('Uhr')}`.trim() : prayer.error ? 'Zeiten nicht verfügbar' : '…'}</Text>
         </View>
         {next ? <Text color={colors.accent} style={{ fontSize: 13, fontWeight: '600' }}>{untilText(next.at, now)}</Text> : null}
       </Pressable>
@@ -98,11 +100,7 @@ export function StartScreen() {
           {feedFilters.map((f) => <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
         </ScrollView>
 
-        {specialToday.map((d) => (
-          <Pressable key={`${d.date}-${d.id}`} accessibilityRole="button" accessibilityLabel={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}`} onPress={() => nav.switchTab('read')}>
-            <Notice icon="calendar" text={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}. ${d.hint}`} />
-          </Pressable>
-        ))}
+        {specialToday.map((d) => <SpecialDayCard key={`${d.date}-${d.id}`} day={d} when={d.date === today ? 'Heute' : 'Morgen'} />)}
         {!profile ? <Notice text="Du siehst die öffentlichen Beiträge. Aktive Mitglieder sehen nach der Anmeldung mehr, zum Beispiel die Gemeindereise und die Unterrichtskreise." /> : null}
         {profile?.status === 'pending' ? <Notice icon="clock" text="Dein Konto wartet auf Freischaltung durch die Verwaltung. Danach siehst du hier auch die Beiträge für aktive Mitglieder." /> : null}
 
@@ -118,7 +116,7 @@ export function StartScreen() {
         <View style={{ height: canEdit(profile) ? 72 : 0 }} />
       </Screen>
       {canEdit(profile) ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Beitrag veröffentlichen" onPress={() => nav.push({ name: 'post' })}
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Beitrag veröffentlichen')} onPress={() => nav.push({ name: 'post' })}
           style={{ position: 'absolute', right: 18, bottom: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
           <Icon name="plus" size={24} color="#2F404C" />
         </Pressable>

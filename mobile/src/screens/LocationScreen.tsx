@@ -8,6 +8,7 @@ import { useSettings } from '../data/settings';
 import { Loc, PLACES, locFromPlace, validCoords } from '../domain/places';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 async function nameFor(lat: number, lon: number): Promise<string> {
   try {
@@ -29,7 +30,7 @@ export function LocationScreen() {
   const [busy, setBusy] = useState<'gps' | 'search' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const choose = (loc: Loc) => { update((s) => ({ ...s, location: loc })); toast.notify(`Standort: ${loc.name}`); nav.pop(); };
+  const choose = (loc: Loc) => { update((s) => ({ ...s, location: loc })); toast.notify(tr('Standort: {0}', loc.name)); nav.pop(); };
 
   const useGps = async () => {
     setError(null); setBusy('gps');

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { Api } from './api';
 import { dayKey } from '../domain/time';
 import { ALERT_PRAYERS, AlertMode, Settings } from '../domain/settings';
+import { tr } from '../i18n/lang';
 
 /**
  * Gebetserinnerungen als lokale Benachrichtigungen (README, Abschnitt 9): kein Server nötig, laufen auch im Demo-Modus.
@@ -58,7 +59,7 @@ export async function syncPrayerAlerts(api: Api, settings: Settings, askPermissi
       await Notifications.scheduleNotificationAsync({
         identifier: `${PREFIX}${day.date}-${t.id}`,
         content: {
-          title: `${t.name}-Gebet`, body: `Es ist Zeit für ${t.name} (${t.time} Uhr).`,
+          title: tr('{0}-Gebet', tr(t.name)), body: tr('Es ist Zeit für {0} ({1} Uhr).', tr(t.name), t.time),
           // iOS kennt nur Ton an oder aus; „Vibration“ und „Lautlos“ erscheinen dort ohne Ton (die Vibration folgt den Systemeinstellungen).
           sound: mode === 'sound' ? 'default' : mode === 'adhan' ? 'adhan.mp3' : false,
           data: { quiet: mode === 'silent' || mode === 'vibrate' },

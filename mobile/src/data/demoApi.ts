@@ -40,6 +40,9 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   };
   const base = { startsAt: null, endsAt: null, place: null, category: null, version: 1, reactionCount: 0, reacted: false, rich: EMPTY_RICH } as const;
   const posts: Post[] = [
+    { ...base, id: 'p7', kind: 'news', title: 'Buchempfehlung und Vortrag zum Nachschauen', body: 'Zwei Bücher und ein Video für die Wintermonate.', visibility: 'public', publishedAt: iso(-60), category: 'Empfehlung',
+      rich: { ...EMPTY_RICH, youtubeId: 'M7lc1UVf-VE', links: [{ title: 'Zur Webseite der Gemeinde', url: 'https://www.dmzberlin.de/' }],
+        details: '## Buchempfehlung für den Winter\n\nIn den langen Abenden lohnt sich ein gutes Buch. Diese Woche empfehlen wir:\n\n- **Das Leben des Propheten ﷺ**: eine verständliche Einführung für die ganze Familie\n- **Vierzig Hadithe**: kurz, klar und gut zum Auswendiglernen\n\n> Der Beste unter euch ist, wer den Koran lernt und lehrt.\n\n### Videotipp\n\nDen Vortrag vom letzten Freitag sehen Sie unten als Video. Fragen und Anregungen gerne nach dem Gebet im Gemeindesaal.' } },
     { ...base, id: 'p1', kind: 'event', title: 'Winter-Basar für die neue Küche', body: '13–18 Uhr im Gemeindesaal. Selbstgemachtes Essen, Kinderecke und Tee. Der Erlös geht an die Küchen-Spendenaktion.', visibility: 'public', publishedAt: iso(-120), startsAt: at(0, 13, 0), endsAt: at(0, 18, 0), place: 'Gemeindesaal', category: 'Gemeinde', reactionCount: 57 },
     { ...base, id: 'p2', kind: 'family', title: 'Wir gratulieren Yusuf & Elif zur Hochzeit', body: 'Möge Allah ihre Ehe segnen und mit Liebe und Barmherzigkeit erfüllen.', visibility: 'public', publishedAt: iso(-300), category: 'Hochzeit', reactionCount: 104 },
     { ...base, id: 'p3', kind: 'event', title: 'Gemeindereise 2027: Infoabend', body: 'Alle Informationen zur Reise für aktive Mitglieder.', visibility: 'members', publishedAt: iso(-400), startsAt: at(3, 19, 0), endsAt: at(3, 20, 30), place: 'Gemeindesaal', category: 'Gemeindereise', reactionCount: 12 },
@@ -52,7 +55,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   type DemoCampaign = Omit<Campaign, 'raisedCents' | 'donorCount'>;
   const cbase = { publishedAt: iso(-3000), rich: EMPTY_RICH } as const;
   const campaigns: DemoCampaign[] = [
-    { ...cbase, id: 'c1', title: 'Neue Gemeindeküche', description: 'Für Gemeindefeste und Kochabende.', goalCents: 2_000_000, endsAt: iso(26 * 1440), active: true, version: 1 },
+    { ...cbase, rich: { ...EMPTY_RICH, links: [{ title: 'Mehr zur Gemeinde', url: 'https://www.dmzberlin.de/' }], details: '## Wofür wir spenden\n\nUnsere Gemeinde wächst, aber die Küche ist für Feste und Kochabende längst zu klein. Mit der neuen Küche möchten wir:\n\n- gemeinsam kochen und Gäste bewirten,\n- Kinder und Jugendliche in Kochkursen einbinden,\n- bei Festen und im Ramadan für viele Menschen kochen.\n\n## Wie weit sind wir?\n\nDer Balken zeigt den aktuellen Stand. Jede Spende hilft, auch kleine Beträge.\n\n> Wer für Allahs Sache spendet, gleicht einem Korn, das sieben Ähren wachsen lässt. (2:261)\n\n## Fragen?\n\nSprechen Sie uns nach dem Gebet an oder schreiben Sie uns über die Webseite.' }, id: 'c1', title: 'Neue Gemeindeküche', description: 'Für Gemeindefeste und Kochabende.', goalCents: 2_000_000, endsAt: iso(26 * 1440), active: true, version: 1 },
     { ...cbase, id: 'c2', title: 'Eigene Räumlichkeiten', description: 'Dauerhafte Räume für Unterricht, Gebet und Begegnung.', goalCents: 15_000_000, endsAt: null, active: true, version: 1 },
     { ...cbase, id: 'c3', title: 'Neue Gebetsteppiche', description: null, goalCents: 500_000, endsAt: iso(9 * 1440), active: true, version: 1 },
   ];
