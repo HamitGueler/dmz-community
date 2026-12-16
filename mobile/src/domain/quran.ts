@@ -1,8 +1,17 @@
 /** Koran: arabischer Text (Uthmani) aus `assets/data/quran-ar.json`; Quelle und Lizenz siehe `quranCredits` und README, Abschnitt 14. */
 export type Surah = { n: number; ar: string; tr: string; t: 'meccan' | 'medinan'; v: string[] };
 
+/**
+ * Der Text nutzt für das „offene“ Tanwin die Zeichen der KFGQPC-Kodierung (U+0657, U+065E, U+0656). Amiri Quran kennt U+065E nicht
+ * (Kästchen) und zeichnet die anderen beiden als andere Zeichen. Alle unsere Schriften haben dafür die Unicode-Zeichen U+08F0–U+08F2;
+ * auf die wird beim Laden umgestellt. Wortgrenzen und Wortzahl bleiben gleich.
+ */
+const OPEN_TANWIN: Record<string, string> = { '\u0657': '\u08F0', '\u065E': '\u08F1', '\u0656': '\u08F2' };
+export const normalizeTanwin = (t: string): string => t.replace(/[\u0657\u065E\u0656]/g, (c) => OPEN_TANWIN[c]);
+
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-export const SURAHS: Surah[] = require('../../assets/data/quran-ar.json');
+const RAW: Surah[] = require('../../assets/data/quran-ar.json');
+export const SURAHS: Surah[] = RAW.map((s) => ({ ...s, v: s.v.map(normalizeTanwin) }));
 
 export const quranCredits =
   'Arabischer Text (Uthmani) aus dem Projekt „Quran JSON“ (Risan Bagja Pradana), Quelle: The Noble Qur’an Encyclopedia (quranenc.com), Lizenz CC BY-SA 4.0. Umschrift der Suren­namen nach Tanzil.net.';

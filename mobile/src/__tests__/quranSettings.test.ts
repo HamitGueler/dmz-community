@@ -8,10 +8,12 @@ describe('Koran-Einstellungen', () => {
   });
   it('übernimmt gültige Werte, verwirft unbekannte', () => {
     const s = parseQuranSettings(JSON.stringify({ font: 'naskh', size: 40, translation: '77', reciter: '3', mode: 'translation', lastPage: 42 }));
-    expect(s).toEqual({ font: 'naskh', size: 40, translation: '77', reciter: '3', mode: 'translation', lastPage: 42 });
+    expect(s).toEqual({ font: 'naskh', size: 40, translation: '77', reciter: '3', mode: 'translation', lastPage: 42, openLast: true });
+    expect(parseQuranSettings(JSON.stringify({ mode: 'flow', openLast: false }))).toMatchObject({ mode: 'flow', openLast: false });
     const bad = parseQuranSettings(JSON.stringify({ font: 'comic', size: 13, translation: '999', reciter: 'x', mode: 'scroll', lastPage: 900 }));
     expect(bad).toEqual(DEFAULT_QURAN_SETTINGS);
   });
+  it('alter Wert „mushaf“ wird zur Seitenansicht', () => expect(parseQuranSettings(JSON.stringify({ mode: 'mushaf' })).mode).toBe('page'));
   it('Schriftgröße in festen Stufen, mit Grenzen', () => {
     expect(stepSize(30, 1)).toBe(34);
     expect(stepSize(30, -1)).toBe(26);

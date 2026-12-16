@@ -1,32 +1,29 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { PageTitle, Screen, SubHeader } from '../components/Screen';
-import { Card, Chip, Empty, ErrorState, Field, Loading, Notice, Select, Text } from '../components/ui';
+import { Chip, Empty, ErrorState, Field, Text } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { useQuranFonts } from '../components/quranFonts';
-import { verseTranslations } from '../data/quranApi';
-import { updateQuranSettings, useQuranSettings } from '../data/quranSettings';
-import { cutTranslation, duaSource, DUAS, segmentArabic } from '../domain/duas';
-import { SURAHS, parseRef, quranCredits, surahName, verseText } from '../domain/quran';
-import { arabicDigits, JUZ_START, juzOf, pageOf, versesOnPage } from '../domain/quranPages';
-import { fontFamily, translationInfo, TRANSLATIONS } from '../domain/quranSettings';
+import { QuranHistory } from '../components/QuranHistory';
+import { ReadingSettingsButton } from '../components/ReadingSettings';
+import { useQuranSettings } from '../data/quranSettings';
+import { DUAS, segmentArabic } from '../domain/duas';
+import { SURAHS, parseRef, quranCredits, surahName } from '../domain/quran';
+import { JUZ_START, juzOf, pageOf, versesOnPage } from '../domain/quranPages';
 import { MushafScreen } from './MushafScreen';
-import { SpecialDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 
 type Section = 'quran' | 'dua';
-const marker = (n: number) => `\u00A0﴿${arabicDigits(n)}﴾`;
 
-/** Lesen: Koran als Mushaf und Bittgebete aus dem Koran (README, Abschnitt 14). Besondere Tage erscheinen als Karte auf Start und im Kalender. */
+/** Lesen: Koran als Mushaf, Bittgebete aus dem Koran (README, Abschnitt 14). */
 export function ReadScreen() {
   const [section, setSection] = useState<Section>('quran');
   return (
-    <Screen header={<PageTitle title="Lesen" subtitle="Koran und Bittgebete" />}>
+    <Screen header={<PageTitle title={tr('Lesen')} subtitle={tr('Koran und Bittgebete')} right={<ReadingSettingsButton tone="card" />} />}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {([['quran', 'Koran'], ['dua', 'Bittgebete']] as [Section, string][]).map(([id, label]) => (
-          <Chip key={id} label={label} active={section === id} onPress={() => setSection(id)} />
+          <Chip key={id} label={tr(label)} active={section === id} onPress={() => setSection(id)} />
         ))}
       </View>
       {section === 'quran' ? <QuranList /> : <Duas />}
@@ -39,7 +36,7 @@ function QuranList() {
   const nav = useNav();
   const { lastPage } = useQuranSettings();
   const [q, setQ] = useState('');
-  const [by, setBy] = useState<'surah' | 'juz'>('surah');
+  const [by, setBy] = useState<'surah' | 'juz' | 'history'>('surah');
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return t ? SURAHS.filter((s) => s.tr.toLowerCase().includes(t) || String(s.n) === t || s.ar.includes(t)) : SURAHS;
@@ -58,10 +55,11 @@ function QuranList() {
         <Icon name="chevron" size={18} color={colors.accent} />
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Chip label="Suren" active={by === 'surah'} onPress={() => setBy('surah')} />
-        <Chip label="Juz" active={by === 'juz'} onPress={() => setBy('juz')} />
+        <Chip label={tr('Sure')} active={by === 'surah'} onPress={() => setBy('surah')} />
+        <Chip label={tr('Juz')} active={by === 'juz'} onPress={() => setBy('juz')} />
+        <Chip label={tr('Verlauf')} active={by === 'history'} onPress={() => setBy('history')} />
       </View>
-      {by === 'juz' ? JUZ_START.map((k, i) => {
+      {by === 'history' ? <QuranHistory onOpen={(page) => nav.push({ name: 'surah', n: versesOnPage(page)[0].surah, page })} /> : by === 'juz' ? JUZ_START.map((k, i) => {
         const r = parseRef(k)!; const p = pageOf(r.surah, r.ayah);
         return (
           <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Juz ${i + 1}, ab Seite ${p}`} onPress={() => nav.push({ name: 'surah', n: r.surah, page: p })} style={row}>
@@ -101,64 +99,30 @@ export function SurahScreen({ n, page }: { n: number; page?: number }) {
   return <MushafScreen page={page ?? pageOf(n, 1)} />;
 }
 
-/** Bittgebete aus dem Koran: nur der Wortlaut der Bitte, mit Übersetzung direkt darunter und Quelle. */
+/** Bittgebete aus dem Koran als Liste; Antippen öffnet das Gebet (screens/DuaScreen.tsx). Schrift und Übersetzung folgen den Leseeinstellungen („Aa“). */
 function Duas() {
   const { colors } = useTheme();
-  const settings = useQuranSettings();
-  const fontsState = useQuranFonts();
-  const info = translationInfo(settings.translation);
-  const lang = info.lang || 'de';
-  const translationId = settings.translation === '0' ? '27' : settings.translation;
-  const keys = useMemo(() => Array.from(new Set(DUAS.flatMap((d) => d.segments.map((s) => s.ref)))), []);
-  const [data, setData] = useState<Record<string, string> | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    setData(null); setError(null);
-    verseTranslations(keys, translationId).then((d) => { if (alive) setData(d); }).catch((e) => { if (alive) setError(e instanceof Error ? e.message : 'Übersetzung nicht geladen.'); });
-    return () => { alive = false; };
-  }, [keys, translationId, tick]);
-  const family = fontFamily(settings.font);
-  const size = Math.max(24, settings.size - 4);
-  const usedInfo = translationInfo(translationId);
+  const nav = useNav();
+  const row = { minHeight: 64, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8 };
   return (
-    <View style={{ gap: 12 }}>
-      <Notice icon="book" text="Bittgebete, die im Koran stehen. Gezeigt wird nur der Wortlaut der Bitte, vom ersten bis zum letzten Wort, mit Sure und Vers. Schrift und Übersetzung folgen den Leseeinstellungen im Mushaf („Aa“)." />
-      <Select label="Übersetzung" value={translationId} onChange={(translation) => updateQuranSettings({ translation })}
-        options={TRANSLATIONS.filter((t) => t.value !== '0').map((t) => ({ value: t.value, label: t.label }))} />
-      {error ? <ErrorState message={`${error} Der arabische Text ist trotzdem da.`} onRetry={() => setTick((t) => t + 1)} /> : null}
-      {DUAS.map((d) => {
-        let prevRaw = '';
-        const parts: { text: string; exact: boolean }[] = [];
-        if (data) for (const s of d.segments) {
-          const raw = data[s.ref] ?? '';
-          if (!raw || raw === prevRaw) continue; // manche Übersetzungen fassen mehrere Verse in einem Text zusammen
-          prevRaw = raw;
-          parts.push(cutTranslation(raw, usedInfo.lang || lang, (s.from ?? 1) > 1, d.end?.[usedInfo.lang || lang]));
-        }
+    <View style={{ gap: 10 }}>
+      <Text v="small" color={colors.muted}>{tr('Bittgebete, die im Koran stehen, jeweils nur der Wortlaut der Bitte.')}</Text>
+      {DUAS.map((d, i) => {
+        const r = parseRef(d.segments[0].ref)!; const last = parseRef(d.segments[d.segments.length - 1].ref)!;
+        const source = r.ayah === last.ayah ? tr('Sure {0}, Vers {1}', r.surah, r.ayah) : tr('Sure {0}, Verse {1}–{2}', r.surah, r.ayah, last.ayah);
+        const start = segmentArabic(d.segments[0]).split(' ').slice(0, 3).join(' ');
         return (
-          <Card key={d.id} style={{ gap: 10 }}>
-            <Text v="h3">{d.title}</Text>
-            {fontsState.ready ? (
-              <Text style={{ fontFamily: family, fontSize: size, lineHeight: Math.round(size * 1.9), textAlign: 'right', writingDirection: 'rtl' }}>
-                {d.segments.map((s, i) => `${segmentArabic(s)}${marker(Number(s.ref.split(':')[1]))}${i < d.segments.length - 1 ? ' ' : ''}`).join('')}
-              </Text>
-            ) : <Loading />}
-            <Text v="small" color={colors.muted} style={{ fontStyle: 'italic' }}>{d.translit}</Text>
-            {data ? (
-              <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 8 }}>
-                <Text v="bodyLg">{parts.map((p) => p.text).join(' ')}</Text>
-                {parts.some((p) => !p.exact) ? <Text v="caption" color={colors.muted}>Hinweis: Hier steht die Übersetzung des ganzen Verses.</Text> : null}
-              </View>
-            ) : !error ? <Loading /> : null}
-            <Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>Quelle: {duaSource(d)}</Text>
-          </Card>
+          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${tr(d.title)}, ${source}`} onPress={() => nav.push({ name: 'dua', id: d.id })} style={row}>
+            <Text color={colors.muted} style={{ width: 28 }}>{i + 1}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '600' }}>{tr(d.title)}</Text>
+              <Text v="caption" color={colors.muted}>{source}</Text>
+            </View>
+            <Text arabic numberOfLines={1} style={{ fontSize: 18, maxWidth: '38%', textAlign: 'right' }}>{start}</Text>
+          </Pressable>
         );
       })}
-      <Text v="caption" color={colors.muted}>Arabischer Text: {quranCredits} Übersetzung: {usedInfo.credit}, über Quran.com.</Text>
+      <Text v="caption" color={colors.muted}>{quranCredits}</Text>
     </View>
   );
 }
-
-const KIND_LABEL: Record<SpecialDay['kind'], string> = { fasten: 'Fasten', fest: 'Fest', nacht: 'Besondere Nacht', info: 'Hinweis' };
