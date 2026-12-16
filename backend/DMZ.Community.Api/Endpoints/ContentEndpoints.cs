@@ -43,19 +43,23 @@ public static class ContentEndpoints
     public static PostDto ToDto(this Post p, int reactions = 0, bool reacted = false) =>
         new(p.Id, p.Kind, p.Title, p.Body, p.Visibility, p.PublishedAt, p.StartsAt, p.EndsAt, p.Place, p.Category, p.Version, reactions, reacted, p.ToRich());
 
-    public static CampaignDto ToDto(this Campaign c, long raisedCents = 0, int donorCount = 0) =>
-        new(c.Id, c.Title, c.Description, c.GoalCents, raisedCents, donorCount, c.EndsAt, c.Active, c.Version, c.PublishedAt, c.ToRich());
+    /// <summary>Stand = eingetragener Stand + Summe der einzeln erfassten Spenden; Datum = letzte Änderung des Stands oder letzte Einzelspende.</summary>
+    public static CampaignDto ToDto(this Campaign c, long donatedCents = 0, int donations = 0, DateTimeOffset? lastDonation = null) =>
+        new(c.Id, c.Title, c.Description, c.GoalCents, c.ReportedRaisedCents + donatedCents, c.ReportedDonorCount + donations, c.EndsAt, c.Active, c.Version,
+            c.PublishedAt, c.ToRich(), Latest(c.ReportedAt, lastDonation));
+
+    static DateTimeOffset? Latest(DateTimeOffset? a, DateTimeOffset? b) => a is null ? b : b is null ? a : (a > b ? a : b);
 
     public static DonationDto ToDto(this Donation d) => new(d.Id, d.CampaignId, d.AmountCents, d.DonatedAt, d.Note);
 
-    /// <summary>Stand und Anzahl der Spenden pro Aktion aus den erfassten Einzelspenden.</summary>
+    /// <summary>Stand und Anzahl der Spenden pro Aktion: eingetragener Stand plus erfasste Einzelspenden.</summary>
     public static async Task<List<CampaignDto>> ToDtosAsync(AppDb db, List<Campaign> campaigns)
     {
         var ids = campaigns.Select(c => c.Id).ToList();
         var sums = (await db.Donations.AsNoTracking().Where(d => d.CampaignId != null && ids.Contains(d.CampaignId.Value))
-            .GroupBy(d => d.CampaignId!.Value).Select(g => new { g.Key, Sum = g.Sum(d => d.AmountCents), N = g.Count() }).ToListAsync())
+            .GroupBy(d => d.CampaignId!.Value).Select(g => new { g.Key, Sum = g.Sum(d => d.AmountCents), N = g.Count(), Last = g.Max(d => d.DonatedAt) }).ToListAsync())
             .ToDictionary(x => x.Key);
-        return campaigns.Select(c => sums.TryGetValue(c.Id, out var s) ? c.ToDto(s.Sum, s.N) : c.ToDto()).ToList();
+        return campaigns.Select(c => sums.TryGetValue(c.Id, out var s) ? c.ToDto(s.Sum, s.N, s.Last) : c.ToDto()).ToList();
     }
 
     public static void MapContentEndpoints(this IEndpointRouteBuilder app)

@@ -61,6 +61,15 @@ namespace DMZ.Community.Api.Data.Migrations
                     b.Property<int?>("RepeatEveryDays")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("ReportedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ReportedDonorCount")
+                        .HasColumnType("int");
+
+                    b.Property<long>("ReportedRaisedCents")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)

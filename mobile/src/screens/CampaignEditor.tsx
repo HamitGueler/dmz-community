@@ -12,10 +12,11 @@ import { formatCents, parseEuroToCents, percent } from '../domain/format';
 import { berlinToIso, formatDate, parseDateInput } from '../domain/time';
 import { Campaign, CampaignInput } from '../domain/types';
 import { useNav } from '../navigation/navigation';
+import { tr } from '../i18n/lang';
 
 const plain = (cents: number) => formatCents(cents).replace(' €', '');
 
-/** Spendenaktion anlegen und den Stand pflegen. Beträge als Euro eingeben, gespeichert wird in Cent. */
+/** Spendenaktion anlegen und den Spendenstand pflegen (README Abschnitt 6). Beträge als Euro eingeben, gespeichert wird in Cent. */
 export function CampaignEditor({ id }: { id?: string }) {
   const { colors } = useTheme();
   const { api } = useSession();
@@ -28,6 +29,8 @@ export function CampaignEditor({ id }: { id?: string }) {
   const [goal, setGoal] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [active, setActive] = useState(true);
+  const [raised, setRaised] = useState('');
+  const [donors, setDonors] = useState('');
   const [rich, setRich] = useState<RichForm>(() => richFormFrom());
   const [version, setVersion] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +41,7 @@ export function CampaignEditor({ id }: { id?: string }) {
     const c = existing.data;
     if (!id || !c) return;
     setTitle(c.title); setDescription(c.description ?? ''); setGoal(plain(c.goalCents)); 
-    setEndsAt(c.endsAt ? formatDate(c.endsAt) : ''); setActive(c.active); setVersion(c.version); setRich(richFormFrom(c.rich)); setLoaded(true);
+    setEndsAt(c.endsAt ? formatDate(c.endsAt) : ''); setActive(c.active); setRaised(plain(c.raisedCents)); setDonors(c.donorCount ? String(c.donorCount) : ''); setVersion(c.version); setRich(richFormFrom(c.rich)); setLoaded(true);
   }, [existing.data, id]);
 
   const save = async () => {
@@ -52,9 +55,20 @@ export function CampaignEditor({ id }: { id?: string }) {
       if (!d) { setError('Bitte das Enddatum als TT.MM.JJJJ eingeben oder leer lassen.'); return; }
       end = berlinToIso(d[0], d[1], d[2], 23, 59);
     }
+    // Leeres Feld lässt den Stand unverändert; nur Zahlen ab 0.
+    let raisedCents: number | null = null;
+    if (raised.trim()) {
+      raisedCents = parseEuroToCents(raised);
+      if (raisedCents === null || raisedCents < 0) { setError('Bitte bei „Bisher gesammelt“ einen Betrag in Euro eingeben, zum Beispiel 12.450.'); return; }
+    }
+    let donorCount: number | null = null;
+    if (donors.trim()) {
+      donorCount = /^\d{1,7}$/.test(donors.trim()) ? Number(donors.trim()) : null;
+      if (donorCount === null) { setError('Bitte bei „Anzahl Spenden“ eine ganze Zahl eingeben oder das Feld leer lassen.'); return; }
+    }
     const richInput = richFormToInput(rich);
     if (typeof richInput === 'string') { setError(richInput); return; }
-    const input: CampaignInput = { rich: richInput, title: title.trim(), description: description.trim() || null, goalCents, endsAt: end, active, version };
+    const input: CampaignInput = { rich: richInput, title: title.trim(), description: description.trim() || null, goalCents, endsAt: end, active, version, raisedCents, donorCount };
     setBusy(true);
     try {
       if (id) await api.admin.updateCampaign(id, input); else await api.admin.createCampaign(input);
@@ -78,13 +92,18 @@ export function CampaignEditor({ id }: { id?: string }) {
           <Field label="Titel" value={title} onChangeText={setTitle} autoCapitalize="sentences" maxLength={200} />
           <Field label="Beschreibung (optional)" value={description} onChangeText={setDescription} multiline autoCapitalize="sentences" maxLength={2000} />
           <Field label="Ziel in Euro" value={goal} onChangeText={setGoal} keyboard="numeric" placeholder="20.000" />
-          {id && existing.data ? (
-            <View style={{ gap: 8 }}>
-              <Progress percent={percent(existing.data.raisedCents, existing.data.goalCents)} height={10} />
-              <Text v="body">{formatCents(existing.data.raisedCents)} von {formatCents(existing.data.goalCents)} · {existing.data.donorCount} Spenden</Text>
-              <Text v="caption" color={colors.muted}>Der Spendenstand wird nicht von Hand eingetragen.</Text>
-            </View>
-          ) : null}
+          <View style={{ gap: 10 }}>
+            <Field label="Bisher gesammelt in Euro" value={raised} onChangeText={setRaised} keyboard="numeric" placeholder="0"
+              hint="Den aktuellen Stand aus FundraisingBox oder dem Kontoauszug übertragen, zum Beispiel einmal pro Woche. Die App zeigt das Datum der letzten Änderung." />
+            <Field label="Anzahl Spenden (optional)" value={donors} onChangeText={setDonors} keyboard="numeric" placeholder="0" />
+            {id && existing.data ? (
+              <View style={{ gap: 6 }}>
+                <Progress percent={percent(existing.data.raisedCents, existing.data.goalCents)} height={10} />
+                <Text v="caption" color={colors.muted}>{[tr('Zuletzt gespeichert: {0} von {1}', formatCents(existing.data.raisedCents), formatCents(existing.data.goalCents)),
+                  existing.data.raisedUpdatedAt ? tr('Stand vom {0}', formatDate(existing.data.raisedUpdatedAt)) : null].filter(Boolean).join(' · ')}</Text>
+              </View>
+            ) : null}
+          </View>
           <Field label="Läuft bis (optional)" value={endsAt} onChangeText={setEndsAt} keyboard="numeric" placeholder="TT.MM.JJJJ" />
           <RichFields value={rich} onChange={setRich} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

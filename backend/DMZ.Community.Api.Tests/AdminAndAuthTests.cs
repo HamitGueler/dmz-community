@@ -103,6 +103,39 @@ public class AdminAndAuthTests
     }
 
     [Fact]
+    public async Task Campaign_total_is_maintained_on_the_campaign_and_kept_when_omitted()
+    {
+        using var app = new TestApp();
+        var admin = await app.LoginAdminAsync();
+        var c = await TestApp.Read<CampaignDto>(await admin.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("Küche", null, 2_000_000, null, true, null)));
+        Assert.Equal(0, c.RaisedCents);
+        Assert.Null(c.RaisedUpdatedAt);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Küche", null, 2_000_000, null, true, 1, RaisedCents: -1))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Küche", null, 2_000_000, null, true, 1, DonorCount: -1))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Küche", null, 2_000_000, null, true, 1, RaisedCents: 1_245_000, DonorCount: 37))).StatusCode);
+        var pub = (await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns"))).Single();
+        Assert.Equal(1_245_000, pub.RaisedCents);
+        Assert.Equal(37, pub.DonorCount);
+        Assert.NotNull(pub.RaisedUpdatedAt);
+
+        // Ändern ohne Stand lässt ihn und sein Datum unverändert.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Neue Küche", null, 2_000_000, null, true, 2))).StatusCode);
+        var after = (await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns"))).Single();
+        Assert.Equal(1_245_000, after.RaisedCents);
+        Assert.Equal(37, after.DonorCount);
+        Assert.Equal(pub.RaisedUpdatedAt, after.RaisedUpdatedAt);
+
+        // Einzelspenden (späterer Import) kommen zum eingetragenen Stand hinzu; JSON-Felder in camelCase.
+        await admin.PostAsJsonAsync("/api/admin/donations", new DonationInput(c.Id, 5_000, null, null));
+        var json = await app.Anonymous().GetStringAsync("/api/campaigns");
+        Assert.Contains("\"raisedCents\":1250000", json);
+        Assert.Contains("\"donorCount\":38", json);
+        Assert.Contains("\"raisedUpdatedAt\":", json);
+    }
+
+    [Fact]
     public async Task Campaign_total_and_count_come_from_recorded_donations()
     {
         using var app = new TestApp();
