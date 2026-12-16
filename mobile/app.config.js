@@ -10,6 +10,7 @@ module.exports = ({ config }) => {
     ...config,
     plugins: [
       ...(config.plugins ?? []),
+      ['expo-location', { locationWhenInUsePermission: 'DMZ nutzt deinen ungefähren Standort, um die Gebetszeiten zu berechnen. Er bleibt auf dem Handy.', isAndroidBackgroundLocationEnabled: false }],
       ...(hasAdhan ? [['expo-notifications', { sounds: ['./assets/sounds/adhan.mp3'] }]] : []),
     ],
     extra: { ...(config.extra ?? {}), hasAdhan },

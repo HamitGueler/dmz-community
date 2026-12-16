@@ -1,6 +1,6 @@
 import { Api, ApiError } from './api';
 import { canSee } from '../domain/rules';
-import { SPECIAL_DAYS_DEMO } from './specialDaysDemo';
+import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { berlinToIso, berlinParts, dayKey } from '../domain/time';
 import { Campaign, Donation, Info, Member, MemberStatus, PrayerDay, Post, Profile, Session, UserRole } from '../domain/types';
 
@@ -83,15 +83,6 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   const stale = () => new ApiError('Der Eintrag wurde inzwischen geändert. Bitte neu laden.', 409);
 
   const info: Info = { name: 'DMZ Gemeinde', iban: 'DE00 0000 0000 0000 0000 00', accountHolder: 'DMZ (Beispiel)', purpose: 'Spende Gemeinde', paypalUrl: null, address: null, contact: null };
-  const prayerDay = (date: string): PrayerDay => ({
-    date, hijri: '5. Radschab 1448',
-    times: [['fajr', 'Fadschr', 'الفجر', '06:03'], ['sunrise', 'Sonnenaufgang', 'الشروق', '08:10'], ['dhuhr', 'Zuhr', 'الظهر', '12:02'],
-      ['asr', 'Asr', 'العصر', '13:36'], ['maghrib', 'Maghrib', 'المغرب', '15:52'], ['isha', 'Ischa', 'العشاء', '17:53']].map(([pid, name, arabic, time]) => {
-      const [y, m, d] = date.split('-').map(Number); const [h, mi] = time.split(':').map(Number);
-      return { id: pid, name, arabic, time, at: berlinToIso(y, m - 1, d, h, mi) ?? '' };
-    }),
-  });
-
   return {
     posts: async () => visible().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
     events: async (from, to) => visible().filter((x) => x.kind === 'event' && x.startsAt && x.startsAt >= from && x.startsAt < to).sort((a, b) => a.startsAt!.localeCompare(b.startsAt!)),
@@ -104,9 +95,9 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       return { reacted: reacted.has(pid), count: post.reactionCount };
     },
     campaigns: async () => campaigns.filter((c) => c.active).map(withTotals),
-    prayerTimes: async (d) => prayerDay(d || dayKey(new Date(now()).toISOString())),
+    prayerTimes: async (d, at) => localPrayerTimes(d || dayKey(new Date(now()).toISOString()), at),
     info: async () => info,
-    specialDays: async (from, to) => SPECIAL_DAYS_DEMO.filter((d) => d.date >= from && d.date <= to),
+    specialDays: localSpecialDays,
     login: async (email, password) => {
       const u = users.find((x) => x.email === email.trim().toLowerCase());
       if (!u || u.password !== password) throw new ApiError('E-Mail oder Passwort stimmt nicht.', 401);

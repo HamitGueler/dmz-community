@@ -8,7 +8,7 @@ import { useToast } from '../components/feedback';
 import { adhanAvailable, alertsSupported, syncPrayerAlerts } from '../data/prayerAlerts';
 import { ALERT_PRAYERS, AlertMode, AlertPrayer } from '../domain/settings';
 import { useSettings } from '../data/settings';
-import { placeById } from '../domain/places';
+import { useNav } from '../navigation/navigation';
 import { useLoad } from '../data/useLoad';
 import { isPrayer, nextPrayer } from '../domain/prayer';
 import { berlinParts, dayKey, formatDayLong, untilText } from '../domain/time';
@@ -25,8 +25,9 @@ export function PrayerScreen() {
   const { colors } = useTheme();
   const { api } = useSession();
   const toast = useToast();
+  const nav = useNav();
   const { settings, update } = useSettings();
-  const place = placeById(settings.placeId);
+  const place = settings.location;
   const at = useMemo(() => ({ lat: place.lat, lon: place.lon }), [place.lat, place.lon]);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
@@ -70,16 +71,12 @@ export function PrayerScreen() {
           <Text color={colors.accent} style={{ fontSize: 13 }}>Nächstes Gebet</Text>
           <Text color="#FFFFFF" style={{ fontSize: 34, fontWeight: '600', lineHeight: 40 }}>{next ? `${next.name} ${next.time}` : '–'}</Text>
         </View>
-        {next ? (
-          <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.headerGlass }}>
-            <Text color="#FFFFFF" style={{ fontSize: 14, fontWeight: '600' }}>noch {untilText(next.at, now).replace('in ', '')}</Text>
-          </View>
-        ) : null}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+      {next ? <Text color="#FFFFFF" style={{ fontSize: 15, fontWeight: '600', marginTop: 6 }}>noch {untilText(next.at, now).replace('in ', '')}</Text> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Standort: ${place.name}. Ändern`} onPress={() => nav.push({ name: 'location' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 40 }}>
         <Icon name="pin" size={14} color={colors.onHeaderSoft} stroke={2} />
-        <Text v="small" color={colors.onHeaderSoft}>{place.name}, Berlin · berechnete Gebetszeiten</Text>
-      </View>
+        <Text v="small" color={colors.onHeaderSoft}>{place.name} · Standort ändern</Text>
+      </Pressable>
     </HeaderBand>
   );
 

@@ -6,6 +6,10 @@ describe('Orte', () => {
 });
 
 describe('Einstellungen', () => {
+  it('übernimmt einen gültigen Standort und verwirft ungültige Koordinaten', () => {
+    expect(parseSettings(JSON.stringify({ location: { name: 'Köln', lat: 50.94, lon: 6.96, source: 'gps' } })).location).toEqual({ name: 'Köln', lat: 50.94, lon: 6.96, source: 'gps' });
+    expect(parseSettings(JSON.stringify({ location: { name: 'X', lat: 999, lon: 6 } })).location).toEqual(DEFAULT_SETTINGS.location);
+  });
   it('kaputter oder leerer Stand ergibt Standardwerte', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('{kaputt')).toEqual(DEFAULT_SETTINGS);
@@ -17,7 +21,7 @@ describe('Einstellungen', () => {
   });
   it('übernimmt gültige Werte und verwirft ungültige', () => {
     const s = parseSettings(JSON.stringify({ placeId: 'spandau', alerts: { fajr: 'vibrate', dhuhr: 'laut', asr: 'sound' } }));
-    expect(s.placeId).toBe('spandau');
+    expect(s.location).toMatchObject({ name: 'Spandau, Berlin', source: 'preset' }); // Migration vom alten Bezirks-Stand
     expect(s.alerts).toMatchObject({ fajr: 'vibrate', dhuhr: 'off', asr: 'sound', maghrib: 'off' });
   });
 });

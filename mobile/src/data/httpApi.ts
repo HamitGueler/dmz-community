@@ -1,3 +1,4 @@
+import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
 import { Campaign, CampaignInput, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
@@ -45,9 +46,9 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
     events: (from, to) => get<Post[]>(`/api/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
     toggleReaction: (id) => send('POST', `/api/posts/${id}/reaction`),
     campaigns: () => get<Campaign[]>('/api/campaigns'),
-    prayerTimes: (d, at) => get<PrayerDay>(`/api/prayer-times?date=${d}${at ? `&lat=${at.lat}&lon=${at.lon}` : ''}`),
+    prayerTimes: localPrayerTimes,
     info: () => get<Info>('/api/info'),
-    specialDays: (from, to) => get<SpecialDay[]>(`/api/special-days?from=${from}&to=${to}`),
+    specialDays: localSpecialDays,
     login: (email, password) => call<Session>('POST', '/api/auth/login', { email, password }, false),
     register: (email, displayName, password) => call<Session>('POST', '/api/auth/register', { email, displayName, password }, false),
     me: () => get<Profile>('/api/me'),

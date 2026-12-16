@@ -3,7 +3,6 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { Api } from './api';
 import { dayKey } from '../domain/time';
-import { placeById } from '../domain/places';
 import { ALERT_PRAYERS, AlertMode, Settings } from '../domain/settings';
 
 /**
@@ -46,7 +45,7 @@ export async function syncPrayerAlerts(api: Api, settings: Settings, askPermissi
   if (status !== 'granted') return 'denied';
   await ensureChannels();
 
-  const place = placeById(settings.placeId);
+  const place = settings.location;
   const now = Date.now();
   for (let i = 0; i < DAYS; i++) {
     const day = await api.prayerTimes(dayKey(new Date(now + i * 24 * 3600_000).toISOString()), { lat: place.lat, lon: place.lon });

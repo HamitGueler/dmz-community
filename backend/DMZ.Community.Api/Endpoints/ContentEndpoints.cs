@@ -100,30 +100,6 @@ public static class ContentEndpoints
         g.MapGet("/campaigns", async (AppDb db) =>
             Results.Ok(await ToDtosAsync(db, await db.Campaigns.AsNoTracking().Where(c => c.Active).OrderBy(c => c.EndsAt == null).ThenBy(c => c.EndsAt).ToListAsync())));
 
-        g.MapGet("/prayer-times", (string? date, double? lat, double? lon) =>
-        {
-            var d = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime);
-            if (date is not null && !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
-                return Results.ValidationProblem(AuthEndpoints.Err("date", "Datum als JJJJ-MM-TT angeben."));
-            if ((lat is null) != (lon is null) || (lat is { } la && lon is { } lo && !PrayerTimes.IsInBerlinArea(la, lo)))
-                return Results.ValidationProblem(AuthEndpoints.Err("lat", "Standort (lat und lon) muss im Raum Berlin liegen."));
-            return Results.Ok(lat is { } y && lon is { } x ? PrayerTimes.For(d, y, x) : PrayerTimes.For(d));
-        });
-
-        // Besondere Tage (Weiße Tage, Aschura, Ramadan, Feste …) für einen Zeitraum von höchstens 400 Tagen.
-        g.MapGet("/special-days", (string? from, string? to) =>
-        {
-            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")).DateTime);
-            DateOnly f = today, t = today.AddDays(60);
-            if (from is not null && !DateOnly.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out f))
-                return Results.ValidationProblem(AuthEndpoints.Err("from", "Datum als JJJJ-MM-TT angeben."));
-            if (to is not null && !DateOnly.TryParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t))
-                return Results.ValidationProblem(AuthEndpoints.Err("to", "Datum als JJJJ-MM-TT angeben."));
-            if (from is not null && to is null) t = f.AddDays(60);
-            if (t < f || t.DayNumber - f.DayNumber > 400) return Results.ValidationProblem(AuthEndpoints.Err("to", "Der Zeitraum darf höchstens 400 Tage umfassen."));
-            return Results.Ok(SpecialDays.Between(f, t));
-        });
-
         g.MapGet("/info", (IOptions<InfoOptions> o) =>
         {
             var i = o.Value;

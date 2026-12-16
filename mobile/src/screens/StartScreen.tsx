@@ -8,7 +8,6 @@ import { Avatar, Chip, Empty, ErrorState, Loading, Notice, Text } from '../compo
 import { useToast } from '../components/feedback';
 import { useLoad } from '../data/useLoad';
 import { useSettings } from '../data/settings';
-import { placeById } from '../domain/places';
 import { initials } from '../domain/format';
 import { nextPrayer } from '../domain/prayer';
 import { FeedFilter, feedFilters, isAdmin, matchesFilter } from '../domain/rules';
@@ -32,7 +31,7 @@ export function StartScreen() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
 
   const { settings } = useSettings();
-  const place = placeById(settings.placeId);
+  const place = settings.location;
   const at = useMemo(() => ({ lat: place.lat, lon: place.lon }), [place.lat, place.lon]);
   const today = dayKey(new Date(now).toISOString());
   const prayer = useLoad<{ day: PrayerDay; tomorrow: PrayerDay | null }>(async () => {

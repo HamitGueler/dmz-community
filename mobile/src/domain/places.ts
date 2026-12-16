@@ -1,4 +1,4 @@
-/** Orte in Berlin für die Gebetszeiten (Näherung: Bezirksmitte) und die Richtung nach Mekka (Qibla). */
+/** Standort für Gebetszeiten und besondere Tage: Handy-Standort, selbst gesuchter Ort oder ein Berliner Bezirk (Näherung: Bezirksmitte). */
 export type Place = { id: string; name: string; lat: number; lon: number };
 
 export const DEFAULT_PLACE_ID = 'mitte';
@@ -22,3 +22,7 @@ export const placeById = (id: string | null | undefined): Place => PLACES.find((
 /** Kaaba in Mekka. */
 const KAABA = { lat: 21.4225, lon: 39.8262 };
 
+export type Loc = { name: string; lat: number; lon: number; source: 'gps' | 'manual' | 'preset' };
+export const validCoords = (lat: unknown, lon: unknown): boolean => typeof lat === 'number' && typeof lon === 'number' && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && Number.isFinite(lat) && Number.isFinite(lon);
+export const locFromPlace = (id: string | null | undefined): Loc => { const p = placeById(id); return { name: `${p.name}, Berlin`, lat: p.lat, lon: p.lon, source: 'preset' }; };
+export const DEFAULT_LOCATION: Loc = locFromPlace(DEFAULT_PLACE_ID);

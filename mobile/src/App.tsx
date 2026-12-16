@@ -26,6 +26,7 @@ import { LogoFull } from './components/Logo';
 import { SettingsProvider, useSettings } from './data/settings';
 import { syncPrayerAlerts } from './data/prayerAlerts';
 import { syncSpecialDayAlerts } from './data/specialDayAlerts';
+import { LocationScreen } from './screens/LocationScreen';
 import { DonationFormScreen } from './screens/DonationFormScreen';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
 
@@ -49,6 +50,7 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} />
       : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />

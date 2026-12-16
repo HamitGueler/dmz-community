@@ -9,7 +9,6 @@ import { APP_VERSION, isDemo } from '../data/config';
 import { disablePush, enablePush, pushAvailable, pushEnabled } from '../data/push';
 import { useLoad } from '../data/useLoad';
 import { useSettings } from '../data/settings';
-import { PLACES } from '../domain/places';
 import { initials } from '../domain/format';
 import { isAdmin, statusLabel } from '../domain/rules';
 import { useNav } from '../navigation/navigation';
@@ -95,9 +94,10 @@ export function ProfileScreen() {
 
       <View>
         <SectionTitle>Standort für die Gebetszeiten</SectionTitle>
-        <Select label="Wo in Berlin bist du?" value={settings.placeId} onChange={(id) => update((s) => ({ ...s, placeId: id }))}
-          options={PLACES.map((p) => ({ value: p.id, label: p.name }))} />
-        <Text v="caption" color={colors.muted} style={{ marginTop: 6, marginHorizontal: 4 }}>Die Zeiten werden für die Mitte des gewählten Bezirks berechnet. Erinnerungen und Gebetsrichtung stellst du im Reiter Gebet ein.</Text>
+        <Group>
+          <Row label="Standort" hint={settings.location.name} icon="pin" last onPress={() => nav.push({ name: 'location' })} />
+        </Group>
+        <Text v="caption" color={colors.muted} style={{ marginTop: 6, marginHorizontal: 4 }}>Gebetszeiten und besondere Tage richten sich nach deinem Standort. Er bleibt auf dem Handy.</Text>
       </View>
 
       <View>

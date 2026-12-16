@@ -2,13 +2,13 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { Api } from './api';
 import { alertsSupported } from './prayerAlerts';
-import { remindersFor } from '../domain/specialDays';
+import { remindersFor, specialDaysBetween } from '../domain/specialDays';
 import { Settings } from '../domain/settings';
 import { dayKey } from '../domain/time';
 
 const PREFIX = 'special-';
 const CHANNEL = 'special-days';
-const HORIZON_DAYS = 45;
+const HORIZON_DAYS = 60;
 
 /** Erinnerungen an besondere Tage neu einplanen (lokal, ohne Server-Push). */
 export async function syncSpecialDayAlerts(api: Api, settings: Settings, askPermission: boolean): Promise<'ok' | 'off' | 'denied' | 'unavailable'> {
@@ -26,7 +26,7 @@ export async function syncSpecialDayAlerts(api: Api, settings: Settings, askPerm
   const now = Date.now();
   const from = dayKey(new Date(now).toISOString());
   const to = dayKey(new Date(now + HORIZON_DAYS * 24 * 3600_000).toISOString());
-  const days = await api.specialDays(from, to);
+  const days = specialDaysBetween(from, to);
   for (const r of remindersFor(days, now)) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
