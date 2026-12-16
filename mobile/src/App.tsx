@@ -12,7 +12,6 @@ import { NavigationProvider, useNav } from './navigation/navigation';
 import { AdminScreen } from './screens/AdminScreen';
 import { CampaignEditor } from './screens/CampaignEditor';
 import { CalendarScreen } from './screens/CalendarScreen';
-import { DonationsScreen } from './screens/DonationsScreen';
 import { DonateScreen } from './screens/DonateScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { MembersScreen } from './screens/MembersScreen';
@@ -72,7 +71,6 @@ function Shell() {
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
-      : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />
       : <MembersScreen />;
   } else {
     body = (

@@ -118,15 +118,15 @@ export function RichFields({ value, onChange }: { value: RichForm; onChange: (v:
       <Field label="YouTube-Video (optional)" value={value.youtube} onChangeText={(t) => set({ youtube: t })} placeholder="https://www.youtube.com/watch?v=…" />
 
       <View style={{ gap: 12 }}>
-        <Select<string> label="Automatisch wiederholen" value={value.repeatDays} onChange={(v) => set({ repeatDays: v })}
+        <Select<string> label="Regelmäßig automatisch nach oben holen" value={value.repeatDays} onChange={(v) => set({ repeatDays: v })}
           options={REPEAT_OPTIONS.map((d) => ({ value: d, label: repeatLabel(d ? Number(d) : null) }))} />
         {value.repeatDays ? (
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 2 }}><Field label="Nächstes Mal am" value={value.nextDate} onChangeText={(t) => set({ nextDate: t })} keyboard="numeric" placeholder="TT.MM.JJJJ" /></View>
+            <View style={{ flex: 2 }}><Field label="Das nächste Mal am" value={value.nextDate} onChangeText={(t) => set({ nextDate: t })} keyboard="numeric" placeholder="TT.MM.JJJJ" /></View>
             <View style={{ flex: 1 }}><Field label="Uhrzeit" value={value.nextTime} onChangeText={(t) => set({ nextTime: t })} keyboard="numeric" placeholder="HH:MM" /></View>
           </View>
         ) : null}
-        {value.repeatDays ? <Text v="caption" color={colors.muted}>Zu diesem Zeitpunkt erscheint der Eintrag wieder oben auf der Startseite und eine Nachricht geht raus. Berliner Zeit.</Text> : null}
+        {value.repeatDays ? <Text v="caption" color={colors.muted}>Dann steht der Eintrag wieder ganz oben auf der Startseite und eine Nachricht geht raus, zum Beispiel jeden Freitagabend. Berliner Zeit.</Text> : null}
       </View>
       <InlineError message={error} />
     </View>

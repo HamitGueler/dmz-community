@@ -8,7 +8,7 @@ import { Badge, Button, Card, Empty, ErrorState, Group, Loading, Row, SectionTit
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
 import { formatCents } from '../domain/format';
-import { canCash, canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
+import { canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
 import { Member } from '../domain/types';
 import { useNav } from '../navigation/navigation';
@@ -45,7 +45,6 @@ export function AdminScreen() {
       { label: 'Trauer', icon: 'heart' as IconName, run: () => nav.push({ name: 'post', kind: 'condolence' }) },
       { label: 'Spendenaktion', icon: 'heart' as IconName, run: () => nav.push({ name: 'campaign' }) },
     ] : []),
-    ...(canCash(profile) ? [{ label: 'Spende erfassen', icon: 'plus' as IconName, run: () => nav.push({ name: 'donations' }) }] : []),
     ...(isAdmin(profile) ? [
       { label: 'Mitglieder', icon: 'people' as IconName, run: () => nav.push({ name: 'members' }) },
       { label: 'Fehler', icon: 'clock' as IconName, run: () => nav.push({ name: 'errors' }) },

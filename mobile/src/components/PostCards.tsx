@@ -6,6 +6,7 @@ import { Campaign, Post } from '../domain/types';
 import { tr } from '../i18n/lang';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { Burst } from './Burst';
 import { HeaderPattern, Icon } from './Icon';
 import { Badge, Card, Progress, Text } from './ui';
 
@@ -29,14 +30,19 @@ export function ReactButton({ label, activeLabel, post, onPress, filled = false 
   const { colors } = useTheme();
   const on = post.reacted;
   const text = on ? activeLabel ?? label : label;
+  const [plays, setPlays] = React.useState(0);
+  // Die Feier läuft nur beim Zusagen oder Gratulieren, nicht beim Zurücknehmen.
+  const press = () => { if (!on) setPlays((n) => n + 1); onPress(); };
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${text}, ${post.reactionCount}`} onPress={onPress}
+    <Burst play={plays}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${text}, ${post.reactionCount}`} onPress={press}
       style={{ minHeight: 48, justifyContent: 'center' }}>
       <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? colors.tint : filled ? colors.fill : colors.card, borderWidth: 1, borderColor: on ? colors.tintBorder : filled ? colors.fill : colors.border }}>
         {filled ? null : <Icon name="heart" size={18} color={on ? colors.tintInk : colors.text} fill={on ? colors.tintInk : 'none'} />}
         <Text style={{ fontWeight: on ? '600' : '500', fontSize: 14 }} color={on ? colors.tintInk : filled ? colors.onFill : colors.text}>{text}{filled ? '' : ` · ${post.reactionCount}`}</Text>
       </View>
     </Pressable>
+    </Burst>
   );
 }
 

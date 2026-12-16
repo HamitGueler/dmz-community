@@ -3,10 +3,10 @@ import { Pressable, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { Icon } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
-import { Card, ErrorState, Loading, Notice, OptionSheet, Select, SectionTitle, Text } from '../components/ui';
+import { Card, ErrorState, Loading, Notice, Text } from '../components/ui';
 import { useToast } from '../components/feedback';
 import { adhanAvailable, alertsSupported, syncPrayerAlerts } from '../data/prayerAlerts';
-import { ALERT_PRAYERS, AlertMode, AlertPrayer } from '../domain/settings';
+import { AlertMode, AlertPrayer } from '../domain/settings';
 import { useSettings } from '../data/settings';
 import { useNav } from '../navigation/navigation';
 import { useLoad } from '../data/useLoad';
@@ -17,8 +17,6 @@ import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 
-const PRAYER_NAME: Record<AlertPrayer, string> = { fajr: 'Fadschr', dhuhr: 'Zuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' };
-const placeNameOf = (p: AlertPrayer) => PRAYER_NAME[p];
 const MODE_SHORT: Record<AlertMode, string> = { off: 'Aus', silent: 'Lautlos', vibrate: 'Vibration', sound: 'Ton', adhan: 'Adhan' };
 
 /** Gebet: Zeiten des Tages, nächstes Gebet groß im Kopf. Zeiten sind berechnet (README, Abschnitt 9). */
@@ -43,26 +41,20 @@ export function PrayerScreen() {
   const next = day ? nextPrayer(day, now) ?? (load.data?.tomorrow ? nextPrayer(load.data.tomorrow, now) : null) : null;
   const p = berlinParts(now);
 
-  const modeOptions: { value: AlertMode; label: string }[] = [
-    { value: 'off', label: 'Aus' }, { value: 'silent', label: 'Lautlos (nur Hinweis)' }, { value: 'vibrate', label: 'Nur Vibration' }, { value: 'sound', label: 'Mit Ton' },
-    ...(adhanAvailable ? [{ value: 'adhan' as AlertMode, label: 'Adhan' }] : []),
-  ];
-  const [sheetFor, setSheetFor] = useState<AlertPrayer | null>(null);
-  const styleOptions = modeOptions.filter((o) => o.value !== 'off') as { value: Exclude<AlertMode, 'off'>; label: string }[];
-  const apply = async (next: typeof settings) => {
-    update(() => next);
+  // Die Glocke schaltet bei jedem Tippen weiter: Ton, Vibration, lautlos (nur Hinweis), aus (und Adhan, falls enthalten).
+  const CYCLE: AlertMode[] = ['off', 'sound', 'vibrate', 'silent', ...(adhanAvailable ? (['adhan'] as AlertMode[]) : [])];
+  const apply = async (nextSettings: typeof settings) => {
+    update(() => nextSettings);
     try {
-      const r = await syncPrayerAlerts(api, next, true);
+      const r = await syncPrayerAlerts(api, nextSettings, true);
       if (r === 'denied') toast.notify('Benachrichtigungen sind für die App ausgeschaltet. Bitte in den Handy-Einstellungen erlauben.');
     } catch { toast.notify('Die Erinnerungen konnten nicht eingeplant werden. Bitte später erneut versuchen.'); }
   };
-  const toggleBell = (p: AlertPrayer) => void apply({ ...settings, alerts: { ...settings.alerts, [p]: settings.alerts[p] === 'off' ? settings.alertStyle : 'off' } });
-  const setOne = (p: AlertPrayer, m: Exclude<AlertMode, 'off'>) => void apply({ ...settings, alerts: { ...settings.alerts, [p]: m } });
-  const setStyle = (m: Exclude<AlertMode, 'off'>) => {
-    const alerts = { ...settings.alerts };
-    for (const p of ALERT_PRAYERS) if (alerts[p] !== 'off') alerts[p] = m;
-    void apply({ ...settings, alertStyle: m, alerts });
+  const cycleBell = (id: AlertPrayer) => {
+    const mode = CYCLE[(CYCLE.indexOf(settings.alerts[id]) + 1) % CYCLE.length];
+    void apply({ ...settings, alerts: { ...settings.alerts, [id]: mode }, alertStyle: mode === 'off' ? settings.alertStyle : mode });
   };
+  const bellIcon = (m: AlertMode) => (m === 'off' ? 'bellOff' : m === 'vibrate' ? 'vibrate' : 'bell');
 
   const header = (
     <HeaderBand>
@@ -103,17 +95,12 @@ export function PrayerScreen() {
                   <Text v="caption" color={colors.muted} style={{ fontSize: 11 }}>{isNext ? 'als Nächstes' : past ? 'vergangen' : ''}</Text>
                 </View>
                 {alertsSupported && isPrayer(t) ? (
-                  <View style={{ alignItems: 'center', minWidth: 56 }}>
-                    <Pressable accessibilityRole="switch" accessibilityState={{ checked: settings.alerts[t.id as AlertPrayer] !== 'off' }} accessibilityLabel={tr('Erinnerung für {0}', tr(t.name))}
-                      onPress={() => toggleBell(t.id as AlertPrayer)} style={{ width: 48, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name={settings.alerts[t.id as AlertPrayer] === 'off' ? 'bellOff' : 'bell'} size={24} color={settings.alerts[t.id as AlertPrayer] === 'off' ? colors.muted : colors.brand} fill={settings.alerts[t.id as AlertPrayer] === 'off' ? 'none' : colors.accent} />
-                    </Pressable>
-                    {settings.alerts[t.id as AlertPrayer] !== 'off' ? (
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Art der Erinnerung für ${t.name}: ${MODE_SHORT[settings.alerts[t.id as AlertPrayer]]}`} onPress={() => setSheetFor(t.id as AlertPrayer)} style={{ minHeight: 24, justifyContent: 'center' }}>
-                        <Text v="caption" color={colors.brand} style={{ fontSize: 11, fontWeight: '600' }}>{MODE_SHORT[settings.alerts[t.id as AlertPrayer]]} ▾</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Erinnerung für {0}', tr(t.name))}: ${tr(MODE_SHORT[settings.alerts[t.id as AlertPrayer]])}. ${tr('Tippen zum Wechseln')}`}
+                    onPress={() => cycleBell(t.id as AlertPrayer)} style={{ minWidth: 64, minHeight: 52, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={bellIcon(settings.alerts[t.id as AlertPrayer])} size={24} color={settings.alerts[t.id as AlertPrayer] === 'off' ? colors.muted : colors.brand}
+                      fill={settings.alerts[t.id as AlertPrayer] === 'sound' || settings.alerts[t.id as AlertPrayer] === 'adhan' ? colors.accent : 'none'} />
+                    <Text v="caption" color={settings.alerts[t.id as AlertPrayer] === 'off' ? colors.muted : colors.brand} style={{ fontSize: 11, fontWeight: '600' }}>{MODE_SHORT[settings.alerts[t.id as AlertPrayer]]}</Text>
+                  </Pressable>
                 ) : null}
               </View>
             );
@@ -121,15 +108,10 @@ export function PrayerScreen() {
         </Card>
       ) : null}
       {alertsSupported ? (
-        <Card style={{ gap: 12 }}>
-          <Text v="small" color={colors.textSoft}>Tippe auf die Glocke, um die Erinnerung für ein Gebet ein- oder auszuschalten. Unter der Glocke wählst du die Art: lautlos, nur Vibration, mit Ton{adhanAvailable ? ' oder Adhan' : ''}.</Text>
-          <Select label="Art für neue Erinnerungen" value={settings.alertStyle} options={styleOptions} onChange={setStyle} />
-          <Text v="caption" color={colors.muted}>Die Erinnerungen laufen auf dem Handy und brauchen keine Verbindung. Auf dem iPhone gibt es nur „mit Ton“ oder „ohne Ton“; die Vibration folgt dort den Systemeinstellungen.</Text>
-        </Card>
+        <Text v="small" color={colors.textSoft} style={{ paddingHorizontal: space.lg }}>
+          Tippe auf die Glocke eines Gebets: Ton, Vibration, lautlos, aus. Die Erinnerungen laufen auf dem Handy, auch ohne Internet.
+        </Text>
       ) : <Notice text="Erinnerungen gibt es in der App auf dem Handy, nicht im Browser." />}
-      <OptionSheet visible={sheetFor !== null} title={sheetFor ? tr('Erinnerung für {0}', tr(placeNameOf(sheetFor))) : ''} options={styleOptions}
-        value={sheetFor && settings.alerts[sheetFor] !== 'off' ? (settings.alerts[sheetFor] as Exclude<AlertMode, 'off'>) : settings.alertStyle}
-        onSelect={(m) => { if (sheetFor) setOne(sheetFor, m); setSheetFor(null); }} onClose={() => setSheetFor(null)} />
       <Text v="caption" color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: space.lg }}>
         Berechnet nach der Methode der Muslimischen Weltliga für deinen Standort. Kleine Abweichungen zum Gebetsplan der Gemeinde sind möglich; maßgeblich ist der Aushang.
       </Text>
