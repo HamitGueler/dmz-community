@@ -29,7 +29,71 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "DmzGebet",
+              "label": "Nächstes Gebet",
+              "description": "Das nächste Gebet mit Uhrzeit",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|keyguard",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/gebet.png"
+            },
+            {
+              "name": "DmzGebetszeiten",
+              "label": "Gebetszeiten heute",
+              "description": "Alle fünf Gebetszeiten des Tages",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|keyguard",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/gebetszeiten.png"
+            },
+            {
+              "name": "DmzSpende",
+              "label": "Spendenziel",
+              "description": "Fortschritt der laufenden Spendenaktion",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|keyguard",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/spende.png"
+            },
+            {
+              "name": "DmzTermine",
+              "label": "Nächste Termine",
+              "description": "Die nächsten Veranstaltungen der Gemeinde",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|keyguard",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/termine.png"
+            }
+          ]
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",

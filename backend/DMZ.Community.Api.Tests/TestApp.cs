@@ -14,10 +14,10 @@ namespace DMZ.Community.Api.Tests;
 
 public sealed class FakePush : IPushSender
 {
-    public List<(string[] Tokens, string Title)> Sent { get; } = [];
-    public Task SendAsync(IReadOnlyCollection<string> tokens, string title, string body, CancellationToken ct)
+    public List<(string[] Tokens, string Title, PushLink? Link)> Sent { get; } = [];
+    public Task SendAsync(IReadOnlyCollection<string> tokens, string title, string body, PushLink? link, CancellationToken ct)
     {
-        Sent.Add((tokens.ToArray(), title));
+        Sent.Add((tokens.ToArray(), title, link));
         return Task.CompletedTask;
     }
 }

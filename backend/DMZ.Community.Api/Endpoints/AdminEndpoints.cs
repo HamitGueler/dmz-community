@@ -32,7 +32,7 @@ public static class AdminEndpoints
             if (r.Notify)
             {
                 var tokens = await PushAudience.TokensAsync(db, post.Visibility, ct);
-                if (tokens.Count > 0) await push.SendAsync(tokens, post.Title, Preview(post.Body), ct);
+                if (tokens.Count > 0) await push.SendAsync(tokens, post.Title, Preview(post.Body), PushLink.For(post), ct);
             }
             return Results.Created($"/api/admin/posts/{post.Id}", post.ToDto());
         });

@@ -6,7 +6,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './auth/session';
-import { ToastProvider } from './components/feedback';
+import { ToastProvider, useToast } from './components/feedback';
 import { TabBar } from './components/TabBar';
 import { NavigationProvider, useNav } from './navigation/navigation';
 import { AdminScreen } from './screens/AdminScreen';
@@ -29,12 +29,23 @@ import { syncSpecialDayAlerts } from './data/specialDayAlerts';
 import { LocationScreen } from './screens/LocationScreen';
 import { DonationFormScreen } from './screens/DonationFormScreen';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
+import { useWidgetLinks, useWidgetRefresh } from './widgets/bridge';
+import { registerNotificationActions, useNotificationActions } from './data/mabruk';
 
 function Shell() {
   const { colors, mode } = useTheme();
   const { ready, profile, api } = useSession();
   const { settings, ready: settingsReady } = useSettings();
   const nav = useNav();
+  const toast = useToast();
+  // Widgets und Mitteilungen mit Schnellaktion (README, Abschnitt 15).
+  useWidgetRefresh(api, [settings.location.lat, settings.location.lon, settings.location.name, profile?.id, profile?.status]);
+  useWidgetLinks(nav.switchTab);
+  useEffect(() => { registerNotificationActions().catch((e) => console.warn('Schnellaktionen konnten nicht angemeldet werden', e)); }, []);
+  useNotificationActions(api, ready, {
+    onResult: (r) => toast.notify(r === 'sent' ? 'Mabruk gesendet.' : r === 'already' ? 'Du hast schon gratuliert.' : 'Mabruk konnte nicht gesendet werden. Bitte in der App erneut versuchen.'),
+    onOpen: () => nav.switchTab('start'),
+  });
   // Erinnerungen bei jedem Start und jeder Änderung neu einplanen (rollierend für die nächsten Tage).
   useEffect(() => {
     if (!settingsReady) return;

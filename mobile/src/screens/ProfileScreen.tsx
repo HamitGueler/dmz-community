@@ -9,6 +9,7 @@ import { APP_VERSION, isDemo } from '../data/config';
 import { disablePush, enablePush, pushAvailable, pushEnabled } from '../data/push';
 import { useLoad } from '../data/useLoad';
 import { useSettings } from '../data/settings';
+import { WidgetSection } from '../components/WidgetSection';
 import { initials } from '../domain/format';
 import { isAdmin, statusLabel } from '../domain/rules';
 import { useNav } from '../navigation/navigation';
@@ -91,6 +92,8 @@ export function ProfileScreen() {
             right={<Switch label="Neuigkeiten als Nachricht" value={push} onChange={togglePush} />} />
         </Group>
       </View>
+
+      <WidgetSection />
 
       <View>
         <SectionTitle>Standort für die Gebetszeiten</SectionTitle>
