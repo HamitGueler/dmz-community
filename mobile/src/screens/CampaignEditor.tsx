@@ -82,10 +82,9 @@ export function CampaignEditor({ id }: { id?: string }) {
             <View style={{ gap: 8 }}>
               <Progress percent={percent(existing.data.raisedCents, existing.data.goalCents)} height={10} />
               <Text v="body">{formatCents(existing.data.raisedCents)} von {formatCents(existing.data.goalCents)} · {existing.data.donorCount} Spenden</Text>
-              <Button label="Spenden erfassen" kind="outline" icon="plus" onPress={() => nav.push({ name: 'donations', campaignId: id })} />
-              <Text v="caption" color={colors.muted}>Der Stand ergibt sich aus den erfassten Spenden und wird nicht von Hand geändert.</Text>
+              <Text v="caption" color={colors.muted}>Der Spendenstand wird nicht von Hand eingetragen.</Text>
             </View>
-          ) : <Text v="caption" color={colors.muted}>Spenden erfasst du nach dem Anlegen. Der Stand rechnet sich daraus von selbst.</Text>}
+          ) : null}
           <Field label="Läuft bis (optional)" value={endsAt} onChangeText={setEndsAt} keyboard="numeric" placeholder="TT.MM.JJJJ" />
           <RichFields value={rich} onChange={setRich} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

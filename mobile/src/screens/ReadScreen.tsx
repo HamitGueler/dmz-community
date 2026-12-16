@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { SpecialDayCard } from '../components/SpecialDayCard';
 import { Pressable, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
@@ -20,6 +21,7 @@ import { dayKey, formatDate } from '../domain/time';
 import { SpecialDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 type Section = 'quran' | 'dua' | 'days';
 const marker = (n: number) => `\u00A0﴿${arabicDigits(n)}﴾`;
@@ -53,7 +55,7 @@ function QuranList() {
   const row = { minHeight: 56, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 };
   return (
     <View style={{ gap: 10 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Weiterlesen auf Seite ${lastPage}, ${surahName(last.surah)}`} onPress={() => nav.push({ name: 'surah', n: last.surah, page: lastPage })}
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Weiterlesen auf Seite {0}, {1}', lastPage, surahName(last.surah))} onPress={() => nav.push({ name: 'surah', n: last.surah, page: lastPage })}
         style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.fill, borderRadius: 16, paddingHorizontal: 16 }}>
         <Icon name="book" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
@@ -214,20 +216,8 @@ function Days() {
       {busy && list.length === 0 ? <Loading /> : null}
       {error ? <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} /> : null}
       {!busy && !error && list.length === 0 ? <Empty title="Keine besonderen Tage" /> : null}
-      {list.map((d) => (
-        <Card key={`${d.date}-${d.id}`} style={{ gap: 6 }}>
-          <Text v="caption" color={colors.muted}>{formatDate(`${d.date}T12:00:00Z`)} · {KIND_LABEL[d.kind]}</Text>
-          <Text v="h3">{d.title}</Text>
-          <Text v="small" color={colors.textSoft}>{d.hint}</Text>
-          {d.verse && verseText(d.verse) ? (
-            <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 8 }}>
-              <Text arabic style={{ fontSize: 22, lineHeight: 40, textAlign: 'right', writingDirection: 'rtl' }}>{verseText(d.verse)}</Text>
-              <Text v="caption" color={colors.muted}>Empfohlener Vers: Koran {d.verse}</Text>
-            </View>
-          ) : null}
-        </Card>
-      ))}
-      {loadedWindows > 0 ? <Button label={`Weitere Tage anzeigen (bis ${horizon})`} kind="outline" busy={busy} onPress={() => setWindows((w) => w + 1)} /> : null}
+      {list.map((d) => <SpecialDayCard key={`${d.date}-${d.id}`} day={d} when={formatDate(`${d.date}T12:00:00Z`)} />)}
+      {loadedWindows > 0 ? <Button label={tr('Weitere Tage anzeigen (bis {0})', horizon)} kind="outline" busy={busy} onPress={() => setWindows((w) => w + 1)} /> : null}
       <Text v="caption" color={colors.muted}>Die Daten folgen dem Umm-al-Qura-Kalender. Beginn von Ramadan und Festen kann je nach Mondsichtung um einen Tag abweichen; maßgeblich ist die Ankündigung der Gemeinde.</Text>
     </View>
   );

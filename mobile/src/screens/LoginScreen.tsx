@@ -10,6 +10,7 @@ import { DEMO_ACCOUNTS } from '../data/demoApi';
 import { syncDevice } from '../data/push';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 /** Anmelden und Registrieren. Neue Konten warten auf Freischaltung durch die Verwaltung. */
 export function LoginScreen({ initialMode = 'login' }: { initialMode?: 'login' | 'register' }) {
@@ -37,7 +38,7 @@ export function LoginScreen({ initialMode = 'login' }: { initialMode?: 'login' |
       await signIn(s);
       syncDevice(api).catch(() => undefined);
       nav.reset();
-      toast.notify(mode === 'register' ? 'Konto angelegt. Die Verwaltung schaltet dich frei.' : `Willkommen, ${s.profile.displayName}.`);
+      toast.notify(mode === 'register' ? 'Konto angelegt. Die Verwaltung schaltet dich frei.' : tr('Willkommen, {0}.', s.profile.displayName));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Das hat nicht geklappt. Bitte erneut versuchen.');
     } finally { setBusy(false); }

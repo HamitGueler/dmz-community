@@ -8,12 +8,13 @@ import { Badge, Button, Card, Empty, ErrorState, Group, Loading, Row, SectionTit
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
 import { formatCents } from '../domain/format';
-import { canCash, canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
+import { canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
 import { Member } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 /** Verwaltung: wenige große Knöpfe. Beiträge und Termine anlegen, neue Mitglieder freischalten. */
 export function AdminScreen() {
@@ -44,7 +45,6 @@ export function AdminScreen() {
       { label: 'Trauer', icon: 'heart' as IconName, run: () => nav.push({ name: 'post', kind: 'condolence' }) },
       { label: 'Spendenaktion', icon: 'heart' as IconName, run: () => nav.push({ name: 'campaign' }) },
     ] : []),
-    ...(canCash(profile) ? [{ label: 'Spende erfassen', icon: 'plus' as IconName, run: () => nav.push({ name: 'donations' }) }] : []),
     ...(isAdmin(profile) ? [
       { label: 'Mitglieder', icon: 'people' as IconName, run: () => nav.push({ name: 'members' }) },
       { label: 'Fehler', icon: 'clock' as IconName, run: () => nav.push({ name: 'errors' }) },
@@ -107,7 +107,7 @@ export function AdminScreen() {
         {posts.data && posts.data.length > 0 ? (
           <Group>
             {posts.data.slice(0, 15).map((p, i, arr) => (
-              <Row key={p.id} label={p.title} hint={`${kindLabel[p.kind]} · ${p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich'} · ${formatDate(p.publishedAt)}`} last={i === arr.length - 1}
+              <Row key={p.id} label={p.title} hint={`${tr(kindLabel[p.kind])} · ${tr(p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich')} · ${formatDate(p.publishedAt)}`} last={i === arr.length - 1}
                 onPress={() => nav.push({ name: 'postDetail', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
             ))}
           </Group>
@@ -121,7 +121,7 @@ export function AdminScreen() {
         {campaigns.data && campaigns.data.length > 0 ? (
           <Group>
             {campaigns.data.map((c, i, arr) => (
-              <Row key={c.id} label={c.title} hint={`${formatCents(c.raisedCents)} von ${formatCents(c.goalCents)}${c.active ? '' : ' · beendet'}`} last={i === arr.length - 1}
+              <Row key={c.id} label={c.title} hint={`${tr('{0} von {1}', formatCents(c.raisedCents), formatCents(c.goalCents))}${c.active ? '' : ` · ${tr('beendet')}`}`} last={i === arr.length - 1}
                 onPress={() => (canEdit(profile) ? nav.push({ name: 'campaignDetail', id: c.id }) : undefined)} />
             ))}
           </Group>

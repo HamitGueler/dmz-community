@@ -15,6 +15,7 @@ import { isStaff, roleLabel, statusLabel } from '../domain/rules';
 import { useNav } from '../navigation/navigation';
 import { Appearance, useTheme } from '../theme/appearance';
 import { space } from '../theme';
+import { LANG_NAMES, LANGS, LangPref, tr } from '../i18n/lang';
 
 /** Profil: Konto, Benachrichtigungen, Darstellung, Verwaltung (nur Admins) und Abmelden. */
 export function ProfileScreen() {
@@ -75,7 +76,7 @@ export function ProfileScreen() {
       )}
 
       {isStaff(profile) ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Verwaltung öffnen" onPress={() => nav.push({ name: 'admin' })}
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Verwaltung öffnen')} onPress={() => nav.push({ name: 'admin' })}
           style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16, backgroundColor: mode === 'dark' ? colors.header : colors.accent }}>
           <View style={{ flex: 1 }}>
             <Text v="h3" color={mode === 'dark' ? '#FFFFFF' : '#222C33'}>Verwaltung öffnen</Text>
@@ -101,6 +102,12 @@ export function ProfileScreen() {
           <Row label="Standort" hint={settings.location.name} icon="pin" last onPress={() => nav.push({ name: 'location' })} />
         </Group>
         <Text v="caption" color={colors.muted} style={{ marginTop: 6, marginHorizontal: 4 }}>Gebetszeiten und besondere Tage richten sich nach deinem Standort. Er bleibt auf dem Handy.</Text>
+      </View>
+
+      <View style={{ gap: 12 }}>
+        <SectionTitle>Sprache</SectionTitle>
+        <Select<LangPref> label="Sprache" value={settings.language} onChange={(language) => update((s) => ({ ...s, language }))}
+          options={[{ value: 'auto', label: 'Wie das Handy' }, ...LANGS.map((l) => ({ value: l as LangPref, label: LANG_NAMES[l] }))]} />
       </View>
 
       <View>

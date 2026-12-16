@@ -8,7 +8,6 @@ export type Route =
   | { name: 'admin' }
   | { name: 'post'; id?: string; kind?: 'news' | 'event' | 'family' | 'condolence' }
   | { name: 'campaign'; id?: string }
-  | { name: 'donations'; campaignId?: string }
   | { name: 'location' }
   | { name: 'postDetail'; id: string }
   | { name: 'campaignDetail'; id: string }

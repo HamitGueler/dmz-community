@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, ImageStyle, StyleProp } from 'react-native';
+import { tr } from '../i18n/lang';
 
 const MARK = require('../../assets/brand/mark-white.png');
 const FULL = require('../../assets/brand/full-white.png');
@@ -11,5 +12,5 @@ export function LogoMark({ height, opacity = 1, style }: { height: number; opaci
 
 /** DMZ-Zeichen mit Schriftzug „Deutsches Muslimisches Zentrum“ (Seitenverhältnis 233:393). */
 export function LogoFull({ height, opacity = 1, style }: { height: number; opacity?: number; style?: StyleProp<ImageStyle> }) {
-  return <Image source={FULL} accessibilityLabel="Deutsches Muslimisches Zentrum" style={[{ height, width: (height * 233) / 393, opacity }, style]} resizeMode="contain" />;
+  return <Image source={FULL} accessibilityLabel={tr('Deutsches Muslimisches Zentrum')} style={[{ height, width: (height * 233) / 393, opacity }, style]} resizeMode="contain" />;
 }

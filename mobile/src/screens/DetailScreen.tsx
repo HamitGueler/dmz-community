@@ -16,6 +16,7 @@ import { Campaign, Post, Rich } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { radius } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 /** Titelbild, Links und Video eines Eintrags, gemeinsam für Beiträge und Spendenaktionen. */
 function RichExtras({ rich }: { rich: Rich }) {
@@ -24,7 +25,7 @@ function RichExtras({ rich }: { rich: Rich }) {
   return (
     <View style={{ gap: 12 }}>
       {rich.youtubeId ? (
-        <Button label="Video auf YouTube ansehen" kind="outline" onPress={() => open(youtubeUrl(rich.youtubeId!))} accessibilityLabel="Video auf YouTube ansehen" />
+        <Button label="Video auf YouTube ansehen" kind="outline" onPress={() => open(youtubeUrl(rich.youtubeId!))} accessibilityLabel={tr('Video auf YouTube ansehen')} />
       ) : null}
       {rich.links.length ? (
         <Group>
@@ -41,7 +42,7 @@ function Cover({ id }: { id: string | null }) {
   const { colors } = useTheme();
   const uri = id ? api.imageUrl(id) : null;
   if (!uri) return null;
-  return <Image source={{ uri }} accessibilityLabel="Titelbild" resizeMode="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }} />;
+  return <Image source={{ uri }} accessibilityLabel={tr('Titelbild')} resizeMode="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }} />;
 }
 
 /** „Erneut anzeigen“: Eintrag rückt wieder nach oben; nichts wird zurückgesetzt. Nur Redaktion und Admin. */
@@ -52,18 +53,18 @@ function RepublishBox({ onDone, run }: { onDone: () => void; run: (notify: boole
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
-    try { await run(notify); toast.notify(notify ? 'Erneut angezeigt und Nachricht gesendet.' : 'Erneut angezeigt.'); onDone(); }
+    try { await run(notify); toast.notify(notify ? 'Wieder oben auf der Startseite, Nachricht gesendet.' : 'Wieder oben auf der Startseite.'); onDone(); }
     catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); } finally { setBusy(false); }
   };
   return (
     <Card tone="muted" style={{ gap: 10 }}>
-      <Text v="bodyLg" style={{ fontWeight: '600' }}>Erneut anzeigen</Text>
-      <Text v="small" color={colors.muted}>Der Eintrag erscheint wieder ganz oben auf der Startseite. Zusagen und Text bleiben, wie sie sind.</Text>
+      <Text v="bodyLg" style={{ fontWeight: '600' }}>Nochmal nach oben holen</Text>
+      <Text v="small" color={colors.muted}>Holt diesen Eintrag wieder ganz nach oben auf die Startseite, damit ihn alle noch einmal sehen. Am Inhalt ändert sich nichts.</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Text v="body" style={{ flex: 1 }}>Nachricht aufs Handy senden</Text>
-        <Switch label="Nachricht aufs Handy senden" value={notify} onChange={setNotify} />
+        <Text v="body" style={{ flex: 1 }}>Zusätzlich eine Nachricht aufs Handy senden</Text>
+        <Switch label="Zusätzlich eine Nachricht aufs Handy senden" value={notify} onChange={setNotify} />
       </View>
-      <Button label="Erneut anzeigen" kind="outline" busy={busy} onPress={go} />
+      <Button label="Nach oben holen" kind="outline" busy={busy} onPress={go} />
     </Card>
   );
 }
@@ -78,7 +79,7 @@ export function PostDetailScreen({ id }: { id: string }) {
   const react = async () => {
     try { await api.toggleReaction(id); q.reload(); } catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); }
   };
-  const when = p?.startsAt ? `${formatDate(p.startsAt)}, ${formatTime(p.startsAt)}${p.endsAt ? '–' + formatTime(p.endsAt) : ''} Uhr` : null;
+  const when = p?.startsAt ? `${formatDate(p.startsAt)}, ${formatTime(p.startsAt)}${p.endsAt ? '–' + formatTime(p.endsAt) : ''} ${tr('Uhr')}`.trim() : null;
   return (
     <Screen header={<SubHeader title={p ? kindLabel[p.kind] : 'Beitrag'} onBack={nav.pop} />}>
       {q.loading && !p ? <Loading /> : null}

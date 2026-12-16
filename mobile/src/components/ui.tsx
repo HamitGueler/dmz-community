@@ -3,6 +3,7 @@ import {
   ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Switch as RNSwitch, Text as RNText, TextInput, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tr } from '../i18n/lang';
 import { fonts, fontForWeight, radius, space, touch, type as typo } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { Icon, IconName } from './Icon';
@@ -15,8 +16,11 @@ export function Text({ v = 'body', color, style, arabic, children, ...rest }: Re
   const base = typo[v] as TextStyle;
   const flat = StyleSheet.flatten(style) as TextStyle | undefined;
   const weight = flat?.fontWeight ?? base.fontWeight;
+  // Feste deutsche Sätze werden hier übersetzt; zusammengesetzte Sätze übersetzt die Stelle selbst mit tr().
+  const content = typeof children === 'string' ? tr(children) : Array.isArray(children) ? children.map((c) => (typeof c === 'string' ? tr(c) : c)) : children;
+  const label = typeof rest.accessibilityLabel === 'string' ? { accessibilityLabel: tr(rest.accessibilityLabel) } : null;
   return (
-    <RNText {...rest} style={[base, { color: color ?? colors.text, fontFamily: arabic ? fonts.arabic : fontForWeight(weight) }, style, { fontWeight: undefined }]}>{children}</RNText>
+    <RNText {...rest} {...label} style={[base, { color: color ?? colors.text, fontFamily: arabic ? fonts.arabic : fontForWeight(weight) }, style, { fontWeight: undefined }]}>{content}</RNText>
   );
 }
 
@@ -42,7 +46,7 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, busy,
   }[kind];
   const off = disabled || busy;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!off, busy: !!busy }}
+    <Pressable accessibilityRole="button" accessibilityLabel={tr(accessibilityLabel ?? label)} accessibilityState={{ disabled: !!off, busy: !!busy }}
       disabled={off} onPress={onPress}
       style={({ pressed }) => [{ minHeight: touch, paddingHorizontal: space.xl, borderRadius: radius.lg, backgroundColor: look.bg, borderWidth: 1, borderColor: look.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: off ? 0.55 : pressed ? 0.85 : 1 }, style]}>
       {busy ? <ActivityIndicator color={look.fg} /> : icon ? <Icon name={icon} size={18} color={look.fg} /> : null}
@@ -59,10 +63,10 @@ export function Chip({ label, active, onPress, count, onDark }: { label: string;
   const bd = onDark ? (active ? colors.accent : 'rgba(255,255,255,0.45)') : active ? colors.fill : colors.border;
   const fg = onDark ? (active ? '#222C33' : '#FFFFFF') : active ? colors.onFill : colors.text;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={label} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={tr(label)} onPress={onPress}
       style={{ minHeight: touch, justifyContent: 'center' }}>
       <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: 1, borderColor: bd }}>
-        <Text style={{ fontWeight: '500', fontSize: 14 }} color={fg}>{label}{count ? ` · ${count}` : ''}</Text>
+        <Text style={{ fontWeight: '500', fontSize: 14 }} color={fg}>{tr(label)}{count ? ` · ${count}` : ''}</Text>
       </View>
     </Pressable>
   );
@@ -90,7 +94,7 @@ export function Switch({ value, onChange, label }: { value: boolean; onChange: (
   const { colors } = useTheme();
   return (
     <View style={{ minHeight: touch, justifyContent: 'center' }}>
-      <RNSwitch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.switchOn, false: colors.switchOff }} thumbColor="#FFFFFF" />
+      <RNSwitch accessibilityLabel={tr(label)} value={value} onValueChange={onChange} trackColor={{ true: colors.switchOn, false: colors.switchOff }} thumbColor="#FFFFFF" />
     </View>
   );
 }
@@ -153,7 +157,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline, secu
   return (
     <View style={{ gap: 6 }}>
       <Text v="small" color={labelColor ?? colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
-      <TextInput accessibilityLabel={label} aria-label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted}
+      <TextInput accessibilityLabel={tr(label)} aria-label={tr(label)} value={value} onChangeText={onChangeText} placeholder={placeholder ? tr(placeholder) : undefined} placeholderTextColor={colors.muted}
         multiline={multiline} secureTextEntry={secure} keyboardType={keyboard} autoCapitalize={autoCapitalize} autoCorrect={false} maxLength={maxLength}
         style={{ minHeight: multiline ? 120 : touch, textAlignVertical: multiline ? 'top' : 'center', paddingHorizontal: space.md, paddingVertical: multiline ? space.md : 0, borderRadius: radius.md, borderWidth: 1, borderColor: error ? colors.error : colors.border, backgroundColor: colors.card, color: colors.text, fontFamily: fonts.regular, fontSize: 15 }} />
       {hint && !error ? <Text v="caption" color={colors.muted}>{hint}</Text> : null}
@@ -166,11 +170,11 @@ export function Field({ label, value, onChangeText, placeholder, multiline, secu
 export function Select<T extends string>({ label, value, options, onChange, labelColor }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; labelColor?: string }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const current = options.find((o) => o.value === value)?.label ?? '';
+  const current = tr(options.find((o) => o.value === value)?.label ?? '');
   return (
     <View style={{ gap: 6 }}>
       <Text v="small" color={labelColor ?? colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
-      <Pressable accessibilityRole="combobox" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)}
+      <Pressable accessibilityRole="combobox" accessibilityLabel={`${tr(label)}: ${current}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)}
         style={{ minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text v="bodyLg">{current}</Text>
         <Icon name="chevronDown" size={18} color={colors.muted} />
@@ -186,14 +190,14 @@ export function OptionSheet<T extends string>({ visible, title, options, value, 
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Auswahl schließen" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={onClose}>
+      <Pressable accessibilityLabel={tr('Auswahl schließen')} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={onClose}>
         <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + space.md, paddingTop: space.sm }}>
           <Text v="h3" style={{ padding: space.lg }} accessibilityRole="header">{title}</Text>
           <ScrollView style={{ maxHeight: 360 }}>
             {options.map((o) => (
-              <Pressable key={o.value} accessibilityRole="menuitem" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }} onPress={() => onSelect(o.value)}
+              <Pressable key={o.value} accessibilityRole="menuitem" accessibilityLabel={tr(o.label)} accessibilityState={{ selected: o.value === value }} onPress={() => onSelect(o.value)}
                 style={{ minHeight: touch, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: o.value === value ? colors.tint : 'transparent' }}>
-                <Text v="bodyLg" style={{ fontWeight: o.value === value ? '600' : '400' }}>{o.label}</Text>
+                <Text v="bodyLg" style={{ fontWeight: o.value === value ? '600' : '400' }}>{tr(o.label)}</Text>
                 {o.value === value ? <Icon name="check" size={18} color={colors.brand} /> : null}
               </Pressable>
             ))}
@@ -217,7 +221,7 @@ export function Row({ label, hint, onPress, right, icon, last, danger }: { label
       {right ?? (onPress ? <Icon name="chevron" size={18} color={colors.muted} /> : null)}
     </View>
   );
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>{inner}</Pressable> : inner;
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={tr(label)} onPress={onPress}>{inner}</Pressable> : inner;
 }
 export function Group({ children }: { children: React.ReactNode }) {
   const { colors, mode } = useTheme();
