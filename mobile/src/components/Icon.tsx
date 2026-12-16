@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings';
+export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book' | 'bellOff';
 
 /** Linien-Symbole im Stil der Design-Vorschau (24er Raster, runde Enden). Nur dekorativ; Beschriftung am Knopf. */
 export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { name: IconName; size?: number; color: string; stroke?: number; fill?: string }) {
@@ -13,7 +13,8 @@ export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { 
       {name === 'calendar' && (<><Rect x="3" y="5" width="18" height="16" rx="2" {...p} /><Path d="M3 10h18M8 3v4M16 3v4" {...p} /></>)}
       {name === 'heart' && <Path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" {...p} fill={fill} />}
       {name === 'user' && (<><Circle cx="12" cy="8" r="4" {...p} /><Path d="M4 21a8 8 0 0 1 16 0" {...p} /></>)}
-      {name === 'bell' && (<><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" {...p} /><Path d="M10.3 20a2 2 0 0 0 3.4 0" {...p} /></>)}
+      {name === 'bell' && (<><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" {...p} fill={fill} /><Path d="M10.3 20a2 2 0 0 0 3.4 0" {...p} /></>)}
+      {name === 'bellOff' && (<><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" {...p} /><Path d="M10.3 20a2 2 0 0 0 3.4 0M4 4l16 16" {...p} /></>)}
       {name === 'clock' && (<><Circle cx="12" cy="12" r="9" {...p} /><Path d="M12 7v5l3 2" {...p} /></>)}
       {name === 'pin' && (<><Path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" {...p} /><Circle cx="12" cy="10" r="2.5" {...p} /></>)}
       {name === 'plus' && <Path d="M12 5v14M5 12h14" {...p} strokeWidth={2.2} />}
@@ -28,6 +29,7 @@ export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { 
       {name === 'copy' && (<><Rect x="8" y="8" width="12" height="12" rx="2" {...p} /><Path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" {...p} /></>)}
       {name === 'people' && (<><Circle cx="9" cy="8" r="3" {...p} /><Path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6" {...p} /></>)}
       {name === 'rings' && (<><Circle cx="9" cy="14" r="5" {...p} /><Circle cx="15" cy="14" r="5" {...p} /><Path d="M10 4l2 3 2-3" {...p} /></>)}
+      {name === 'book' && (<><Path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z" {...p} /><Path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z" {...p} /></>)}
     </Svg>
   );
 }

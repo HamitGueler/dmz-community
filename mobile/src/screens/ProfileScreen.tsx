@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Icon } from '../components/Icon';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { PageTitle, Screen } from '../components/Screen';
@@ -7,17 +8,20 @@ import { Avatar, Badge, Button, Card, Group, Notice, Row, SectionTitle, Select, 
 import { APP_VERSION, isDemo } from '../data/config';
 import { disablePush, enablePush, pushAvailable, pushEnabled } from '../data/push';
 import { useLoad } from '../data/useLoad';
+import { useSettings } from '../data/settings';
+import { WidgetSection } from '../components/WidgetSection';
 import { initials } from '../domain/format';
-import { isAdmin, statusLabel } from '../domain/rules';
+import { isStaff, roleLabel, statusLabel } from '../domain/rules';
 import { useNav } from '../navigation/navigation';
 import { Appearance, useTheme } from '../theme/appearance';
 import { space } from '../theme';
 
 /** Profil: Konto, Benachrichtigungen, Darstellung, Verwaltung (nur Admins) und Abmelden. */
 export function ProfileScreen() {
-  const { colors, appearance, setAppearance } = useTheme();
+  const { colors, mode, appearance, setAppearance } = useTheme();
   const { api, profile, signOut, refresh } = useSession();
   const nav = useNav();
+  const { settings, update } = useSettings();
   const toast = useToast();
   const [push, setPush] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,7 +57,7 @@ export function ProfileScreen() {
               <Text v="small" color={colors.muted}>{profile.email}</Text>
             </View>
           </View>
-          <Badge label={isAdmin(profile) ? 'Verwaltung' : statusLabel[profile.status]} tone={profile.status === 'active' ? 'ok' : profile.status === 'blocked' ? 'error' : 'tint'} icon={profile.status === 'active' ? 'check' : 'clock'} />
+          <Badge label={isStaff(profile) ? roleLabel[profile.role] : statusLabel[profile.status]} tone={profile.status === 'active' ? 'ok' : profile.status === 'blocked' ? 'error' : 'tint'} icon={profile.status === 'active' ? 'check' : 'clock'} />
           {profile.status === 'pending' ? (
             <>
               <Text v="body" color={colors.textSoft}>Die Verwaltung schaltet neue Konten frei. Bis dahin siehst du die öffentlichen Inhalte. Du musst dich nach der Freischaltung nicht neu anmelden.</Text>
@@ -70,10 +74,15 @@ export function ProfileScreen() {
         </Card>
       )}
 
-      {isAdmin(profile) ? (
-        <Card style={{ backgroundColor: colors.header, gap: 4 }}>
-          <Row label="Verwaltung öffnen" onPress={() => nav.push({ name: 'admin' })} hint="Beiträge, Termine, Spendenaktionen und Mitglieder" last />
-        </Card>
+      {isStaff(profile) ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Verwaltung öffnen" onPress={() => nav.push({ name: 'admin' })}
+          style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16, backgroundColor: mode === 'dark' ? colors.header : colors.accent }}>
+          <View style={{ flex: 1 }}>
+            <Text v="h3" color={mode === 'dark' ? '#FFFFFF' : '#222C33'}>Verwaltung öffnen</Text>
+            <Text v="small" color={mode === 'dark' ? colors.onHeaderSoft : '#3F4C54'}>Beiträge, Termine, Spendenaktionen und Mitglieder</Text>
+          </View>
+          <Icon name="chevron" size={20} color={mode === 'dark' ? colors.accent : '#2F404C'} />
+        </Pressable>
       ) : null}
 
       <View>
@@ -82,6 +91,16 @@ export function ProfileScreen() {
           <Row label="Neuigkeiten als Nachricht" hint={pushAvailable ? 'Neue Beiträge der Gemeinde aufs Handy' : 'Auf diesem Gerät noch nicht eingerichtet'} last
             right={<Switch label="Neuigkeiten als Nachricht" value={push} onChange={togglePush} />} />
         </Group>
+      </View>
+
+      <WidgetSection />
+
+      <View>
+        <SectionTitle>Standort für die Gebetszeiten</SectionTitle>
+        <Group>
+          <Row label="Standort" hint={settings.location.name} icon="pin" last onPress={() => nav.push({ name: 'location' })} />
+        </Group>
+        <Text v="caption" color={colors.muted} style={{ marginTop: 6, marginHorizontal: 4 }}>Gebetszeiten und besondere Tage richten sich nach deinem Standort. Er bleibt auf dem Handy.</Text>
       </View>
 
       <View>

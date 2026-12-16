@@ -3,12 +3,12 @@ import { ScrollView, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { Screen, SubHeader } from '../components/Screen';
-import { Badge, Button, Card, Chip, Empty, ErrorState, Loading, Text } from '../components/ui';
+import { Badge, Button, Card, Chip, Select, Empty, ErrorState, Loading, Text } from '../components/ui';
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
-import { statusLabel } from '../domain/rules';
+import { roleLabel, statusLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
-import { Member, MemberStatus } from '../domain/types';
+import { Member, MemberStatus, UserRole } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 
@@ -47,16 +47,20 @@ export function MembersScreen() {
             </View>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <Badge label={statusLabel[m.status]} tone={m.status === 'active' ? 'ok' : m.status === 'blocked' ? 'error' : 'tint'} />
-              {m.role === 'admin' ? <Badge label="Admin" tone="muted" /> : null}
+              {m.role !== 'member' ? <Badge label={roleLabel[m.role]} tone="muted" /> : null}
             </View>
             {!me ? (
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {m.status !== 'active' ? <Button label={m.status === 'blocked' ? 'Entsperren' : 'Freischalten'} busy={busy === m.id} onPress={() => run(m, () => api.admin.setStatus(m.id, 'active'), `${m.displayName} ist aktiv.`)} accessibilityLabel={`${m.displayName} freischalten`} /> : null}
                 {m.status === 'active' ? <Button label="Sperren" kind="danger" disabled={busy === m.id} onPress={() => run(m, () => api.admin.setStatus(m.id, 'blocked'), `${m.displayName} ist gesperrt.`)} accessibilityLabel={`${m.displayName} sperren`} /> : null}
-                {m.status === 'active' ? <Button label={m.role === 'admin' ? 'Admin entziehen' : 'Zum Admin machen'} kind="outline" disabled={busy === m.id} onPress={() => run(m, () => api.admin.setRole(m.id, m.role === 'admin' ? 'member' : 'admin'), 'Rolle geändert.')} accessibilityLabel={`${m.displayName}: Admin-Rolle ändern`} /> : null}
                 {m.status === 'pending' ? <Button label="Ablehnen" kind="danger" disabled={busy === m.id} onPress={() => run(m, () => api.admin.setStatus(m.id, 'blocked'), `${m.displayName} wurde abgelehnt.`)} accessibilityLabel={`${m.displayName} ablehnen`} /> : null}
               </View>
             ) : null}
+            {!me && m.status === 'active' ? (
+              <Select<UserRole> label="Rolle" value={m.role} onChange={(role) => run(m, () => api.admin.setRole(m.id, role), `${m.displayName}: ${roleLabel[role]}.`)}
+                options={(['member', 'editor', 'treasurer', 'admin'] as UserRole[]).map((r) => ({ value: r, label: roleLabel[r] }))} />
+            ) : null}
+            {m.status !== 'active' ? <Text v="caption" color={colors.muted}>Normaler Nutzer: sieht nur öffentliche Inhalte. Rollen gibt es erst nach der Freischaltung.</Text> : null}
           </Card>
         );
       })}

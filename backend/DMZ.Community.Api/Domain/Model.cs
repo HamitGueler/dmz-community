@@ -6,7 +6,8 @@ public enum Visibility { Public = 0, Members = 1 }
 /// <summary>Art eines Beitrags im Feed. Termine erscheinen zusätzlich im Kalender.</summary>
 public enum PostKind { News = 0, Event = 1, Family = 2, Condolence = 3 }
 
-public enum UserRole { Member = 0, Admin = 1 }
+/// <summary>Member: Mitglied. Admin: alles. Editor (Redaktion): Beiträge, Termine, Aktionen, Bilder. Treasurer (Kasse): Spenden erfassen.</summary>
+public enum UserRole { Member = 0, Admin = 1, Editor = 2, Treasurer = 3 }
 
 /// <summary>Pending: registriert, wartet auf Freischaltung. Active: aktives Mitglied. Blocked: gesperrt.</summary>
 public enum MemberStatus { Pending = 0, Active = 1, Blocked = 2 }
@@ -22,7 +23,7 @@ public class User
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
-public class Post
+public class Post : IRichContent
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public PostKind Kind { get; set; }
@@ -36,6 +37,14 @@ public class Post
     public string? Place { get; set; }
     /// <summary>Kalender-Kategorie, z. B. Gemeinde, Unterricht, Gemeindereise; bei Familie Hochzeit oder Geburt.</summary>
     public string? Category { get; set; }
+    /// <summary>Längerer Text für die Detailseite (einfaches Markdown).</summary>
+    public string? Details { get; set; }
+    public Guid? ImageId { get; set; }
+    public string? LinksJson { get; set; }
+    public string? YoutubeId { get; set; }
+    /// <summary>Automatisch erneut anzeigen: alle N Tage ab NextRepeatAt (Beitrag rückt auf Start nach oben, Mitteilung geht erneut raus).</summary>
+    public int? RepeatEveryDays { get; set; }
+    public DateTimeOffset? NextRepeatAt { get; set; }
     /// <summary>Zählt bei jeder Änderung hoch; Grundlage für die Konflikterkennung (409).</summary>
     public int Version { get; set; } = 1;
 }
@@ -43,22 +52,40 @@ public class Post
 public class Reaction
 {
     public Guid PostId { get; set; }
-    public Guid UserId { get; set; }
+    /// <summary>Wer reagiert hat: "u:{Nutzer-ID}" bei aktiven Mitgliedern, "d:{Geräte-ID}" bei Gästen ohne Anmeldung.</summary>
+    public string Actor { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
-public class Campaign
+public class Campaign : IRichContent
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     /// <summary>Geld immer als ganzzahlige Cent.</summary>
     public long GoalCents { get; set; }
-    public long RaisedCents { get; set; }
-    public int DonorCount { get; set; }
     public DateTimeOffset? EndsAt { get; set; }
     public bool Active { get; set; } = true;
+    /// <summary>Wann die Aktion zuletzt (erneut) angezeigt wurde; bestimmt die Stelle im Feed.</summary>
+    public DateTimeOffset PublishedAt { get; set; } = DateTimeOffset.UtcNow;
+    public string? Details { get; set; }
+    public Guid? ImageId { get; set; }
+    public string? LinksJson { get; set; }
+    public string? YoutubeId { get; set; }
+    public int? RepeatEveryDays { get; set; }
+    public DateTimeOffset? NextRepeatAt { get; set; }
     public int Version { get; set; } = 1;
+}
+
+/// <summary>Eine eingegangene Spende, von der Verwaltung erfasst. Stand und Spenderzahl einer Aktion werden daraus berechnet, nicht von Hand eingetragen.</summary>
+public class Donation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Null = allgemeine Spende ohne Aktion.</summary>
+    public Guid? CampaignId { get; set; }
+    public long AmountCents { get; set; }
+    public DateTimeOffset DonatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public string? Note { get; set; }
 }
 
 public class PushDevice
@@ -68,4 +95,25 @@ public class PushDevice
     /// <summary>Gesetzt, wenn die App mit angemeldetem Mitglied registriert wurde.</summary>
     public Guid? UserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>Hochgeladenes Bild (Beitragsbild oder Bild im Text), in der Datenbank gespeichert; für größere Mengen später Blob Storage.</summary>
+public class StoredImage
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string ContentType { get; set; } = "";
+    public byte[] Data { get; set; } = [];
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>Fehlerprotokoll für die Verwaltung: Fehler der App und unbehandelte Fehler des Servers.</summary>
+public class ErrorEntry
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
+    /// <summary>"app" oder "server".</summary>
+    public string Source { get; set; } = "app";
+    public string Message { get; set; } = "";
+    public string? Detail { get; set; }
+    public string? Where { get; set; }
 }

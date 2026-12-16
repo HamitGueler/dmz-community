@@ -2,12 +2,19 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { BackHandler } from 'react-native';
 import { TabName } from '../components/TabBar';
 
-/** Schlanke Navigation ohne zusätzliche Bibliothek: fünf Reiter plus ein Stapel für Unterseiten. */
+/** Schlanke Navigation ohne zusätzliche Bibliothek: sechs Reiter plus ein Stapel für Unterseiten. */
 export type Route =
   | { name: 'login'; mode?: 'login' | 'register' }
   | { name: 'admin' }
   | { name: 'post'; id?: string; kind?: 'news' | 'event' | 'family' | 'condolence' }
   | { name: 'campaign'; id?: string }
+  | { name: 'donations'; campaignId?: string }
+  | { name: 'location' }
+  | { name: 'postDetail'; id: string }
+  | { name: 'campaignDetail'; id: string }
+  | { name: 'errors' }
+  | { name: 'donateForm'; amount?: number }
+  | { name: 'surah'; n: number; page?: number }
   | { name: 'members' };
 
 type Nav = { tab: TabName; stack: Route[]; switchTab: (t: TabName) => void; push: (r: Route) => void; pop: () => void; reset: () => void };

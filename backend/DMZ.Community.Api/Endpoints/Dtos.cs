@@ -8,16 +8,20 @@ public sealed record ProfileDto(Guid Id, string Email, string DisplayName, UserR
 public sealed record SessionDto(string Token, ProfileDto Profile);
 
 public sealed record PostDto(Guid Id, PostKind Kind, string Title, string Body, Visibility Visibility, DateTimeOffset PublishedAt,
-    DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, string? Place, string? Category, int Version, int ReactionCount, bool Reacted);
+    DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, string? Place, string? Category, int Version, int ReactionCount, bool Reacted, RichDto Rich);
 
 /// <summary>Eingabe der Verwaltung. Version nur beim Ändern (Konflikterkennung), Notify nur beim Anlegen.</summary>
 public sealed record PostInput(PostKind Kind, string? Title, string? Body, Visibility Visibility, DateTimeOffset? StartsAt,
-    DateTimeOffset? EndsAt, string? Place, string? Category, int? Version, bool Notify);
+    DateTimeOffset? EndsAt, string? Place, string? Category, int? Version, bool Notify, RichInput? Rich = null);
 
 public sealed record CampaignDto(Guid Id, string Title, string? Description, long GoalCents, long RaisedCents, int DonorCount,
-    DateTimeOffset? EndsAt, bool Active, int Version);
-public sealed record CampaignInput(string? Title, string? Description, long GoalCents, long RaisedCents, int DonorCount,
-    DateTimeOffset? EndsAt, bool Active, int? Version);
+    DateTimeOffset? EndsAt, bool Active, int Version, DateTimeOffset PublishedAt, RichDto Rich);
+public sealed record CampaignInput(string? Title, string? Description, long GoalCents, DateTimeOffset? EndsAt, bool Active, int? Version, RichInput? Rich = null);
+public sealed record RepublishInput(bool Notify);
+public sealed record ClientErrorInput(string? Message, string? Detail, string? Screen);
+public sealed record ErrorDto(Guid Id, DateTimeOffset At, string Source, string Message, string? Detail, string? Where);
+public sealed record DonationDto(Guid Id, Guid? CampaignId, long AmountCents, DateTimeOffset DonatedAt, string? Note);
+public sealed record DonationInput(Guid? CampaignId, long AmountCents, DateTimeOffset? DonatedAt, string? Note);
 
 public sealed record DeviceInput(string? Token);
 public sealed record StatusInput(MemberStatus Status);

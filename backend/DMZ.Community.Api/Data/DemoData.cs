@@ -20,8 +20,16 @@ public static class DemoData
             new Post { Kind = PostKind.Family, Title = "Willkommen, kleine Meryem!", Body = "Familie Kaya freut sich über die Geburt ihrer Tochter.", Visibility = Visibility.Public, Category = "Geburt", PublishedAt = now.AddHours(-20) },
             new Post { Kind = PostKind.News, Title = "Unterrichtskreis: neuer Termin", Body = "Der Unterrichtskreis trifft sich ab Januar donnerstags.", Visibility = Visibility.Members, Category = "Unterricht", PublishedAt = now.AddDays(-1) });
         db.Campaigns.AddRange(
-            new Campaign { Title = "Neue Gemeindeküche", Description = "Für Gemeindefeste und Kochabende.", GoalCents = 2_000_000, RaisedCents = 1_245_000, DonorCount = 86, EndsAt = now.AddDays(26) },
-            new Campaign { Title = "Eigene Räumlichkeiten", Description = "Langfristiger Fonds.", GoalCents = 15_000_000, RaisedCents = 4_830_000, DonorCount = 214 });
+            new Campaign { Title = "Neue Gemeindeküche", Description = "Für Gemeindefeste und Kochabende.", GoalCents = 2_000_000, EndsAt = now.AddDays(26) },
+            new Campaign { Title = "Eigene Räumlichkeiten", Description = "Langfristiger Fonds.", GoalCents = 15_000_000 });
+        await db.SaveChangesAsync();
+        var kitchen = await db.Campaigns.FirstAsync(c => c.Title == "Neue Gemeindeküche");
+        var rooms = await db.Campaigns.FirstAsync(c => c.Title == "Eigene Räumlichkeiten");
+        db.Donations.AddRange(
+            new Donation { CampaignId = kitchen.Id, AmountCents = 500_000, DonatedAt = now.AddDays(-12), Note = "Sammlung Freitagsgebet" },
+            new Donation { CampaignId = kitchen.Id, AmountCents = 745_000, DonatedAt = now.AddDays(-4), Note = "Daueraufträge" },
+            new Donation { CampaignId = rooms.Id, AmountCents = 1_500_000, DonatedAt = now.AddDays(-30) },
+            new Donation { CampaignId = rooms.Id, AmountCents = 3_330_000, DonatedAt = now.AddDays(-9) });
         await db.SaveChangesAsync();
     }
 }

@@ -8,7 +8,7 @@ import { Badge, Button, Card, Empty, ErrorState, Group, Loading, Row, SectionTit
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
 import { formatCents } from '../domain/format';
-import { kindLabel } from '../domain/rules';
+import { canCash, canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
 import { Member } from '../domain/types';
 import { useNav } from '../navigation/navigation';
@@ -18,12 +18,12 @@ import { useTheme } from '../theme/appearance';
 /** Verwaltung: wenige große Knöpfe. Beiträge und Termine anlegen, neue Mitglieder freischalten. */
 export function AdminScreen() {
   const { colors } = useTheme();
-  const { api } = useSession();
+  const { api, profile } = useSession();
   const nav = useNav();
   const toast = useToast();
   const summary = useLoad(() => api.admin.summary(), [api]);
-  const pending = useLoad(() => api.admin.members('pending'), [api]);
-  const posts = useLoad(() => api.admin.posts(), [api]);
+  const pending = useLoad(() => (isAdmin(profile) ? api.admin.members('pending') : Promise.resolve([] as Member[])), [api, profile]);
+  const posts = useLoad(() => (canEdit(profile) ? api.admin.posts() : Promise.resolve([])), [api, profile]);
   const campaigns = useLoad(() => api.admin.campaigns(), [api]);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -37,19 +37,25 @@ export function AdminScreen() {
   };
 
   const actions: { label: string; icon: IconName; run: () => void }[] = [
-    { label: 'Beitrag', icon: 'plus', run: () => nav.push({ name: 'post', kind: 'news' }) },
-    { label: 'Termin', icon: 'calendar', run: () => nav.push({ name: 'post', kind: 'event' }) },
-    { label: 'Familie', icon: 'rings', run: () => nav.push({ name: 'post', kind: 'family' }) },
-    { label: 'Trauer', icon: 'heart', run: () => nav.push({ name: 'post', kind: 'condolence' }) },
-    { label: 'Spendenaktion', icon: 'heart', run: () => nav.push({ name: 'campaign' }) },
-    { label: 'Mitglieder', icon: 'people', run: () => nav.push({ name: 'members' }) },
+    ...(canEdit(profile) ? [
+      { label: 'Beitrag', icon: 'plus' as IconName, run: () => nav.push({ name: 'post', kind: 'news' }) },
+      { label: 'Termin', icon: 'calendar' as IconName, run: () => nav.push({ name: 'post', kind: 'event' }) },
+      { label: 'Familie', icon: 'rings' as IconName, run: () => nav.push({ name: 'post', kind: 'family' }) },
+      { label: 'Trauer', icon: 'heart' as IconName, run: () => nav.push({ name: 'post', kind: 'condolence' }) },
+      { label: 'Spendenaktion', icon: 'heart' as IconName, run: () => nav.push({ name: 'campaign' }) },
+    ] : []),
+    ...(canCash(profile) ? [{ label: 'Spende erfassen', icon: 'plus' as IconName, run: () => nav.push({ name: 'donations' }) }] : []),
+    ...(isAdmin(profile) ? [
+      { label: 'Mitglieder', icon: 'people' as IconName, run: () => nav.push({ name: 'members' }) },
+      { label: 'Fehler', icon: 'clock' as IconName, run: () => nav.push({ name: 'errors' }) },
+    ] : []),
   ];
 
   const header = (
     <HeaderBand onBack={nav.pop}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
         <Text color="#FFFFFF" style={{ fontSize: 26, fontWeight: '700' }} accessibilityRole="header">Verwaltung</Text>
-        <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.accent }}><Text v="caption" color="#222C33" style={{ fontWeight: '700' }}>Admin</Text></View>
+        <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.accent }}><Text v="caption" color="#222C33" style={{ fontWeight: '700' }}>{profile ? roleLabel[profile.role] : ''}</Text></View>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
         {[['Mitglieder', summary.data?.members], ['zur Freigabe', summary.data?.pending], ['Beiträge', summary.data?.posts]].map(([l, v]) => (
@@ -77,7 +83,7 @@ export function AdminScreen() {
         </View>
       </View>
 
-      <View style={{ gap: 8 }}>
+      {isAdmin(profile) ? <View style={{ gap: 8 }}>
         <SectionTitle>Neue Mitglieder zur Freigabe</SectionTitle>
         {pending.loading && !pending.data ? <Loading /> : null}
         {pending.error && !pending.data ? <ErrorState message={pending.error} onRetry={pending.reload} /> : null}
@@ -91,9 +97,9 @@ export function AdminScreen() {
             </View>
           </Card>
         ))}
-      </View>
+      </View> : null}
 
-      <View style={{ gap: 8 }}>
+      {canEdit(profile) ? <View style={{ gap: 8 }}>
         <SectionTitle>Zuletzt veröffentlicht</SectionTitle>
         {posts.loading && !posts.data ? <Loading /> : null}
         {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
@@ -102,11 +108,11 @@ export function AdminScreen() {
           <Group>
             {posts.data.slice(0, 15).map((p, i, arr) => (
               <Row key={p.id} label={p.title} hint={`${kindLabel[p.kind]} · ${p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich'} · ${formatDate(p.publishedAt)}`} last={i === arr.length - 1}
-                onPress={() => nav.push({ name: 'post', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
+                onPress={() => nav.push({ name: 'postDetail', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
             ))}
           </Group>
         ) : null}
-      </View>
+      </View> : null}
 
       <View style={{ gap: 8 }}>
         <SectionTitle>Spendenaktionen</SectionTitle>
@@ -116,7 +122,7 @@ export function AdminScreen() {
           <Group>
             {campaigns.data.map((c, i, arr) => (
               <Row key={c.id} label={c.title} hint={`${formatCents(c.raisedCents)} von ${formatCents(c.goalCents)}${c.active ? '' : ' · beendet'}`} last={i === arr.length - 1}
-                onPress={() => nav.push({ name: 'campaign', id: c.id })} />
+                onPress={() => (canEdit(profile) ? nav.push({ name: 'campaignDetail', id: c.id }) : undefined)} />
             ))}
           </Group>
         ) : null}

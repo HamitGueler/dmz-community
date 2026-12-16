@@ -3,7 +3,8 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
-import { HeaderPattern, Icon } from './Icon';
+import { Icon } from './Icon';
+import { LogoMark } from './Logo';
 import { Text } from './ui';
 import { Pressable } from 'react-native';
 
@@ -12,7 +13,7 @@ export function Screen({ children, onRefresh, refreshing, header, gap = 14 }: { 
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled"
+    <ScrollView style={{ flex: 1, backgroundColor: colors.page }} contentContainerStyle={{ paddingBottom: space.xxl + insets.bottom }} keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.brand} colors={[colors.brand]} /> : undefined}>
       {header ?? <View style={{ height: insets.top + space.lg }} />}
       <View style={{ paddingHorizontal: space.lg, gap }}>{children}</View>
@@ -41,7 +42,7 @@ export function HeaderBand({ children, onBack, backLabel = 'Zurück' }: { childr
   const insets = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: colors.header, paddingTop: insets.top + (onBack ? 4 : 16), paddingHorizontal: space.xl, paddingBottom: 18, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', right: -60, top: -40, opacity: 0.12 }} pointerEvents="none"><HeaderPattern color="#FFFFFF" /></View>
+      <View style={{ position: 'absolute', right: -34, top: -40 }} pointerEvents="none" importantForAccessibility="no-hide-descendants"><LogoMark height={250} opacity={0.15} /></View>
       {onBack ? (
         <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <Icon name="back" size={20} color={colors.accent} /><Text color={colors.accent} style={{ fontWeight: '600' }}>{backLabel}</Text>

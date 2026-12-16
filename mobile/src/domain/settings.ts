@@ -1,0 +1,33 @@
+import { DEFAULT_LOCATION, Loc, locFromPlace, validCoords } from './places';
+
+/** Wie ein Gebet gemeldet wird: aus, lautlos (nur Banner), nur Vibration, Ton, oder Adhan (nur, wenn die App mit Adhan-Aufnahme gebaut wurde). */
+export type AlertMode = 'off' | 'silent' | 'vibrate' | 'sound' | 'adhan';
+export const ALERT_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+export type AlertPrayer = (typeof ALERT_PRAYERS)[number];
+
+export type Settings = { location: Loc; alerts: Record<AlertPrayer, AlertMode>; specialDayAlerts: boolean; alertStyle: Exclude<AlertMode, 'off'> };
+export const DEFAULT_SETTINGS: Settings = {
+  location: DEFAULT_LOCATION,
+  alerts: { fajr: 'off', dhuhr: 'off', asr: 'off', maghrib: 'off', isha: 'off' },
+  specialDayAlerts: false,
+  alertStyle: 'sound',
+};
+
+const MODES: AlertMode[] = ['off', 'silent', 'vibrate', 'sound', 'adhan'];
+
+function parseLoc(v: Partial<Settings> & { placeId?: string }): Loc {
+  const l = v.location;
+  if (l && validCoords(l.lat, l.lon) && typeof l.name === 'string' && l.name) return { name: l.name.slice(0, 80), lat: l.lat, lon: l.lon, source: l.source === 'gps' || l.source === 'manual' ? l.source : 'preset' };
+  return typeof v.placeId === 'string' ? locFromPlace(v.placeId) : DEFAULT_LOCATION; // Stand vor der Standortabfrage: Berliner Bezirk
+}
+
+/** Gespeicherte Werte prüfen; Unbekanntes fällt auf den Standard zurück (kein Absturz bei altem oder kaputtem Stand). */
+export function parseSettings(raw: string | null): Settings {
+  if (!raw) return DEFAULT_SETTINGS;
+  try {
+    const v = JSON.parse(raw) as Partial<Settings> & { placeId?: string };
+    const alerts = { ...DEFAULT_SETTINGS.alerts };
+    for (const p of ALERT_PRAYERS) { const m = v.alerts?.[p]; if (m && MODES.includes(m)) alerts[p] = m; }
+    return { location: parseLoc(v), alerts, specialDayAlerts: v.specialDayAlerts === true, alertStyle: v.alertStyle && MODES.includes(v.alertStyle) && (v.alertStyle as string) !== 'off' ? v.alertStyle : 'sound' };
+  } catch { return DEFAULT_SETTINGS; }
+}

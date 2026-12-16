@@ -6,8 +6,12 @@ on:
         description: 'Server-Adresse für eine Server-APK (z. B. https://dmz-community.azurewebsites.net); leer = Demo-APK'
         type: string
         default: ''
+      release_tag:
+        description: 'Optional: APK zusätzlich als GitHub-Prerelease mit diesem Tag veröffentlichen (z. B. v0.1.0-demo)'
+        type: string
+        default: ''
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -34,7 +38,7 @@ jobs:
       - run: npx expo prebuild --platform android --no-install
       - uses: gradle/actions/setup-gradle@v4
       - run: >-
-          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
           -x lintVitalAnalyzeRelease
           -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
         working-directory: mobile/android
@@ -44,3 +48,12 @@ jobs:
           name: ${{ inputs.api_url && 'dmz-community-server-apk' || 'dmz-community-demo-apk' }}
           path: mobile/dmz-community-*.apk
           if-no-files-found: error
+      - name: Als Prerelease veröffentlichen
+        if: ${{ inputs.release_tag != '' }}
+        run: >-
+          gh release create "${{ inputs.release_tag }}" dmz-community-*.apk
+          --prerelease --target "${{ github.sha }}"
+          --title "DMZ Gemeinde-App ${{ inputs.release_tag }}"
+          --notes "Installierbare Android-APK (mit Testschlüssel signiert, nicht für den Play Store)."
+        env:
+          GH_TOKEN: ${{ github.token }}

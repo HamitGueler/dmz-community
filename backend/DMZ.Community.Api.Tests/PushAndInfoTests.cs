@@ -37,33 +37,31 @@ public class PushAndInfoTests
     }
 
     [Fact]
-    public async Task Prayer_times_for_a_winter_day_in_berlin_are_plausible_and_ordered()
+    public async Task Family_posts_carry_the_mabruk_category_and_the_post_id()
     {
         using var app = new TestApp();
-        var day = await TestApp.Read<PrayerTimes.Day>(await app.Anonymous().GetAsync("/api/prayer-times?date=2026-12-14"));
-        string T(string id) => day.Times.Single(t => t.Id == id).Time;
-        Assert.InRange(TimeOnly.Parse(T("sunrise")), new TimeOnly(7, 50), new TimeOnly(8, 20));
-        Assert.InRange(TimeOnly.Parse(T("maghrib")), new TimeOnly(15, 35), new TimeOnly(16, 10));
-        Assert.InRange(TimeOnly.Parse(T("dhuhr")), new TimeOnly(11, 50), new TimeOnly(12, 20));
-        Assert.Equal(day.Times.Select(t => t.Time).OrderBy(x => x), day.Times.Select(t => t.Time));
-        Assert.Contains("1448", day.Hijri);
+        await app.Anonymous().PostAsJsonAsync("/api/devices", new DeviceInput("ExponentPushToken[gast]"));
+        var admin = await app.LoginAdminAsync();
+        var res = await admin.PostAsJsonAsync("/api/admin/posts", new PostInput(PostKind.Family, "Hochzeit", "Mabruk!", Visibility.Public, null, null, null, "Hochzeit", null, true), TestApp.Json);
+        var post = await TestApp.Read<PostDto>(res);
+        await admin.PostAsJsonAsync("/api/admin/posts", new PostInput(PostKind.News, "Nachricht", "", Visibility.Public, null, null, null, null, null, true), TestApp.Json);
+
+        Assert.Equal(2, app.Push.Sent.Count);
+        Assert.Equal(new PushLink(post.Id, "family", "family"), app.Push.Sent[0].Link);
+        Assert.Null(app.Push.Sent[1].Link!.CategoryId);
+        Assert.Equal("news", app.Push.Sent[1].Link!.Kind);
     }
 
     [Fact]
-    public async Task Prayer_times_in_midsummer_still_have_fajr_and_isha()
+    public void Expo_message_contains_data_and_category_only_when_set()
     {
-        using var app = new TestApp();
-        var day = await TestApp.Read<PrayerTimes.Day>(await app.Anonymous().GetAsync("/api/prayer-times?date=2026-06-21"));
-        Assert.All(day.Times, t => Assert.Matches(@"^\d\d:\d\d$", t.Time));
-        Assert.InRange(TimeOnly.Parse(day.Times[0].Time), new TimeOnly(1, 0), new TimeOnly(3, 30));
-        Assert.InRange(TimeOnly.Parse(day.Times[5].Time), new TimeOnly(22, 0), new TimeOnly(23, 59));
-    }
-
-    [Fact]
-    public async Task Prayer_times_reject_a_bad_date()
-    {
-        using var app = new TestApp();
-        Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().GetAsync("/api/prayer-times?date=14.12.2026")).StatusCode);
+        var id = Guid.NewGuid();
+        var family = PushPayload.Message("ExponentPushToken[x]", "T", "B", new PushLink(id, "family", "family"));
+        Assert.Equal("family", family["categoryId"]);
+        Assert.Equal(id.ToString(), ((Dictionary<string, string>)family["data"])["postId"]);
+        var news = PushPayload.Message("ExponentPushToken[x]", "T", "B", new PushLink(id, "news", null));
+        Assert.False(news.ContainsKey("categoryId"));
+        Assert.False(PushPayload.Message("ExponentPushToken[x]", "T", "B", null).ContainsKey("data"));
     }
 
     [Fact]

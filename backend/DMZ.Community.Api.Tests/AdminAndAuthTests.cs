@@ -20,7 +20,7 @@ public class AdminAndAuthTests
         var (member, _) = await app.ActiveMemberAsync("m@test.example");
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/admin/summary")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsJsonAsync("/api/admin/posts", News(), TestApp.Json)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("X", null, 1, 0, 0, null, true, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("X", null, 1, null, true, null))).StatusCode);
     }
 
     [Fact]
@@ -94,13 +94,33 @@ public class AdminAndAuthTests
     {
         using var app = new TestApp();
         var admin = await app.LoginAdminAsync();
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("Küche", null, 0, 0, 0, null, true, null))).StatusCode);
-        var c = await TestApp.Read<CampaignDto>(await admin.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("Küche", "Text", 2_000_000, 1_245_000, 86, null, true, null)));
-        var list = await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns"));
-        Assert.Equal(1_245_000, list.Single().RaisedCents);
-        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Küche", "Text", 2_000_000, 1_300_000, 87, null, true, 99))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Küche", "Text", 2_000_000, 1_300_000, 87, null, false, 1))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("Küche", null, 0, null, true, null))).StatusCode);
+        var c = await TestApp.Read<CampaignDto>(await admin.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("Küche", "Text", 2_000_000, null, true, null)));
+        Assert.Equal(0, c.RaisedCents);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Küche", "Text", 2_000_000, null, true, 99))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{c.Id}", new CampaignInput("Küche", "Text", 2_000_000, null, false, 1))).StatusCode);
         Assert.Empty(await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns")));
+    }
+
+    [Fact]
+    public async Task Campaign_total_and_count_come_from_recorded_donations()
+    {
+        using var app = new TestApp();
+        var admin = await app.LoginAdminAsync();
+        var c = await TestApp.Read<CampaignDto>(await admin.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("Küche", null, 2_000_000, null, true, null)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/donations", new DonationInput(c.Id, 0, null, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/donations", new DonationInput(Guid.NewGuid(), 500, null, null))).StatusCode);
+        var d1 = await TestApp.Read<DonationDto>(await admin.PostAsJsonAsync("/api/admin/donations", new DonationInput(c.Id, 5_000_00, null, "Sammlung")));
+        await admin.PostAsJsonAsync("/api/admin/donations", new DonationInput(c.Id, 2_550, null, null));
+        await admin.PostAsJsonAsync("/api/admin/donations", new DonationInput(null, 10_000, null, null)); // allgemein, zählt bei keiner Aktion
+
+        var pub = (await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns"))).Single();
+        Assert.Equal(502_550, pub.RaisedCents);
+        Assert.Equal(2, pub.DonorCount);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/donations/{d1.Id}")).StatusCode);
+        Assert.Equal(2_550, (await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns"))).Single().RaisedCents);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await app.ActiveMemberAsync("m@test.example")).Item1.PostAsJsonAsync("/api/admin/donations", new DonationInput(null, 100, null, null))).StatusCode);
     }
 
     [Fact]

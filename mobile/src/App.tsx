@@ -2,16 +2,17 @@ import { Amiri_400Regular } from '@expo-google-fonts/amiri';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './auth/session';
-import { ToastProvider } from './components/feedback';
+import { ToastProvider, useToast } from './components/feedback';
 import { TabBar } from './components/TabBar';
 import { NavigationProvider, useNav } from './navigation/navigation';
 import { AdminScreen } from './screens/AdminScreen';
 import { CampaignEditor } from './screens/CampaignEditor';
 import { CalendarScreen } from './screens/CalendarScreen';
+import { DonationsScreen } from './screens/DonationsScreen';
 import { DonateScreen } from './screens/DonateScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { MembersScreen } from './screens/MembersScreen';
@@ -20,13 +21,41 @@ import { PrayerScreen } from './screens/PrayerScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { StartScreen } from './screens/StartScreen';
 import { AppearanceProvider, useTheme } from './theme/appearance';
+import { installGlobalErrorHandler } from './data/errorReport';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LogoFull } from './components/Logo';
+import { SettingsProvider, useSettings } from './data/settings';
+import { syncPrayerAlerts } from './data/prayerAlerts';
+import { syncSpecialDayAlerts } from './data/specialDayAlerts';
+import { CampaignDetailScreen, PostDetailScreen } from './screens/DetailScreen';
+import { ErrorsScreen } from './screens/ErrorsScreen';
+import { LocationScreen } from './screens/LocationScreen';
+import { DonationFormScreen } from './screens/DonationFormScreen';
+import { ReadScreen, SurahScreen } from './screens/ReadScreen';
+import { useWidgetLinks, useWidgetRefresh } from './widgets/bridge';
+import { registerNotificationActions, useNotificationActions } from './data/mabruk';
 
 function Shell() {
   const { colors, mode } = useTheme();
-  const { ready, profile } = useSession();
+  const { ready, profile, api } = useSession();
+  const { settings, ready: settingsReady } = useSettings();
   const nav = useNav();
-  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.brand} /></View>;
+  const toast = useToast();
+  // Widgets und Mitteilungen mit Schnellaktion (README, Abschnitt 15).
+  useWidgetRefresh(api, [settings.location.lat, settings.location.lon, settings.location.name, profile?.id, profile?.status]);
+  useWidgetLinks(nav.switchTab);
+  useEffect(() => { registerNotificationActions().catch((e) => console.warn('Schnellaktionen konnten nicht angemeldet werden', e)); }, []);
+  useNotificationActions(api, ready, {
+    onResult: (r) => toast.notify(r === 'sent' ? 'Mabruk gesendet.' : r === 'already' ? 'Du hast schon gratuliert.' : 'Mabruk konnte nicht gesendet werden. Bitte in der App erneut versuchen.'),
+    onOpen: () => nav.switchTab('start'),
+  });
+  // Erinnerungen bei jedem Start und jeder Änderung neu einplanen (rollierend für die nächsten Tage).
+  useEffect(() => {
+    if (!settingsReady) return;
+    syncPrayerAlerts(api, settings, false).catch((e) => console.warn('Gebetserinnerungen konnten nicht eingeplant werden', e));
+    syncSpecialDayAlerts(api, settings, false).catch((e) => console.warn('Erinnerungen an besondere Tage konnten nicht eingeplant werden', e));
+  }, [api, settings, settingsReady]);
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center', gap: 24 }}><LogoFull height={200} /><ActivityIndicator color="#EFDDB3" /></View>;
 
   const top = nav.stack[nav.stack.length - 1];
   let body: React.ReactNode;
@@ -35,6 +64,13 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'postDetail' ? <PostDetailScreen id={top.id} />
+      : top.name === 'campaignDetail' ? <CampaignDetailScreen id={top.id} />
+      : top.name === 'errors' ? <ErrorsScreen />
+      : top.name === 'location' ? <LocationScreen />
+      : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
+      : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
+      : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />
       : <MembersScreen />;
   } else {
     body = (
@@ -42,6 +78,7 @@ function Shell() {
         <View style={{ flex: 1 }}>
           {nav.tab === 'start' && <StartScreen />}
           {nav.tab === 'prayer' && <PrayerScreen />}
+          {nav.tab === 'read' && <ReadScreen />}
           {nav.tab === 'calendar' && <CalendarScreen />}
           {nav.tab === 'donate' && <DonateScreen />}
           {nav.tab === 'profile' && <ProfileScreen />}
@@ -53,18 +90,22 @@ function Shell() {
   return (<View style={{ flex: 1, backgroundColor: colors.page }}><StatusBar style="light" />{body}</View>);
 }
 
+installGlobalErrorHandler();
+
 export default function App() {
   const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular });
   // Fehlen die Schriften (z. B. offline beim ersten Start im Browser), läuft die App mit der Systemschrift weiter.
-  if (!loaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#2F404C' }} />;
+  if (!loaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center' }}><LogoFull height={200} /></View>;
   return (
     <SafeAreaProvider>
       <AppearanceProvider>
         <ErrorBoundary>
           <SessionProvider>
-            <NavigationProvider>
-              <ToastProvider><Shell /></ToastProvider>
-            </NavigationProvider>
+            <SettingsProvider>
+              <NavigationProvider>
+                <ToastProvider><Shell /></ToastProvider>
+              </NavigationProvider>
+            </SettingsProvider>
           </SessionProvider>
         </ErrorBoundary>
       </AppearanceProvider>

@@ -21,26 +21,31 @@ Die App läuft ohne Server im **Demo-Modus** mit Beispieldaten (Abschnitt 7). Ei
 | --- | --- | --- |
 | Gast | jeder, ohne Konto | öffentliche Beiträge, Termine, Gebetszeiten und Spendenaktionen sehen |
 | Wartend | registriert, noch nicht freigeschaltet | wie Gast |
-| Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge und Termine „nur aktive Mitglieder“ sehen; zusagen, Mabruk und Beileid |
-| Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6) |
+| Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge und Termine „nur aktive Mitglieder“ sehen und darauf reagieren |
+| Redaktion | aktives Mitglied mit Rolle Redaktion | Beiträge, Termine und Spendenaktionen anlegen, ändern, erneut anzeigen |
+| Kasse | aktives Mitglied mit Rolle Kasse | eingegangene Spenden erfassen |
+| Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6), auch Mitglieder, Rollen, Fehlerprotokoll |
 | Gesperrt | von der Verwaltung gesperrt | wie Gast, Anmeldung nicht mehr möglich |
 
 Tabs: **Start**, **Gebet**, **Kalender**, **Spenden**, **Profil**. Den früheren Tab „Kreise“ gibt es nicht mehr; Unterrichtskreise und Gemeindereise sind Termine und Beiträge mit der Sichtbarkeit „nur aktive Mitglieder“.
 
 ## 3. UX und Designsystem
 
-Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Verwaltung, jeweils hell und dunkel).
+Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Verwaltung, jeweils hell und dunkel). Die App hat sechs Reiter: Start, Gebet, Lesen, Kalender, Spenden, Profil.
 
 - Farben der DMZ-Webseite: Marineblau `#2F404C`, Schiefer `#566670`, Beige `#EFDDB3`, Rahmen `#E9E0CB`, Grund `#FAFBF9`, Text `#222C33`. Schrift Inter, Arabisch Amiri.
+- **Logo:** das DMZ-Zeichen einfarbig weiß auf Marineblau (`mobile/assets/brand/`, Komponente `components/Logo.tsx`), ohne das rote Dreieck und das gelbe Quadrat. Im Kopfbereich als seitliches Wasserzeichen (rechts, Deckkraft 15 %, Höhe 250, in allen Kopfbereichen gleich), im Ladebildschirm mit Schriftzug, als App-Symbol auf Blau. Nutzerentscheidung (HG): schlicht und einfarbig, kein Beige-Hintergrund, keine Zusatzornamente.
 - Hell und Dunkel folgen dem Handy; im Profil unter „Darstellung“ lässt sich das überschreiben (Wie das Handy, Hell, Dunkel). Alle Werte stehen in `mobile/src/theme/index.ts`; Screens benutzen nur diese Tokens.
 - Start: Kopf mit Gruß und nächstem Gebet, Filter (Alle, Neuigkeiten, Veranstaltungen, Familie, Spenden, Trauer), Karten je Art: Veranstaltung mit Datumsfeld und Zusage, Hochzeit und Geburt mit Mabruk, Trauer mit Beileid, Spendenaktion mit Fortschritt.
-- Gebet: nächstes Gebet groß, alle Zeiten des Tages, Hijri-Datum.
+- Gebet: kompakter Kopf wie auf Start (nächstes Gebet, Hijri-Datum, Ort), alle Zeiten des Tages mit Glocken-Symbol je Gebet (Erinnerung ein/aus; darunter die Art: lautlos, Vibration, Ton, Adhan). Der Qibla-Kompass wurde auf Wunsch entfernt, Hadithe ebenfalls.
+- Lesen: Koran (arabisch, Suche, Sure lesen mit Link zur Übersetzung), Bittgebete aus dem Koran, besondere Tage fortlaufend (jeweils 90 Tage nachladbar) mit empfohlenem Vers und optionalen Erinnerungen. Auf Start erscheint ein Hinweis, wenn heute oder morgen ein besonderer Tag ist.
 - Kalender: Monatsraster mit Punkten (Marineblau öffentlich, Gold nur Mitglieder), Termine des gewählten Tages, Kategorie-Filter.
-- Spenden: Bankverbindung zum Kopieren, optional PayPal-Link, laufende Aktionen mit Fortschritt. In der App wird kein Geld bewegt.
-- Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Darstellung, Verwaltung (nur Admins), Abmelden.
+- Spenden: Formular „Jetzt spenden“ mit Betrag (10, 25, 50, 100 oder frei) und Zweck (Allgemein oder eine laufende Aktion); danach stehen Betrag, Empfänger, IBAN und Verwendungszweck (mit Aktionsname) zum Kopieren bereit, optional PayPal-Link mit Betrag. Darunter laufende Aktionen mit Fortschrittsbalken. In der App wird kein Geld bewegt.
+- Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Widgets und Beispiel-Mitteilung (Abschnitt 15), Darstellung, Verwaltung (nur Admins), Abmelden.
+- Widgets (Homescreen, Android): wie die Vorschau „Widgets“, siehe Abschnitt 15.
 - Auswahlfelder immer als `Select` (ComboBox: kompaktes Feld, Liste von unten). Touch-Ziele mindestens 48 dp. Jede Ansicht hat Lade-, Leer- und Fehlerzustand. Jedes Bedienelement trägt einen deutschen Accessibility-Namen.
 - Zeiten kommen als UTC und werden in Berliner Zeit angezeigt (`domain/time.ts`, eigene Umrechnung mit Sommerzeit).
-- Bewusst nicht aus der Vorschau übernommen: Qibla-Kompass, Monatsplan als PDF, Gebetserinnerungen, Zakat-Rechner, Spendenquittungen, Kurse, Ehrenamt, Bibliothek, Betragswahl und Bezahlbutton. Sie brauchen eigene Funktionen und sind für spätere Versionen vorgesehen.
+- Bewusst nicht aus der Vorschau übernommen: Monatsplan als PDF, Zakat-Rechner, Spendenquittungen, Kurse, Ehrenamt, Bibliothek, Betragswahl und Bezahlbutton. Sie brauchen eigene Funktionen und sind für spätere Versionen vorgesehen.
 
 ## 4. Sichtbarkeit (Kernregel)
 
@@ -49,7 +54,7 @@ Jeder Beitrag und Termin hat die Sichtbarkeit `public` oder `members`. Das Backe
 - `public`: für alle.
 - `members`: nur für Konten mit Status `active`. Gäste, Wartende und Gesperrte bekommen diese Einträge nie ausgeliefert (Feed, Kalender, Zählungen).
 
-Freischaltung und Sperre wirken sofort, auch mit dem alten Token. Reaktionszahlen sind öffentlich, reagieren dürfen nur aktive Mitglieder. Getestet in `backend/DMZ.Community.Api.Tests/VisibilityTests.cs`.
+Freischaltung und Sperre wirken sofort, auch mit dem alten Token. Reaktionszahlen sind öffentlich. Reagieren (Zusagen, Mabruk, Beileid) geht ohne Anmeldung: aktive Mitglieder zählen mit ihrem Konto, Gäste und wartende Konten mit einer anonymen Geräte-ID (Header `X-Device-Id`, 16 bis 64 Zeichen, keine Rückschlüsse auf Personen), nur bei öffentlichen Beiträgen; bei Mitglieder-Beiträgen antwortet das Backend 404. Pro Beitrag und Konto beziehungsweise Gerät zählt eine Reaktion (Umschalter), und die Route ist auf 60 Aufrufe pro Minute und IP begrenzt. Die Geräte-ID lässt sich mit neuen IDs umgehen; das genügt für eine Gemeinde-Stimmung, nicht für Abstimmungen. Getestet in `backend/DMZ.Community.Api.Tests/VisibilityTests.cs`.
 
 ## 5. Anmeldung
 
@@ -61,14 +66,19 @@ Kompromiss: Das ist bewusst schlicht und austauschbar. Langfristig soll ein zent
 
 ## 6. Verwaltung
 
-Nur für Admins, in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
+Für Admin, Redaktion und Kasse (je nach Rolle sichtbar), in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
 
-1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“.
+1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion, Spende erfassen. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“. **Spenden:** Die Verwaltung legt Aktionen mit Ziel an und erfasst eingegangene Spenden einzeln (Betrag, optional Notiz ohne Spendernamen). Stand und Spendenzahl berechnet das Backend; sie sind nicht frei editierbar, damit sie später aus echten Zahlen (Bankexport) gespeist werden können.
 2. **Neue Mitglieder zur Freigabe:** Freischalten oder Ablehnen mit einem Tipp.
 3. **Zuletzt veröffentlicht:** antippen zum Bearbeiten oder Löschen.
-4. **Mitglieder:** Liste mit Freischalten, Sperren, Admin-Rolle. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
+4. **Mitglieder:** Liste mit Freischalten, Sperren und Rolle (Mitglied, Redaktion, Kasse, Admin). Wartende und gesperrte Nutzer sind „normale Nutzer“ ohne Rolle; eine Rolle gibt es erst für aktive Mitglieder.
+5. **Fehlerprotokoll (nur Admin):** Fehler der App (Darstellung, Abstürze, ohne persönliche Daten) und unbehandelte Fehler des Servers, neueste zuerst, mit Details und Leeren.
+
+**Detailseiten und Inhalte:** Ein Tipp auf einen Beitrag oder eine Spendenaktion öffnet die Detailseite mit ausführlichem Text (Markdown: Überschrift `##`, fett `**`, Liste `-`, Zitat `>`, Link, Bild `![](dmzimg:ID)`), Titelbild, Links (Buch, Gelehrter …) und YouTube-Video (Link zur YouTube-App). Bilder lädt die Redaktion aus der Galerie hoch (JPEG, PNG, WebP, GIF, bis 3 MB). **Erneut anzeigen:** Knopf auf der Detailseite, rückt den Eintrag auf der Startseite nach oben, optional mit neuer Nachricht; Zusagen und Text bleiben. **Automatisch wiederholen:** je Eintrag jede Woche, alle 2, 3, 4 Wochen oder täglich ab einem Datum, mit Uhrzeit (Beispiel: Freitagabend-Erinnerung). Spendenaktionen stehen auf der Startseite nach ihrem Veröffentlichungsdatum zwischen den Beiträgen. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
 
 Änderungen prüfen die Version des Eintrags; wurde er inzwischen geändert, antwortet das Backend mit 409 und die App bittet um Neuladen. Termine werden mit Datum (TT.MM.JJJJ) und Uhrzeit (HH:MM) in Berliner Zeit eingegeben.
+
+Rollen: Mitglied, Admin, Redaktion (Beiträge und Aktionen), Kasse (Spenden). Nur aktive Mitglieder können eine Rolle bekommen. Ein Hintergrunddienst (`Repeat:Enabled`, alle `Repeat:Seconds`, Standard 300) zeigt Einträge mit Wiederholung automatisch erneut an; vergangene Termine und beendete Aktionen werden übersprungen.
 
 ## 7. Betriebsarten der App
 
@@ -79,11 +89,18 @@ Nur für Admins, in der App unter Profil, Verwaltung öffnen. Gedacht für jeman
 
 ## 8. Push-Nachrichten
 
-Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem Konto dem Mitglied zugeordnet. Beim Veröffentlichen mit „Nachricht aufs Handy senden“ geht eine öffentliche Nachricht an alle Geräte, eine Mitglieder-Nachricht nur an Geräte aktiver Mitglieder (Expo-Push-API, `Services/Push.cs`). Voraussetzung in der App: `EXPO_PUBLIC_EAS_PROJECT_ID` und Server-Modus. Auf Android braucht Expo-Push zusätzlich Firebase-(FCM-)Zugangsdaten, die im Expo-Konto hinterlegt werden; ohne sie bleibt der Schalter in der App ohne Wirkung. Getestet mit einem Fake-Sender; ein echter Versand auf ein Gerät ist noch nicht geprüft.
+Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem Konto dem Mitglied zugeordnet. Beim Veröffentlichen mit „Nachricht aufs Handy senden“ geht eine öffentliche Nachricht an alle Geräte, eine Mitglieder-Nachricht nur an Geräte aktiver Mitglieder (Expo-Push-API, `Services/Push.cs`). Voraussetzung in der App: `EXPO_PUBLIC_EAS_PROJECT_ID` und Server-Modus. Auf Android braucht Expo-Push zusätzlich Firebase-(FCM-)Zugangsdaten, die im Expo-Konto hinterlegt werden; ohne sie bleibt der Schalter in der App ohne Wirkung. Jede Nachricht trägt `data` mit `postId` und `kind`; Familiennachrichten (Hochzeit, Geburt) zusätzlich `categoryId: "family"` für die Schnellaktion „Mabruk senden“ (Abschnitt 15, `PushLink`/`PushPayload` in `Services/Push.cs`). Getestet mit einem Fake-Sender; ein echter Versand auf ein Gerät ist noch nicht geprüft.
 
 ## 9. Gebetszeiten
 
-Berechnet im Backend (`Services/PrayerTimes.cs`, Verfahren von praytimes.org): Berlin, Muslim World League (Fadschr 18°, Ischa 17°), Asr mit einfachem Schatten, im Sommer winkelbasierte Regel für hohe Breiten. Hijri-Datum nach Umm al-Qura. Die Zeiten sind berechnet und können vom Gebetsplan der Gemeinde um Minuten abweichen; die App weist darauf hin. Ob die Gemeinde eine andere Methode (zum Beispiel Diyanet) nutzt, ist noch zu klären.
+Berechnet auf dem Handy mit dem etablierten Paket `adhan` (Batoul Apps, MIT; `mobile/src/domain/prayerCalc.ts`): Methode der Muslimischen Weltliga, für hohe Breiten die empfohlene Regel des Pakets, Asr mit einfachem Schatten. Hijri-Datum aus `@umalqura/core` (Umm al-Qura, Jahre 1318 bis 1500). Kein Server nötig, es geht offline und für jeden Ort. Kleine Abweichungen zum Gebetsplan der Gemeinde sind möglich; maßgeblich ist der Aushang.
+
+**Standort:** Reiter Gebet (Ortszeile im Kopf) oder Profil › Standort (`screens/LocationScreen.tsx`): „Aktuellen Standort verwenden“ (expo-location, ungefährer Standort, nur bei Nutzung), Ortssuche (Geokodierung des Handys) oder ein Berliner Bezirk. Gebetszeiten, Erinnerungen und besondere Tage richten sich danach. Der Standort bleibt auf dem Handy (Einstellung `location`), Uhrzeiten folgen der Zeitzone des Handys. Alter Stand mit Bezirk wird beim Start übernommen.
+
+**Erinnerungen:** Im Reiter Gebet je Gebet (Fadschr, Zuhr, Asr, Maghrib, Ischa) oder für alle: Aus, Lautlos (nur Hinweis), Nur Vibration, Mit Ton, optional Adhan. Umgesetzt als lokale Benachrichtigungen (`data/prayerAlerts.ts`), die nächsten 5 Tage werden fest eingeplant und bei jedem App-Start und jeder Änderung neu berechnet; es ist kein Server nötig. Android nutzt je Modus einen eigenen Benachrichtigungskanal; iOS kennt nur Ton an oder aus. Einschränkung: Android kann Benachrichtigungen ohne Erlaubnis für exakte Alarme um einige Minuten verzögern; das ist nicht geprüft. Im Browser gibt es keine Erinnerungen.
+
+**Adhan:** Die Option „Adhan“ erscheint nur, wenn beim Bauen die Datei `mobile/assets/sounds/adhan.mp3` vorhanden ist (`app.config.js`). Es liegt bewusst keine Aufnahme im Repository: Es braucht eine kurze, frei lizenzierte Aufnahme, deren Quelle und Lizenz hier vermerkt werden. Aktuell offen.
+
 
 ## 10. API
 
@@ -93,13 +110,18 @@ Berechnet im Backend (`Services/PrayerTimes.cs`, Verfahren von praytimes.org): B
 | `GET /api/me` | angemeldet | eigenes Profil und Status |
 | `GET /api/posts?take&before` | alle, gefiltert | Feed |
 | `GET /api/events?from&to` | alle, gefiltert | Termine eines Zeitraums |
-| `POST /api/posts/{id}/reaction` | aktive Mitglieder | Zusage, Mabruk, Beileid umschalten |
+| `POST /api/posts/{id}/reaction` | alle (Gäste mit `X-Device-Id`) | Zusage, Mabruk, Beileid umschalten |
 | `GET /api/campaigns` | alle | aktive Spendenaktionen |
-| `GET /api/prayer-times?date` | alle | Gebetszeiten und Hijri-Datum |
 | `GET /api/info` | alle | Bankverbindung und Kontakt (aus Konfiguration `Info`) |
 | `POST /api/devices` | alle | Push-Token registrieren |
 | `GET /api/admin/summary`, `/members`, `/posts`, `/campaigns` | Admin | Verwaltung |
-| `POST/PUT/DELETE /api/admin/posts`, `/campaigns` | Admin | anlegen, ändern (mit `version`), löschen |
+| `POST/PUT/DELETE /api/admin/posts`, `/campaigns` | Redaktion/Admin | anlegen, ändern (mit `version`), löschen; mit `rich`: Langtext (Markdown, max. 8000 Zeichen), Titelbild, bis 8 Links, YouTube, Wiederholung (alle 1–90 Tage) |
+| `GET /api/posts/{id}`, `/api/campaigns/{id}` | je nach Sichtbarkeit | Detailansicht |
+| `POST /api/admin/posts/{id}/republish`, `/campaigns/{id}/republish` | Redaktion/Admin | „Erneut anzeigen“: neues Veröffentlichungsdatum, optional erneut Push; nichts wird zurückgesetzt |
+| `POST /api/admin/images`, `GET /api/images/{id}` | Redaktion/Admin, Lesen siehe Sichtbarkeit | Bild hochladen (JPEG/PNG/WebP/GIF, max. 3 MB, Format an den Bytes geprüft) |
+| `POST /api/client-errors` | anonym, 20/min | Fehler der App melden |
+| `GET/DELETE /api/admin/errors` | Admin | Fehlerprotokoll (letzte 500; Serverfehler werden automatisch eingetragen) |
+| `GET/POST/DELETE /api/admin/donations` | Admin | Einzelspenden erfassen; Stand und Zahl der Spenden einer Aktion werden daraus berechnet (`raisedCents`, `donorCount` in `GET /api/campaigns`) |
 | `POST /api/admin/members/{id}/status`, `/role` | Admin | freischalten, sperren, Admin-Rolle |
 | `GET /health` | alle | Lebenszeichen |
 
@@ -119,7 +141,7 @@ npx expo start                       # Demo-Modus
 EXPO_PUBLIC_API_URL=http://<Rechner>:5000 npx expo start   # mit lokalem Backend
 ```
 
-**APK:** GitHub, Actions, „Android APK“, Run workflow. Optional eine Server-Adresse eintragen (leer = Demo-APK). Nach rund 15 Minuten liegt `dmz-community-*.apk` als Artefakt am Lauf. Die APK ist für den Test per Direktinstallation (Unbekannte Quellen erlauben) und mit einem Debug-Schlüssel signiert, noch nicht für den Play Store. 
+**APK:** GitHub, Actions, „Android APK“, Run workflow. Optional eine Server-Adresse eintragen (leer = Demo-APK). Nach rund 15 Minuten liegt `dmz-community-*.apk` als Artefakt am Lauf. Mit dem Feld „release_tag“ (z. B. `v0.1.0-demo`) wird sie zusätzlich als Prerelease veröffentlicht; das ist der einfachste Download, auch direkt auf dem Handy (Releases-Seite des Repos). Die APK ist für den Test per Direktinstallation (Unbekannte Quellen erlauben) und mit einem Debug-Schlüssel signiert, noch nicht für den Play Store. 
 **APK über Expo (ohne GitHub Actions):** Der Build läuft dann in der Expo-Cloud und braucht nur ein kostenloses Konto auf expo.dev.
 
 ```bash
@@ -141,12 +163,47 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - Jede Verhaltensänderung mit Test; diese README mitpflegen.
 - Keine Secrets im Repo. Signierschlüssel, Passwörter und Verbindungszeichenfolgen kommen aus Umgebungsvariablen oder GitHub-Secrets.
 
+## 14. Koran, besondere Tage, Quellen und Lizenzen
+
+- **Koran (Mushaf-Ansicht):** Reiter Lesen › Koran öffnet den Koran wie ein aufgeschlagenes Buch (`screens/MushafScreen.tsx`): 604 Seiten nach Medina-Einteilung (`assets/data/quran-pages.json`, `domain/quranPages.ts`), Blättern von rechts nach links, Seitenzahl in arabischen und lateinischen Ziffern, Juz und Sure oben, Surenkopf mit Bismillah (nicht bei Sure 1 und 9), Versmarker ﴿١﴾. Einstieg über „Weiterlesen“ (zuletzt gelesene Seite), Suren- oder Juz-Liste oder „Zu Seite springen“. Antippen eines Verses zeigt seine Übersetzung und „Ab diesem Vers anhören“.
+- **Leseeinstellungen** („Aa“, `domain/quranSettings.ts`, gespeichert unter `dmz.quran`): Ansicht (Mushaf-Seite oder Vers für Vers mit Übersetzung), Schriftstil (Amiri Quran, Amiri, Scheherazade New, Noto Naskh Arabic; alle SIL Open Font License, aus `@expo-google-fonts`), Schriftgröße in sechs Stufen, Übersetzung (keine; Deutsch: Bubenheim/Elyas 27, Abu Rida 208; Türkisch: Diyanet 77, Elmalılı 52; Englisch: Saheeh International 20), Rezitator (Afasy 7, Sudais 3, Abdulbasit 2, Husary 6 und 12, Minschawi 9, Schatri 4). Die Zahlen sind IDs der Quran.com-Schnittstelle.
+- **Quellen und Lizenzen:** Der arabische Text (Uthmani) liegt in der App (`mobile/assets/data/quran-ar.json`, 114 Suren, 6236 Verse), aus dem npm-Paket `quran-json` 3.1.2 (Risan Bagja Pradana) mit Text von quranenc.com; die Lizenzdatei (`quran-LICENSE.txt`) nennt CC BY-SA 4.0, die `package.json` CC BY 4.0, wir halten uns an die strengere Angabe und nennen die Quelle in der App. Übersetzungen und Rezitationen sind urheberrechtlich geschützt und werden deshalb **nicht** mitgeliefert, sondern zur Laufzeit von der öffentlichen Quran.com-Schnittstelle geladen (`https://api.quran.com/api/v4`, ohne Schlüssel; Audio unter `verses.quran.com` bzw. `mirrors.quranicaudio.com`) und auf dem Gerät zwischengespeichert (`data/quranApi.ts`, Schlüssel `dmz.qcache.*`). Ohne Internet bleibt der arabische Text lesbar; Übersetzung und Audio zeigen dann einen Fehler mit „Erneut versuchen“. Für einen großen Rollout empfiehlt Quran.com die angemeldete Quran-Foundation-Schnittstelle (api.quran.foundation, OAuth-Client); der Umstieg betrifft nur `data/quranApi.ts`.
+- **Bittgebete** (`domain/duas.ts`): 19 Bittgebete, die im Koran stehen. Jedes ist auf Wortgrenzen zugeschnitten (`from`/`to` je Vers), beginnt also beim ersten Wort der Bitte (z. B. 2:201 ab „Rabbana“, ohne „wa minhum man yaqulu“) und endet beim letzten. Darunter Umschrift, Übersetzung direkt in der Karte und die Quelle (Sure, Vers). Die Übersetzung wird automatisch zugeschnitten (`cutTranslation`: Beginn bei „Unser Herr“/„Rabbimiz“/„Our Lord“ usw., Erzähltext nach dem Zitat fällt weg); findet sich der Anfang nicht, steht der ganze Vers da, mit Hinweis. Stand 16.12.2026 für alle 19 Gebete und alle fünf Übersetzungen gegen die Schnittstelle geprüft. Hadithe sind entfernt.
+- **Besondere Tage:** `mobile/src/domain/specialDays.ts`, Hijri-Datum aus `@umalqura/core` (Umm al-Qura), fortlaufend für jeden Zeitraum bis zum Ende der Tabelle (Jahr 1500, etwa 2077); im Kalender (Raute) und unter Lesen › Besondere Tage („Weitere Tage anzeigen“). Enthalten: Montag und Donnerstag, Freitag, weiße Tage, Aschura, Ramadan, letzte zehn Nächte, Eid al-Fitr, sechs Tage Schawwal, erste Tage Dhu l-Hiddscha, Arafa, Eid al-Adha, Taschrik. Die Auswahl und die Texte sind unsere; die Datumsrechnung kommt vom Paket. Strittige Nächte fehlen bewusst. Beginn kann je nach Mondsichtung um einen Tag abweichen.
+- **Erinnerungen** an besondere Tage sind lokale Benachrichtigungen (`data/specialDayAlerts.ts`, Regeln in `domain/specialDays.ts`) mit warmen, kurzen Texten: Fastentage und Eid-Vorabend um 19 Uhr, Festtage morgens 7:30 Uhr, besondere Nächte am selben Abend 18 Uhr; höchstens 40 in den nächsten 60 Tagen, sie werden bei jedem Start neu geplant.
+
+- **Spendenformular:** Der Knopf „Online spenden“ auf dem Reiter Spenden öffnet das Formular der Webseite (https://www.dmzberlin.de/spende, Zahlung über FundraisingBox: SEPA, Karte, PayPal, Quittung) in einer WebView (`screens/DonationFormScreen.tsx`); der gewählte Betrag wird per `?amount=` vorbelegt. Es laden nur dmzberlin.de, FundraisingBox und PayPal in der App, alles andere öffnet im Browser. Ändert die Webseite das Formular, ändert es sich auch in der App. Die manuelle Erfassung (Verwaltung, „Spende erfassen“) bleibt für Überweisungen.
+
+## 15. Widgets und Mitteilungen mit Schnellaktion
+
+**Homescreen-Widgets (Android)** nach der Vorschau „Widgets“, hell und dunkel nach Systemmodus. Umsetzung mit `react-native-android-widget` (MIT, Expo-Config-Plugin in `app.json`): Die Widgets sind React-Komponenten (`mobile/src/widgets/Widgets.tsx`), die die Bibliothek in native Android-Widgets übersetzt; `expo prebuild` erzeugt Receiver, Provider-XML, Vorschaubilder (`mobile/assets/widgets/`) und kopiert die Inter-Schriften. Kein eigener Kotlin-Code, die Prebuild-Pipeline bleibt unverändert.
+
+| Widget | Größe | Inhalt | Tipp öffnet |
+| --- | --- | --- | --- |
+| Nächstes Gebet (`DmzGebet`) | 2 × 2, Marineblau | Name und Uhrzeit, „danach …“, DMZ-Zeichen | Gebet |
+| Gebetszeiten heute (`DmzGebetszeiten`) | 4 × 2 | fünf Zeiten, nächstes hervorgehoben, Ort | Gebet |
+| Spendenziel (`DmzSpende`) | 2 × 2 | laufende Aktion als Ring mit Prozent und Betrag | Spenden |
+| Nächste Termine (`DmzTermine`) | 4 × 2 | nächster Termin mit Datumskachel, darunter der übernächste | Kalender |
+
+- **Daten:** `domain/widgets.ts` baut aus Gebetszeiten, Spendenaktionen und Terminen fertige Texte (getestet). Gebetszeiten rechnet das Handy (Standort aus den Einstellungen), Aktionen und Termine kommen über dieselbe Api wie in der App, im Hintergrund mit der gespeicherten Anmeldung (Mitglieder sehen auch Mitglieder-Termine). Im Demo-Modus Beispieldaten. Fällt der Server aus, bleibt der letzte Stand (`dmz.widgets` in AsyncStorage); vergangene Termine fallen trotzdem weg. Gewählt wird die laufende Aktion mit offenem Ziel, sonst die erste aktive.
+- **Aktualisierung:** beim Hinzufügen, alle 30 Minuten (Android-Minimum), beim Start der App, bei Standortwechsel, An- und Abmeldung und immer, wenn die App in den Hintergrund geht (`widgets/bridge.ts`, Task in `widgets/taskHandler.tsx`, registriert in `index.ts`). Folge: Nach einer Gebetszeit kann das Widget bis zu 30 Minuten das vergangene Gebet zeigen; deshalb zeigt es die Uhrzeit statt eines Countdowns.
+- **Hinzufügen:** lange auf den Startbildschirm drücken › Widgets › DMZ Gemeinde, oder Profil › „Widget … hinzufügen“ (fragt den Launcher, Android 8+).
+- **Links:** Ein Tipp öffnet `dmz-community://tab/<reiter>`; `useWidgetLinks` wählt den Reiter, unbekannte Ziele werden ignoriert.
+- **Sperrbildschirm:** Android-Handys zeigen seit Android 5 keine Widgets auf dem Sperrbildschirm; die Widgets sind zwar als `keyguard` markiert (Android 15+ auf Tablets und im Hub-Modus), auf Handys übernehmen das die Mitteilungen. **iOS** (WidgetKit) ist nicht umgesetzt: Es braucht Swift-Code, einen Mac oder EAS-Build und ein Apple-Entwicklerkonto.
+
+**Mitteilungen mit „Mabruk senden“:** Familiennachrichten tragen die Kategorie `family` mit den Knöpfen „Mabruk senden“ und „In der App öffnen“ (`data/mabruk.ts`, angemeldet beim Start). „Mabruk senden“ öffnet die App kurz und setzt die Reaktion; eine bestehende Reaktion wird nie zurückgenommen (erst nachsehen, dann umschalten), danach eine Rückmeldung „Mabruk gesendet.“ Der Kanal „Gemeinde“ zeigt den Inhalt auf dem Sperrbildschirm. Zum Ausprobieren ohne Server: Profil › „Beispiel-Mitteilung zeigen“ (neueste Familiennachricht als lokale Mitteilung).
+
+**Nicht auf einem echten Handy geprüft:** Darstellung der Widgets auf verschiedenen Launchern, die 30-Minuten-Aktualisierung, das Anheften aus der App und die Schnellaktion. Geprüft sind die Inhalte (Jest), der Aufbau der Widget-Bäume hell und dunkel mit der Bibliothek selbst (Jest), der Prebuild (Manifest, Provider, Schriften, Vorschaubilder) und der APK-Build in GitHub Actions.
+
 ## 13. Offen
 
 - **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens).
 - Azure-Hosting (Bicep, GitHub OIDC, Azure SQL, Blob Storage) ist geplant, aber nicht angelegt; es entstehen erst nach Freigabe Kosten.
 - Zentraler Login für alle DMZ-Apps (Entra External ID) statt eigener Konten.
 - Optional: Termine auf die WordPress-Webseite spiegeln (REST-API, Schalter je Termin).
-- Bilder zu Beiträgen, Zahlungsabwicklung, Gebetserinnerungen, Kurse und Ehrenamt.
+- Kurse und Ehrenamt.
+- Bilder liegen in der Datenbank (bis 3 MB); bei vielen Bildern auf Blob Storage umstellen. Das Wiederholen erzeugt Nachrichten erst, wenn Push eingerichtet ist (Firebase/FCM).
+- Adhan-Aufnahme braucht eine geprüfte, frei lizenzierte Quelle.
+- Adhan-Aufnahme (frei lizenziert) fehlt; Erinnerungen und 
 - Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.
-- iOS-Build und Store-Veröffentlichung nicht geprüft.
+- iOS-Build und Store-Veröffentlichung nicht geprüft; iOS-Widgets (WidgetKit) fehlen.

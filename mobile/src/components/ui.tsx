@@ -52,13 +52,17 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, busy,
 }
 
 /** Auswahl-Chip (Filterleiste). */
-export function Chip({ label, active, onPress, count }: { label: string; active: boolean; onPress: () => void; count?: number }) {
+/** `onDark`: Auswahl auf dunklem Grund (z. B. im Spendenfeld); aktiv = beige. */
+export function Chip({ label, active, onPress, count, onDark }: { label: string; active: boolean; onPress: () => void; count?: number; onDark?: boolean }) {
   const { colors } = useTheme();
+  const bg = onDark ? (active ? colors.accent : 'transparent') : active ? colors.fill : colors.card;
+  const bd = onDark ? (active ? colors.accent : 'rgba(255,255,255,0.45)') : active ? colors.fill : colors.border;
+  const fg = onDark ? (active ? '#222C33' : '#FFFFFF') : active ? colors.onFill : colors.text;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={label} onPress={onPress}
       style={{ minHeight: touch, justifyContent: 'center' }}>
-      <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.fill : colors.card, borderWidth: 1, borderColor: active ? colors.fill : colors.border }}>
-        <Text style={{ fontWeight: '500', fontSize: 14 }} color={active ? colors.onFill : colors.text}>{label}{count ? ` · ${count}` : ''}</Text>
+      <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: 1, borderColor: bd }}>
+        <Text style={{ fontWeight: '500', fontSize: 14 }} color={fg}>{label}{count ? ` · ${count}` : ''}</Text>
       </View>
     </Pressable>
   );
@@ -141,14 +145,14 @@ export function SectionTitle({ children }: { children: string }) {
   return <Text v="label" color={colors.muted} style={{ fontSize: 13, marginHorizontal: 4, marginBottom: 8 }} accessibilityRole="header">{children}</Text>;
 }
 
-export function Field({ label, value, onChangeText, placeholder, multiline, secure, keyboard, autoCapitalize = 'none', error, hint, maxLength }: {
-  label: string; value: string; onChangeText: (t: string) => void; placeholder?: string; multiline?: boolean; secure?: boolean;
+export function Field({ label, value, onChangeText, placeholder, multiline, secure, keyboard, autoCapitalize = 'none', error, hint, maxLength, labelColor }: {
+  labelColor?: string; label: string; value: string; onChangeText: (t: string) => void; placeholder?: string; multiline?: boolean; secure?: boolean;
   keyboard?: 'default' | 'email-address' | 'numeric'; autoCapitalize?: 'none' | 'sentences' | 'words'; error?: string | null; hint?: string; maxLength?: number;
 }) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: 6 }}>
-      <Text v="small" color={colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
+      <Text v="small" color={labelColor ?? colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
       <TextInput accessibilityLabel={label} aria-label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted}
         multiline={multiline} secureTextEntry={secure} keyboardType={keyboard} autoCapitalize={autoCapitalize} autoCorrect={false} maxLength={maxLength}
         style={{ minHeight: multiline ? 120 : touch, textAlignVertical: multiline ? 'top' : 'center', paddingHorizontal: space.md, paddingVertical: multiline ? space.md : 0, borderRadius: radius.md, borderWidth: 1, borderColor: error ? colors.error : colors.border, backgroundColor: colors.card, color: colors.text, fontFamily: fonts.regular, fontSize: 15 }} />
@@ -159,37 +163,44 @@ export function Field({ label, value, onChangeText, placeholder, multiline, secu
 }
 
 /** Auswahlfeld im ComboBox-Standard (CLAUDE.md): kompaktes Feld, Antippen öffnet die Liste, Auswahl schließt sie. */
-export function Select<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+export function Select<T extends string>({ label, value, options, onChange, labelColor }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; labelColor?: string }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
   const current = options.find((o) => o.value === value)?.label ?? '';
   return (
     <View style={{ gap: 6 }}>
-      <Text v="small" color={colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
+      <Text v="small" color={labelColor ?? colors.muted} style={{ fontWeight: '600' }}>{label}</Text>
       <Pressable accessibilityRole="combobox" accessibilityLabel={`${label}: ${current}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)}
         style={{ minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text v="bodyLg">{current}</Text>
         <Icon name="chevronDown" size={18} color={colors.muted} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Auswahl schließen" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={() => setOpen(false)}>
-          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + space.md, paddingTop: space.sm }}>
-            <Text v="h3" style={{ padding: space.lg }} accessibilityRole="header">{label}</Text>
-            <ScrollView style={{ maxHeight: 360 }}>
-              {options.map((o) => (
-                <Pressable key={o.value} accessibilityRole="menuitem" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }}
-                  onPress={() => { onChange(o.value); setOpen(false); }}
-                  style={{ minHeight: touch, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: o.value === value ? colors.tint : 'transparent' }}>
-                  <Text v="bodyLg" style={{ fontWeight: o.value === value ? '600' : '400' }}>{o.label}</Text>
-                  {o.value === value ? <Icon name="check" size={18} color={colors.brand} /> : null}
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
+      <OptionSheet visible={open} title={label} options={options} value={value} onSelect={(v) => { onChange(v); setOpen(false); }} onClose={() => setOpen(false)} />
     </View>
+  );
+}
+
+/** Auswahlliste von unten (wird von `Select` und von der Erinnerungsart je Gebet benutzt). */
+export function OptionSheet<T extends string>({ visible, title, options, value, onSelect, onClose }: { visible: boolean; title: string; options: { value: T; label: string }[]; value: T; onSelect: (v: T) => void; onClose: () => void }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="Auswahl schließen" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={onClose}>
+        <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + space.md, paddingTop: space.sm }}>
+          <Text v="h3" style={{ padding: space.lg }} accessibilityRole="header">{title}</Text>
+          <ScrollView style={{ maxHeight: 360 }}>
+            {options.map((o) => (
+              <Pressable key={o.value} accessibilityRole="menuitem" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }} onPress={() => onSelect(o.value)}
+                style={{ minHeight: touch, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: o.value === value ? colors.tint : 'transparent' }}>
+                <Text v="bodyLg" style={{ fontWeight: o.value === value ? '600' : '400' }}>{o.label}</Text>
+                {o.value === value ? <Icon name="check" size={18} color={colors.brand} /> : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </Pressable>
+    </Modal>
   );
 }
 

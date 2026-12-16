@@ -5,13 +5,13 @@ import { useTheme } from '../theme/appearance';
 import { Icon, IconName } from './Icon';
 import { Text } from './ui';
 
-export type TabName = 'start' | 'prayer' | 'calendar' | 'donate' | 'profile';
+export type TabName = 'start' | 'prayer' | 'read' | 'calendar' | 'donate' | 'profile';
 export const TABS: { id: TabName; label: string; icon: IconName }[] = [
-  { id: 'start', label: 'Start', icon: 'home' }, { id: 'prayer', label: 'Gebet', icon: 'prayer' }, { id: 'calendar', label: 'Kalender', icon: 'calendar' },
+  { id: 'start', label: 'Start', icon: 'home' }, { id: 'prayer', label: 'Gebet', icon: 'prayer' }, { id: 'read', label: 'Lesen', icon: 'book' }, { id: 'calendar', label: 'Kalender', icon: 'calendar' },
   { id: 'donate', label: 'Spenden', icon: 'heart' }, { id: 'profile', label: 'Profil', icon: 'user' },
 ];
 
-/** Untere Leiste mit fünf Reitern: Start, Gebet, Kalender, Spenden, Profil (Kreise entfallen, README Abschnitt 3). */
+/** Untere Leiste mit sechs Reitern: Start, Gebet, Lesen, Kalender, Spenden, Profil (Kreise entfallen, README Abschnitt 3). */
 export function TabBar({ active, onSelect, badge }: { active: TabName; onSelect: (t: TabName) => void; badge?: TabName | null }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

@@ -1,0 +1,126 @@
+import { formatCents, percent } from './format';
+import { isPrayer } from './prayer';
+import { berlinParts, formatTime, monthName, weekdayShort } from './time';
+import { Campaign, PrayerDay, Post } from './types';
+
+/**
+ * Inhalte der Homescreen-Widgets (README, Abschnitt 15), ohne UI und ohne Android-Bezug, damit sie testbar sind.
+ * Die Widgets zeigen nur fertige Texte; gerechnet wird ausschließlich hier.
+ */
+export type WidgetPrayer = { id: string; name: string; time: string; isNext: boolean };
+/** `until`: Ende (sonst Beginn) als ISO, damit ein gespeicherter Stand vergangene Termine aussortieren kann. */
+export type WidgetEvent = { id: string; until: string; title: string; weekday: string; day: string; month: string; time: string; place: string | null };
+export type WidgetModel = {
+  /** Zeitpunkt der Berechnung (ISO), zur Fehlersuche und für die Anzeige „Stand“. */
+  computedAt: string;
+  prayer: {
+    placeName: string;
+    /** „Di, 15.12.“ */
+    dateLabel: string;
+    next: WidgetPrayer | null;
+    /** Wahr, wenn das nächste Gebet schon zum Folgetag gehört (nach Ischa). */
+    nextIsTomorrow: boolean;
+    /** Das Gebet nach dem nächsten, z. B. „danach Maghrib 16:23“. */
+    after: WidgetPrayer | null;
+    /** Die fünf Gebete des Tages, an dem das nächste Gebet liegt. */
+    times: WidgetPrayer[];
+  } | null;
+  campaign: { id: string; title: string; percent: number; raisedText: string; goalText: string } | null;
+  events: WidgetEvent[];
+};
+
+export type WidgetInput = {
+  now: number;
+  placeName: string;
+  today: PrayerDay | null;
+  tomorrow: PrayerDay | null;
+  campaigns: Campaign[] | null;
+  events: Post[] | null;
+};
+
+const p2 = (n: number) => String(n).padStart(2, '0');
+const MAX_EVENTS = 3;
+
+function prayerPart(input: WidgetInput): WidgetModel['prayer'] {
+  const { today, tomorrow, now } = input;
+  if (!today) return null;
+  const upcoming = (day: PrayerDay) => day.times.filter(isPrayer).filter((t) => new Date(t.at).getTime() > now);
+  let day = today;
+  let rest = upcoming(today);
+  let nextIsTomorrow = false;
+  if (rest.length === 0 && tomorrow) { day = tomorrow; rest = upcoming(tomorrow); nextIsTomorrow = true; }
+  const next = rest[0] ?? null;
+  const after = rest[1] ?? (nextIsTomorrow || !tomorrow ? null : tomorrow.times.filter(isPrayer)[0] ?? null);
+  const [y, m, d] = day.date.split('-').map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const toWidget = (t: { id: string; name: string; time: string }): WidgetPrayer => ({ id: t.id, name: t.name, time: t.time, isNext: t.id === next?.id });
+  return {
+    placeName: input.placeName,
+    dateLabel: `${weekdayShort(wd)}, ${p2(d)}.${p2(m)}.`,
+    next: next ? toWidget(next) : null,
+    nextIsTomorrow,
+    after: after ? { ...toWidget(after), isNext: false } : null,
+    times: day.times.filter(isPrayer).map(toWidget),
+  };
+}
+
+/** Laufende Aktion mit dem größten offenen Rest zuerst; abgelaufene und erreichte Ziele treten zurück. */
+function campaignPart(campaigns: Campaign[] | null, now: number): WidgetModel['campaign'] {
+  const open = (campaigns ?? []).filter((c) => c.active && c.goalCents > 0 && (!c.endsAt || new Date(c.endsAt).getTime() > now));
+  if (open.length === 0) return null;
+  const unfinished = open.filter((c) => c.raisedCents < c.goalCents);
+  const c = (unfinished.length ? unfinished : open)[0];
+  return { id: c.id, title: c.title, percent: percent(c.raisedCents, c.goalCents), raisedText: formatCents(c.raisedCents), goalText: formatCents(c.goalCents) };
+}
+
+function eventsPart(events: Post[] | null, now: number): WidgetEvent[] {
+  return (events ?? [])
+    .filter((e) => e.startsAt && new Date(e.endsAt ?? e.startsAt).getTime() > now)
+    .sort((a, b) => new Date(a.startsAt!).getTime() - new Date(b.startsAt!).getTime())
+    .slice(0, MAX_EVENTS)
+    .map((e) => {
+      const p = berlinParts(e.startsAt!);
+      return { id: e.id, until: e.endsAt ?? e.startsAt!, title: e.title, weekday: weekdayShort(p.weekday).toUpperCase(), day: String(p.day), month: monthName(p.month0).slice(0, 3), time: formatTime(e.startsAt!), place: e.place };
+    });
+}
+
+/** Termine eines gespeicherten Stands, die noch nicht vorbei sind. */
+export const upcomingEvents = (events: WidgetEvent[], now: number) => events.filter((e) => new Date(e.until).getTime() > now);
+
+export function buildWidgetModel(input: WidgetInput): WidgetModel {
+  return {
+    computedAt: new Date(input.now).toISOString(),
+    prayer: prayerPart(input),
+    campaign: campaignPart(input.campaigns, input.now),
+    events: eventsPart(input.events, input.now),
+  };
+}
+
+/** Gespeicherten Stand prüfen; unlesbar oder unvollständig → null (dann zeigt das Widget den Leerzustand). */
+export function parseWidgetModel(raw: string | null): WidgetModel | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<WidgetModel>;
+    if (typeof v.computedAt !== 'string' || !Array.isArray(v.events) || !('campaign' in v) || !('prayer' in v)) return null;
+    return v as WidgetModel;
+  } catch { return null; }
+}
+
+/** Ein Tipp auf ein Widget öffnet `dmz-community://tab/<reiter>`; liefert den Reiter oder null. */
+export type WidgetTab = 'prayer' | 'donate' | 'calendar' | 'start';
+export function tabFromWidgetUrl(url: string | null | undefined): WidgetTab | null {
+  const m = url?.match(/^dmz-community:\/\/tab\/(prayer|donate|calendar|start)(?:[/?#]|$)/);
+  return m ? (m[1] as WidgetTab) : null;
+}
+
+/** Kategorie der Familiennachrichten (Backend: PushLink.FamilyCategory) mit den Schnellaktionen. */
+export const FAMILY_CATEGORY = 'family';
+export const ACTION_MABRUK = 'mabruk';
+export const ACTION_OPEN = 'open';
+
+/** Beitrags-ID aus den Daten einer Mitteilung, nur für Familiennachrichten; sonst null. */
+export function mabrukPostId(data: unknown): string | null {
+  if (!data || typeof data !== 'object') return null;
+  const d = data as Record<string, unknown>;
+  return d.kind === 'family' && typeof d.postId === 'string' && d.postId.length > 0 && d.postId.length <= 64 ? d.postId : null;
+}

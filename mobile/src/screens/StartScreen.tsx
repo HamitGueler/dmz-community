@@ -7,9 +7,10 @@ import { HeaderBand, Screen } from '../components/Screen';
 import { Avatar, Chip, Empty, ErrorState, Loading, Notice, Text } from '../components/ui';
 import { useToast } from '../components/feedback';
 import { useLoad } from '../data/useLoad';
+import { useSettings } from '../data/settings';
 import { initials } from '../domain/format';
 import { nextPrayer } from '../domain/prayer';
-import { FeedFilter, feedFilters, isAdmin, matchesFilter } from '../domain/rules';
+import { FeedFilter, feedFilters, canEdit, matchesFilter } from '../domain/rules';
 import { dayKey, untilText } from '../domain/time';
 import { Post, PrayerDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
@@ -29,14 +30,21 @@ export function StartScreen() {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
 
+  const { settings } = useSettings();
+  const place = settings.location;
+  const at = useMemo(() => ({ lat: place.lat, lon: place.lon }), [place.lat, place.lon]);
   const today = dayKey(new Date(now).toISOString());
   const prayer = useLoad<{ day: PrayerDay; tomorrow: PrayerDay | null }>(async () => {
-    const day = await api.prayerTimes(today);
+    const day = await api.prayerTimes(today, at);
     const done = nextPrayer(day, Date.now()) === null;
     if (!done) return { day, tomorrow: null };
     const t = new Date(Date.now() + 24 * 3600_000);
-    return { day, tomorrow: await api.prayerTimes(dayKey(t.toISOString())) };
-  }, [api, today]);
+    return { day, tomorrow: await api.prayerTimes(dayKey(t.toISOString()), at) };
+  }, [api, today, at.lat, at.lon]);
+
+  const tomorrow = dayKey(new Date(now + 24 * 3600_000).toISOString());
+  const special = useLoad(() => api.specialDays(today, tomorrow), [api, today]);
+  const specialToday = (special.data ?? []).filter((d) => d.kind !== 'info').slice(0, 2);
 
   const next = useMemo(() => {
     if (!prayer.data) return null;
@@ -44,8 +52,6 @@ export function StartScreen() {
   }, [prayer.data, now]);
 
   const react = useCallback(async (post: Post) => {
-    if (!profile) { toast.notify('Bitte melde dich an, um zu reagieren.'); nav.push({ name: 'login' }); return; }
-    if (profile.status !== 'active') { toast.notify('Nur aktive Mitglieder können reagieren. Dein Konto wartet auf Freischaltung.'); return; }
     try { await api.toggleReaction(post.id); posts.refresh(); }
     catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); }
   }, [api, profile, nav, toast, posts]);
@@ -53,6 +59,11 @@ export function StartScreen() {
   const items = (posts.data ?? []).filter((p) => matchesFilter(p, filter));
   const showCampaigns = filter === 'all' || filter === 'donate';
   const camp = campaigns.data ?? [];
+  // Beiträge und Spendenaktionen in einer Liste nach Veröffentlichung; „Erneut anzeigen“ setzt den Eintrag wieder nach oben.
+  const feed = [
+    ...items.map((post) => ({ type: 'post' as const, at: post.publishedAt, post })),
+    ...(showCampaigns ? camp.map((campaign) => ({ type: 'campaign' as const, at: campaign.publishedAt, campaign })) : []),
+  ].sort((a, b) => b.at.localeCompare(a.at));
 
   const header = (
     <HeaderBand>
@@ -87,6 +98,11 @@ export function StartScreen() {
           {feedFilters.map((f) => <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
         </ScrollView>
 
+        {specialToday.map((d) => (
+          <Pressable key={`${d.date}-${d.id}`} accessibilityRole="button" accessibilityLabel={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}`} onPress={() => nav.switchTab('read')}>
+            <Notice icon="calendar" text={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}. ${d.hint}`} />
+          </Pressable>
+        ))}
         {!profile ? <Notice text="Du siehst die öffentlichen Beiträge. Aktive Mitglieder sehen nach der Anmeldung mehr, zum Beispiel die Gemeindereise und die Unterrichtskreise." /> : null}
         {profile?.status === 'pending' ? <Notice icon="clock" text="Dein Konto wartet auf Freischaltung durch die Verwaltung. Danach siehst du hier auch die Beiträge für aktive Mitglieder." /> : null}
 
@@ -94,17 +110,14 @@ export function StartScreen() {
         {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
         {posts.data && items.length === 0 && !(showCampaigns && camp.length) ? <Empty title="Noch nichts hier" hint="Neue Beiträge der Gemeinde erscheinen an dieser Stelle." /> : null}
 
-        {items.map((p, i) => (
-          <React.Fragment key={p.id}>
-            <PostCard post={p} onReact={() => react(p)} />
-            {filter === 'all' && i === 2 && camp[0] ? <CampaignTeaser campaign={camp[0]} onPress={() => nav.switchTab('donate')} /> : null}
-          </React.Fragment>
+        {feed.map((f) => f.type === 'post' ? (
+          <PostCard key={f.post.id} post={f.post} onReact={() => react(f.post)} onOpen={() => nav.push({ name: 'postDetail', id: f.post.id })} />
+        ) : (
+          <CampaignTeaser key={f.campaign.id} campaign={f.campaign} onPress={() => nav.push({ name: 'campaignDetail', id: f.campaign.id })} />
         ))}
-        {filter === 'donate' ? camp.map((c) => <CampaignTeaser key={c.id} campaign={c} onPress={() => nav.switchTab('donate')} />) : null}
-        {filter === 'all' && items.length < 3 && camp[0] ? <CampaignTeaser campaign={camp[0]} onPress={() => nav.switchTab('donate')} /> : null}
-        <View style={{ height: isAdmin(profile) ? 72 : 0 }} />
+        <View style={{ height: canEdit(profile) ? 72 : 0 }} />
       </Screen>
-      {isAdmin(profile) ? (
+      {canEdit(profile) ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Beitrag veröffentlichen" onPress={() => nav.push({ name: 'post' })}
           style={{ position: 'absolute', right: 18, bottom: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
           <Icon name="plus" size={24} color="#2F404C" />

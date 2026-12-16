@@ -9,7 +9,7 @@ Die README ist die einzige fachliche und technische Quelle. Vor jeder Änderung 
 
 ## Mobile (`mobile/`)
 - Expo 54, React Native 0.81, TypeScript strict. Prüfen mit `npm run typecheck` und `npm test`.
-- Struktur: `src/theme` (Designsystem), `src/domain` (Modell und Regeln, ohne UI), `src/data`, `src/auth`, `src/components`, `src/navigation`, `src/screens`.
+- Struktur: `src/theme` (Designsystem), `src/domain` (Modell und Regeln, ohne UI), `src/data`, `src/auth`, `src/components`, `src/navigation`, `src/screens`, `src/widgets` (Android-Homescreen-Widgets, README Abschnitt 15; keine Hooks, keine Fragmente).
 - Farben, Abstände und Typografie nur aus `src/theme`. Auswahlfelder immer mit `Select` (ComboBox-Standard), keine Radiobutton-Listen.
 - Geld immer als ganzzahlige Cent; Formatierung und Parsing über `src/domain/format.ts`.
 - Im verbundenen Modus entscheidet nur das Backend, was jemand sehen darf. `canSee` in `src/domain/rules.ts` gilt nur für den Demo-Modus.

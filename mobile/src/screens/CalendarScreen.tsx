@@ -5,6 +5,8 @@ import { Screen, PageTitle } from '../components/Screen';
 import { Badge, Card, Chip, Empty, ErrorState, Loading, Notice, Text } from '../components/ui';
 import { useLoad } from '../data/useLoad';
 import { berlinParts, berlinToIso, daysInMonth, dayKey, firstWeekdayMonday0, formatDayLong, formatTime, monthName, todayKey } from '../domain/time';
+import { hijriText } from '../domain/hijri';
+import { Day, specialDaysBetween } from '../domain/specialDays';
 import { Post } from '../domain/types';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
@@ -37,6 +39,13 @@ export function CalendarScreen() {
     return m;
   }, [shown]);
 
+  const special = useMemo(() => {
+    const m = new Map<string, Day[]>();
+    for (const d of specialDaysBetween(`${ym.y}-${pad(ym.m + 1)}-01`, `${ym.y}-${pad(ym.m + 1)}-${pad(daysInMonth(ym.y, ym.m))}`)) m.set(d.date, [...(m.get(d.date) ?? []), d]);
+    return m;
+  }, [ym]);
+  const isMajor = (d: Day) => d.id !== 'mon-thu' && d.id !== 'friday';
+
   const lead = firstWeekdayMonday0(ym.y, ym.m);
   const count = daysInMonth(ym.y, ym.m);
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
@@ -44,6 +53,7 @@ export function CalendarScreen() {
   const today = todayKey();
   const shiftMonth = (d: number) => { const t = ym.y * 12 + ym.m + d; setYm({ y: Math.floor(t / 12), m: t % 12 }); setCategory('Alle'); };
   const dayEvents = byDay.get(selected) ?? [];
+  const daySpecial = special.get(selected) ?? [];
   const keyFor = (d: number) => `${ym.y}-${pad(ym.m + 1)}-${pad(d)}`;
   const selectedIso = berlinToIso(Number(selected.slice(0, 4)), Number(selected.slice(5, 7)) - 1, Number(selected.slice(8, 10)), 12, 0)!;
 
@@ -70,10 +80,11 @@ export function CalendarScreen() {
               const k = keyFor(d), sel = k === selected, isToday = k === today;
               const evs = byDay.get(k) ?? [];
               return (
-                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${d}. ${monthName(ym.m)}, ${evs.length} Termine`}
+                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${d}. ${monthName(ym.m)}, ${evs.length} Termine${(special.get(k) ?? []).some(isMajor) ? ', besonderer Tag' : ''}`}
                   onPress={() => setSelected(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: radius.md, backgroundColor: sel ? colors.fill : 'transparent', borderWidth: isToday && !sel ? 2 : 0, borderColor: colors.gold }}>
                   <Text style={{ fontSize: 15, fontWeight: sel || isToday ? '700' : '400', fontVariant: ['tabular-nums'] }} color={sel ? colors.onFill : isToday ? colors.brand : colors.text}>{d}</Text>
                   <View style={{ flexDirection: 'row', gap: 3, height: 5 }}>
+                    {(special.get(k) ?? []).some(isMajor) ? <View style={{ width: 5, height: 5, borderRadius: 1, transform: [{ rotate: '45deg' }], backgroundColor: sel ? colors.onFill : colors.success }} /> : null}
                     {evs.slice(0, 3).map((e, j) => <View key={j} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: sel ? colors.onFill : e.visibility === 'members' ? colors.gold : colors.brand }} />)}
                   </View>
                 </Pressable>
@@ -84,13 +95,22 @@ export function CalendarScreen() {
         <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center', paddingTop: 6 }}>
           <Legend color={colors.brand} label="Öffentlich" />
           <Legend color={colors.gold} label="Nur Mitglieder" />
+          <Legend color={colors.success} label="Besonderer Tag" />
         </View>
       </Card>
 
       <Text v="h3" style={{ marginHorizontal: 4, marginTop: 4 }} accessibilityRole="header">{formatDayLong(selectedIso)}{selected === today ? ' · Heute' : ''}</Text>
+      <Text v="small" color={colors.muted} style={{ marginHorizontal: 4, marginTop: -8 }}>{hijriText(Number(selected.slice(0, 4)), Number(selected.slice(5, 7)), Number(selected.slice(8, 10)))}</Text>
+      {daySpecial.map((d) => (
+        <Card key={`${d.date}-${d.id}`} tone="muted" style={{ gap: 4, padding: 14 }}>
+          <Text v="bodyLg" style={{ fontWeight: '600' }}>{d.title}</Text>
+          <Text v="small" color={colors.textSoft}>{d.hint}</Text>
+          {d.verse ? <Text v="caption" color={colors.muted}>Empfohlener Vers: Koran {d.verse}, mehr unter „Lesen“ › Besondere Tage</Text> : null}
+        </Card>
+      ))}
       {events.loading && !events.data ? <Loading /> : null}
       {events.error && !events.data ? <ErrorState message={events.error} onRetry={events.reload} /> : null}
-      {events.data && dayEvents.length === 0 ? <Empty title="An diesem Tag ist nichts geplant." /> : null}
+      {events.data && dayEvents.length === 0 && daySpecial.length === 0 ? <Empty title="An diesem Tag ist nichts geplant." /> : null}
       {dayEvents.map((e) => (
         <Card key={e.id} style={{ flexDirection: 'row', gap: 14, padding: 14 }}>
           <View style={{ width: 56 }}>
