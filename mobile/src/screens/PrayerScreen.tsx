@@ -130,7 +130,7 @@ export function PrayerScreen() {
         value={sheetFor && settings.alerts[sheetFor] !== 'off' ? (settings.alerts[sheetFor] as Exclude<AlertMode, 'off'>) : settings.alertStyle}
         onSelect={(m) => { if (sheetFor) setOne(sheetFor, m); setSheetFor(null); }} onClose={() => setSheetFor(null)} />
       <Text v="caption" color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: space.lg }}>
-        Berechnet nach der Methode der Muslimischen Weltliga für Berlin. Kleine Abweichungen zum Gebetsplan der Gemeinde sind möglich; maßgeblich ist der Aushang.
+        Berechnet nach der Methode der Muslimischen Weltliga für deinen Standort. Kleine Abweichungen zum Gebetsplan der Gemeinde sind möglich; maßgeblich ist der Aushang.
       </Text>
     </Screen>
   );
