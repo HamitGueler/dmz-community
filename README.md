@@ -22,7 +22,9 @@ Die App läuft ohne Server im **Demo-Modus** mit Beispieldaten (Abschnitt 7). Ei
 | Gast | jeder, ohne Konto | öffentliche Beiträge, Termine, Gebetszeiten und Spendenaktionen sehen |
 | Wartend | registriert, noch nicht freigeschaltet | wie Gast |
 | Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge und Termine „nur aktive Mitglieder“ sehen und darauf reagieren |
-| Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6) |
+| Redaktion | aktives Mitglied mit Rolle Redaktion | Beiträge, Termine und Spendenaktionen anlegen, ändern, erneut anzeigen |
+| Kasse | aktives Mitglied mit Rolle Kasse | eingegangene Spenden erfassen |
+| Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6), auch Mitglieder, Rollen, Fehlerprotokoll |
 | Gesperrt | von der Verwaltung gesperrt | wie Gast, Anmeldung nicht mehr möglich |
 
 Tabs: **Start**, **Gebet**, **Kalender**, **Spenden**, **Profil**. Den früheren Tab „Kreise“ gibt es nicht mehr; Unterrichtskreise und Gemeindereise sind Termine und Beiträge mit der Sichtbarkeit „nur aktive Mitglieder“.
@@ -64,12 +66,15 @@ Kompromiss: Das ist bewusst schlicht und austauschbar. Langfristig soll ein zent
 
 ## 6. Verwaltung
 
-Nur für Admins, in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
+Für Admin, Redaktion und Kasse (je nach Rolle sichtbar), in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
 
 1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion, Spende erfassen. Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“. **Spenden:** Die Verwaltung legt Aktionen mit Ziel an und erfasst eingegangene Spenden einzeln (Betrag, optional Notiz ohne Spendernamen). Stand und Spendenzahl berechnet das Backend; sie sind nicht frei editierbar, damit sie später aus echten Zahlen (Bankexport) gespeist werden können.
 2. **Neue Mitglieder zur Freigabe:** Freischalten oder Ablehnen mit einem Tipp.
 3. **Zuletzt veröffentlicht:** antippen zum Bearbeiten oder Löschen.
-4. **Mitglieder:** Liste mit Freischalten, Sperren, Admin-Rolle. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
+4. **Mitglieder:** Liste mit Freischalten, Sperren und Rolle (Mitglied, Redaktion, Kasse, Admin). Wartende und gesperrte Nutzer sind „normale Nutzer“ ohne Rolle; eine Rolle gibt es erst für aktive Mitglieder.
+5. **Fehlerprotokoll (nur Admin):** Fehler der App (Darstellung, Abstürze, ohne persönliche Daten) und unbehandelte Fehler des Servers, neueste zuerst, mit Details und Leeren.
+
+**Detailseiten und Inhalte:** Ein Tipp auf einen Beitrag oder eine Spendenaktion öffnet die Detailseite mit ausführlichem Text (Markdown: Überschrift `##`, fett `**`, Liste `-`, Zitat `>`, Link, Bild `![](dmzimg:ID)`), Titelbild, Links (Buch, Gelehrter …) und YouTube-Video (Link zur YouTube-App). Bilder lädt die Redaktion aus der Galerie hoch (JPEG, PNG, WebP, GIF, bis 3 MB). **Erneut anzeigen:** Knopf auf der Detailseite, rückt den Eintrag auf der Startseite nach oben, optional mit neuer Nachricht; Zusagen und Text bleiben. **Automatisch wiederholen:** je Eintrag jede Woche, alle 2, 3, 4 Wochen oder täglich ab einem Datum, mit Uhrzeit (Beispiel: Freitagabend-Erinnerung). Spendenaktionen stehen auf der Startseite nach ihrem Veröffentlichungsdatum zwischen den Beiträgen. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
 
 Änderungen prüfen die Version des Eintrags; wurde er inzwischen geändert, antwortet das Backend mit 409 und die App bittet um Neuladen. Termine werden mit Datum (TT.MM.JJJJ) und Uhrzeit (HH:MM) in Berliner Zeit eingegeben.
 
@@ -194,7 +199,8 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - Azure-Hosting (Bicep, GitHub OIDC, Azure SQL, Blob Storage) ist geplant, aber nicht angelegt; es entstehen erst nach Freigabe Kosten.
 - Zentraler Login für alle DMZ-Apps (Entra External ID) statt eigener Konten.
 - Optional: Termine auf die WordPress-Webseite spiegeln (REST-API, Schalter je Termin).
-- Bilder zu Beiträgen, Kurse und Ehrenamt. 
+- Kurse und Ehrenamt.
+- Bilder liegen in der Datenbank (bis 3 MB); bei vielen Bildern auf Blob Storage umstellen. Das Wiederholen erzeugt Nachrichten erst, wenn Push eingerichtet ist (Firebase/FCM).
 - Adhan-Aufnahme braucht eine geprüfte, frei lizenzierte Quelle.
 - Adhan-Aufnahme (frei lizenziert) fehlt; Erinnerungen und 
 - Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.

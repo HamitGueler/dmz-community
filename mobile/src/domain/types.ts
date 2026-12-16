@@ -1,31 +1,37 @@
 /** Modell der App, spiegelt die API (backend/DMZ.Community.Api/Endpoints/Dtos.cs). */
 export type Visibility = 'public' | 'members';
 export type PostKind = 'news' | 'event' | 'family' | 'condolence';
-export type UserRole = 'member' | 'admin';
+export type UserRole = 'member' | 'admin' | 'editor' | 'treasurer';
 export type MemberStatus = 'pending' | 'active' | 'blocked';
 
 export type Profile = { id: string; email: string; displayName: string; role: UserRole; status: MemberStatus };
 export type Session = { token: string; profile: Profile };
 
+/** Ausführliche Inhalte eines Beitrags oder einer Aktion (Detailseite) und der Rhythmus für „Erneut anzeigen“. */
+export type LinkItem = { title: string | null; url: string | null };
+export type Rich = { details: string | null; imageId: string | null; links: LinkItem[]; youtubeId: string | null; repeatEveryDays: number | null; nextRepeatAt: string | null };
+export type RichInput = { details: string | null; imageId: string | null; links: LinkItem[]; youtube: string | null; repeatEveryDays: number | null; nextRepeatAt: string | null };
+export const EMPTY_RICH: Rich = { details: null, imageId: null, links: [], youtubeId: null, repeatEveryDays: null, nextRepeatAt: null };
+
 export type Post = {
   id: string; kind: PostKind; title: string; body: string; visibility: Visibility; publishedAt: string;
   startsAt: string | null; endsAt: string | null; place: string | null; category: string | null;
-  version: number; reactionCount: number; reacted: boolean;
+  version: number; reactionCount: number; reacted: boolean; rich: Rich;
 };
 
 /** Eingabe der Verwaltung. `startsAt`/`endsAt` als ISO-Zeit (UTC). */
 export type PostInput = {
   kind: PostKind; title: string; body: string; visibility: Visibility; startsAt: string | null; endsAt: string | null;
-  place: string | null; category: string | null; version: number | null; notify: boolean;
+  place: string | null; category: string | null; version: number | null; notify: boolean; rich?: RichInput;
 };
 
 /** Geld immer als ganzzahlige Cent. */
 export type Campaign = {
   id: string; title: string; description: string | null; goalCents: number; raisedCents: number; donorCount: number;
-  endsAt: string | null; active: boolean; version: number;
+  endsAt: string | null; active: boolean; version: number; publishedAt: string; rich: Rich;
 };
 /** Stand und Zahl der Spenden berechnet der Server aus den erfassten Einzelspenden; sie werden nie von Hand eingetragen. */
-export type CampaignInput = Omit<Campaign, 'id' | 'version' | 'raisedCents' | 'donorCount'> & { version: number | null };
+export type CampaignInput = Omit<Campaign, 'id' | 'version' | 'raisedCents' | 'donorCount' | 'publishedAt' | 'rich'> & { version: number | null; rich?: RichInput };
 export type Donation = { id: string; campaignId: string | null; amountCents: number; donatedAt: string; note: string | null };
 export type DonationInput = { campaignId: string | null; amountCents: number; donatedAt: string | null; note: string | null };
 
@@ -42,3 +48,5 @@ export type Info = {
 
 export type Member = { id: string; email: string; displayName: string; role: UserRole; status: MemberStatus; createdAt: string };
 export type Summary = { members: number; pending: number; posts: number; campaigns: number };
+
+export type ErrorEntry = { id: string; at: string; source: 'app' | 'server'; message: string; detail: string | null; where: string | null };

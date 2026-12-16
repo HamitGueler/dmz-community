@@ -125,7 +125,14 @@ export function CondolenceCard({ post, onReact }: { post: Post; onReact: () => v
   );
 }
 
-export function PostCard({ post, onReact }: { post: Post; onReact: () => void }) {
+/** Antippen öffnet die Detailseite; Zusagen und Mabruk bleiben eigene Knöpfe. */
+export function PostCard({ post, onReact, onOpen }: { post: Post; onReact: () => void; onOpen?: () => void }) {
+  const card = <PostCardBody post={post} onReact={onReact} />;
+  if (!onOpen) return card;
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${post.title}. Details öffnen`} onPress={onOpen}>{card}</Pressable>;
+}
+
+function PostCardBody({ post, onReact }: { post: Post; onReact: () => void }) {
   switch (post.kind) {
     case 'event': return <EventCard post={post} onReact={onReact} />;
     case 'family': return <FamilyCard post={post} onReact={onReact} />;

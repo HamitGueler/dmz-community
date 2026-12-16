@@ -1,11 +1,12 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import { reportError } from '../data/errorReport';
 
 /** Letzte Sicherung: ein Darstellungsfehler zeigt eine Meldung statt eines weißen Bildschirms. */
 export class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: Error) { console.error('Darstellungsfehler', error); }
+  componentDidCatch(error: Error) { console.error('Darstellungsfehler', error); reportError(error, 'Darstellung'); }
   render() {
     if (!this.state.failed) return this.props.children;
     return (

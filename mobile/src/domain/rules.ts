@@ -1,4 +1,4 @@
-import { MemberStatus, Post, PostKind, Profile, Visibility } from './types';
+import { MemberStatus, UserRole, Post, PostKind, Profile, Visibility } from './types';
 
 /**
  * Anzeige-Regeln. Was jemand sehen darf, entscheidet im verbundenen Modus nur das Backend
@@ -6,6 +6,12 @@ import { MemberStatus, Post, PostKind, Profile, Visibility } from './types';
  */
 export const isActiveMember = (p: Profile | null | undefined) => p?.status === 'active';
 export const isAdmin = (p: Profile | null | undefined) => p?.status === 'active' && p.role === 'admin';
+const active = (p: Profile | null | undefined) => p?.status === 'active' ? p.role : null;
+/** Redaktion schreibt Beiträge, Kasse erfasst Spenden, Admin darf alles; jeder dieser Zugänge öffnet die Verwaltung. */
+export const canEdit = (p: Profile | null | undefined) => { const r = active(p); return r === 'admin' || r === 'editor'; };
+export const canCash = (p: Profile | null | undefined) => { const r = active(p); return r === 'admin' || r === 'treasurer'; };
+export const isStaff = (p: Profile | null | undefined) => active(p) !== null && active(p) !== 'member';
+export const roleLabel: Record<UserRole, string> = { member: 'Mitglied', admin: 'Admin', editor: 'Redaktion', treasurer: 'Kasse' };
 export const canSee = (v: Visibility, p: Profile | null | undefined) => v === 'public' || isActiveMember(p);
 
 export const statusLabel: Record<MemberStatus, string> = { pending: 'Wartet auf Freischaltung', active: 'Aktives Mitglied', blocked: 'Gesperrt' };
