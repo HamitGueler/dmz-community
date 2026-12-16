@@ -37,6 +37,34 @@ public class PushAndInfoTests
     }
 
     [Fact]
+    public async Task Family_posts_carry_the_mabruk_category_and_the_post_id()
+    {
+        using var app = new TestApp();
+        await app.Anonymous().PostAsJsonAsync("/api/devices", new DeviceInput("ExponentPushToken[gast]"));
+        var admin = await app.LoginAdminAsync();
+        var res = await admin.PostAsJsonAsync("/api/admin/posts", new PostInput(PostKind.Family, "Hochzeit", "Mabruk!", Visibility.Public, null, null, null, "Hochzeit", null, true), TestApp.Json);
+        var post = await TestApp.Read<PostDto>(res);
+        await admin.PostAsJsonAsync("/api/admin/posts", new PostInput(PostKind.News, "Nachricht", "", Visibility.Public, null, null, null, null, null, true), TestApp.Json);
+
+        Assert.Equal(2, app.Push.Sent.Count);
+        Assert.Equal(new PushLink(post.Id, "family", "family"), app.Push.Sent[0].Link);
+        Assert.Null(app.Push.Sent[1].Link!.CategoryId);
+        Assert.Equal("news", app.Push.Sent[1].Link!.Kind);
+    }
+
+    [Fact]
+    public void Expo_message_contains_data_and_category_only_when_set()
+    {
+        var id = Guid.NewGuid();
+        var family = PushPayload.Message("ExponentPushToken[x]", "T", "B", new PushLink(id, "family", "family"));
+        Assert.Equal("family", family["categoryId"]);
+        Assert.Equal(id.ToString(), ((Dictionary<string, string>)family["data"])["postId"]);
+        var news = PushPayload.Message("ExponentPushToken[x]", "T", "B", new PushLink(id, "news", null));
+        Assert.False(news.ContainsKey("categoryId"));
+        Assert.False(PushPayload.Message("ExponentPushToken[x]", "T", "B", null).ContainsKey("data"));
+    }
+
+    [Fact]
     public async Task Health_is_open()
     {
         using var app = new TestApp();

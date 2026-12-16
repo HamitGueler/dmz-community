@@ -15,7 +15,7 @@ public static class Repeat
         post.PublishedAt = now; post.Version++;
         Advance(post, now);
         await db.SaveChangesAsync(ct);
-        if (notify) await SendAsync(db, push, post.Visibility, post.Title, post.Body, ct);
+        if (notify) await SendAsync(db, push, post.Visibility, post.Title, post.Body, PushLink.For(post), ct);
     }
 
     public static async Task RepublishAsync(AppDb db, IPushSender push, Campaign c, bool notify, DateTimeOffset now, CancellationToken ct)
@@ -23,7 +23,7 @@ public static class Repeat
         c.PublishedAt = now; c.Version++;
         Advance(c, now);
         await db.SaveChangesAsync(ct);
-        if (notify) await SendAsync(db, push, Visibility.Public, c.Title, c.Description ?? "Jetzt spenden", ct);
+        if (notify) await SendAsync(db, push, Visibility.Public, c.Title, c.Description ?? "Jetzt spenden", null, ct);
     }
 
     /// <summary>Nächster Termin des Rhythmus: immer in der Zukunft, auch wenn der Dienst länger nicht lief.</summary>
@@ -34,10 +34,10 @@ public static class Repeat
         c.NextRepeatAt = next;
     }
 
-    static async Task SendAsync(AppDb db, IPushSender push, Visibility v, string title, string body, CancellationToken ct)
+    static async Task SendAsync(AppDb db, IPushSender push, Visibility v, string title, string body, PushLink? link, CancellationToken ct)
     {
         var tokens = await PushAudience.TokensAsync(db, v, ct);
-        if (tokens.Count > 0) await push.SendAsync(tokens, title, body.Length <= 120 ? body : body[..117] + "…", ct);
+        if (tokens.Count > 0) await push.SendAsync(tokens, title, body.Length <= 120 ? body : body[..117] + "…", link, ct);
     }
 
     /// <summary>Ein Durchlauf: alles, was fällig ist, wird erneut angezeigt. Gibt die Zahl der erneuerten Einträge zurück.</summary>

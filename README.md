@@ -41,7 +41,8 @@ Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Ve
 - Lesen: Koran (arabisch, Suche, Sure lesen mit Link zur Übersetzung), Bittgebete aus dem Koran, besondere Tage fortlaufend (jeweils 90 Tage nachladbar) mit empfohlenem Vers und optionalen Erinnerungen. Auf Start erscheint ein Hinweis, wenn heute oder morgen ein besonderer Tag ist.
 - Kalender: Monatsraster mit Punkten (Marineblau öffentlich, Gold nur Mitglieder), Termine des gewählten Tages, Kategorie-Filter.
 - Spenden: Formular „Jetzt spenden“ mit Betrag (10, 25, 50, 100 oder frei) und Zweck (Allgemein oder eine laufende Aktion); danach stehen Betrag, Empfänger, IBAN und Verwendungszweck (mit Aktionsname) zum Kopieren bereit, optional PayPal-Link mit Betrag. Darunter laufende Aktionen mit Fortschrittsbalken. In der App wird kein Geld bewegt.
-- Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Darstellung, Verwaltung (nur Admins), Abmelden.
+- Profil: Anmelden oder Registrieren, Status, Benachrichtigungen, Widgets und Beispiel-Mitteilung (Abschnitt 15), Darstellung, Verwaltung (nur Admins), Abmelden.
+- Widgets (Homescreen, Android): wie die Vorschau „Widgets“, siehe Abschnitt 15.
 - Auswahlfelder immer als `Select` (ComboBox: kompaktes Feld, Liste von unten). Touch-Ziele mindestens 48 dp. Jede Ansicht hat Lade-, Leer- und Fehlerzustand. Jedes Bedienelement trägt einen deutschen Accessibility-Namen.
 - Zeiten kommen als UTC und werden in Berliner Zeit angezeigt (`domain/time.ts`, eigene Umrechnung mit Sommerzeit).
 - Bewusst nicht aus der Vorschau übernommen: Monatsplan als PDF, Zakat-Rechner, Spendenquittungen, Kurse, Ehrenamt, Bibliothek, Betragswahl und Bezahlbutton. Sie brauchen eigene Funktionen und sind für spätere Versionen vorgesehen.
@@ -88,7 +89,7 @@ Rollen: Mitglied, Admin, Redaktion (Beiträge und Aktionen), Kasse (Spenden). Nu
 
 ## 8. Push-Nachrichten
 
-Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem Konto dem Mitglied zugeordnet. Beim Veröffentlichen mit „Nachricht aufs Handy senden“ geht eine öffentliche Nachricht an alle Geräte, eine Mitglieder-Nachricht nur an Geräte aktiver Mitglieder (Expo-Push-API, `Services/Push.cs`). Voraussetzung in der App: `EXPO_PUBLIC_EAS_PROJECT_ID` und Server-Modus. Auf Android braucht Expo-Push zusätzlich Firebase-(FCM-)Zugangsdaten, die im Expo-Konto hinterlegt werden; ohne sie bleibt der Schalter in der App ohne Wirkung. Getestet mit einem Fake-Sender; ein echter Versand auf ein Gerät ist noch nicht geprüft.
+Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem Konto dem Mitglied zugeordnet. Beim Veröffentlichen mit „Nachricht aufs Handy senden“ geht eine öffentliche Nachricht an alle Geräte, eine Mitglieder-Nachricht nur an Geräte aktiver Mitglieder (Expo-Push-API, `Services/Push.cs`). Voraussetzung in der App: `EXPO_PUBLIC_EAS_PROJECT_ID` und Server-Modus. Auf Android braucht Expo-Push zusätzlich Firebase-(FCM-)Zugangsdaten, die im Expo-Konto hinterlegt werden; ohne sie bleibt der Schalter in der App ohne Wirkung. Jede Nachricht trägt `data` mit `postId` und `kind`; Familiennachrichten (Hochzeit, Geburt) zusätzlich `categoryId: "family"` für die Schnellaktion „Mabruk senden“ (Abschnitt 15, `PushLink`/`PushPayload` in `Services/Push.cs`). Getestet mit einem Fake-Sender; ein echter Versand auf ein Gerät ist noch nicht geprüft.
 
 ## 9. Gebetszeiten
 
@@ -171,6 +172,27 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 
 - **Spendenformular:** Der Knopf „Online spenden“ auf dem Reiter Spenden öffnet das Formular der Webseite (https://www.dmzberlin.de/spende, Zahlung über FundraisingBox: SEPA, Karte, PayPal, Quittung) in einer WebView (`screens/DonationFormScreen.tsx`); der gewählte Betrag wird per `?amount=` vorbelegt. Es laden nur dmzberlin.de, FundraisingBox und PayPal in der App, alles andere öffnet im Browser. Ändert die Webseite das Formular, ändert es sich auch in der App. Die manuelle Erfassung (Verwaltung, „Spende erfassen“) bleibt für Überweisungen.
 
+## 15. Widgets und Mitteilungen mit Schnellaktion
+
+**Homescreen-Widgets (Android)** nach der Vorschau „Widgets“, hell und dunkel nach Systemmodus. Umsetzung mit `react-native-android-widget` (MIT, Expo-Config-Plugin in `app.json`): Die Widgets sind React-Komponenten (`mobile/src/widgets/Widgets.tsx`), die die Bibliothek in native Android-Widgets übersetzt; `expo prebuild` erzeugt Receiver, Provider-XML, Vorschaubilder (`mobile/assets/widgets/`) und kopiert die Inter-Schriften. Kein eigener Kotlin-Code, die Prebuild-Pipeline bleibt unverändert.
+
+| Widget | Größe | Inhalt | Tipp öffnet |
+| --- | --- | --- | --- |
+| Nächstes Gebet (`DmzGebet`) | 2 × 2, Marineblau | Name und Uhrzeit, „danach …“, DMZ-Zeichen | Gebet |
+| Gebetszeiten heute (`DmzGebetszeiten`) | 4 × 2 | fünf Zeiten, nächstes hervorgehoben, Ort | Gebet |
+| Spendenziel (`DmzSpende`) | 2 × 2 | laufende Aktion als Ring mit Prozent und Betrag | Spenden |
+| Nächste Termine (`DmzTermine`) | 4 × 2 | nächster Termin mit Datumskachel, darunter der übernächste | Kalender |
+
+- **Daten:** `domain/widgets.ts` baut aus Gebetszeiten, Spendenaktionen und Terminen fertige Texte (getestet). Gebetszeiten rechnet das Handy (Standort aus den Einstellungen), Aktionen und Termine kommen über dieselbe Api wie in der App, im Hintergrund mit der gespeicherten Anmeldung (Mitglieder sehen auch Mitglieder-Termine). Im Demo-Modus Beispieldaten. Fällt der Server aus, bleibt der letzte Stand (`dmz.widgets` in AsyncStorage); vergangene Termine fallen trotzdem weg. Gewählt wird die laufende Aktion mit offenem Ziel, sonst die erste aktive.
+- **Aktualisierung:** beim Hinzufügen, alle 30 Minuten (Android-Minimum), beim Start der App, bei Standortwechsel, An- und Abmeldung und immer, wenn die App in den Hintergrund geht (`widgets/bridge.ts`, Task in `widgets/taskHandler.tsx`, registriert in `index.ts`). Folge: Nach einer Gebetszeit kann das Widget bis zu 30 Minuten das vergangene Gebet zeigen; deshalb zeigt es die Uhrzeit statt eines Countdowns.
+- **Hinzufügen:** lange auf den Startbildschirm drücken › Widgets › DMZ Gemeinde, oder Profil › „Widget … hinzufügen“ (fragt den Launcher, Android 8+).
+- **Links:** Ein Tipp öffnet `dmz-community://tab/<reiter>`; `useWidgetLinks` wählt den Reiter, unbekannte Ziele werden ignoriert.
+- **Sperrbildschirm:** Android-Handys zeigen seit Android 5 keine Widgets auf dem Sperrbildschirm; die Widgets sind zwar als `keyguard` markiert (Android 15+ auf Tablets und im Hub-Modus), auf Handys übernehmen das die Mitteilungen. **iOS** (WidgetKit) ist nicht umgesetzt: Es braucht Swift-Code, einen Mac oder EAS-Build und ein Apple-Entwicklerkonto.
+
+**Mitteilungen mit „Mabruk senden“:** Familiennachrichten tragen die Kategorie `family` mit den Knöpfen „Mabruk senden“ und „In der App öffnen“ (`data/mabruk.ts`, angemeldet beim Start). „Mabruk senden“ öffnet die App kurz und setzt die Reaktion; eine bestehende Reaktion wird nie zurückgenommen (erst nachsehen, dann umschalten), danach eine Rückmeldung „Mabruk gesendet.“ Der Kanal „Gemeinde“ zeigt den Inhalt auf dem Sperrbildschirm. Zum Ausprobieren ohne Server: Profil › „Beispiel-Mitteilung zeigen“ (neueste Familiennachricht als lokale Mitteilung).
+
+**Nicht auf einem echten Handy geprüft:** Darstellung der Widgets auf verschiedenen Launchern, die 30-Minuten-Aktualisierung, das Anheften aus der App und die Schnellaktion. Geprüft sind die Inhalte (Jest), der Aufbau der Widget-Bäume hell und dunkel mit der Bibliothek selbst (Jest), der Prebuild (Manifest, Provider, Schriften, Vorschaubilder) und der APK-Build in GitHub Actions.
+
 ## 13. Offen
 
 - **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens).
@@ -182,4 +204,4 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - Adhan-Aufnahme braucht eine geprüfte, frei lizenzierte Quelle.
 - Adhan-Aufnahme (frei lizenziert) fehlt; Erinnerungen und 
 - Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.
-- iOS-Build und Store-Veröffentlichung nicht geprüft.
+- iOS-Build und Store-Veröffentlichung nicht geprüft; iOS-Widgets (WidgetKit) fehlen.
