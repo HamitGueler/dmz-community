@@ -9,7 +9,6 @@ export type Route =
   | { name: 'post'; id?: string; kind?: 'news' | 'event' | 'family' | 'condolence' }
   | { name: 'campaign'; id?: string }
   | { name: 'donations'; campaignId?: string }
-  | { name: 'qibla' }
   | { name: 'donateForm'; amount?: number }
   | { name: 'surah'; n: number }
   | { name: 'members' };

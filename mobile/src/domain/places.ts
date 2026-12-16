@@ -22,19 +22,3 @@ export const placeById = (id: string | null | undefined): Place => PLACES.find((
 /** Kaaba in Mekka. */
 const KAABA = { lat: 21.4225, lon: 39.8262 };
 
-/** Himmelsrichtung nach Mekka in Grad rechtweisend (0 = Norden, im Uhrzeigersinn), Großkreis. */
-export function qiblaBearing(lat: number, lon: number): number {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const dLon = r(KAABA.lon - lon);
-  const y = Math.sin(dLon);
-  const x = Math.cos(r(lat)) * Math.tan(r(KAABA.lat)) - Math.sin(r(lat)) * Math.cos(dLon);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-}
-
-/** Ungefähre Missweisung in Berlin (Magnetfeld, Stand 2026: etwa 5° östlich); rechtweisend = magnetisch + Missweisung. */
-export const DECLINATION_BERLIN = 5;
-
-/** Wie weit (in Grad, −180 bis 180) der Pfeil gedreht werden muss: Qibla minus Blickrichtung des Handys. */
-export function turnToQibla(qibla: number, heading: number): number {
-  return ((((qibla - heading) % 360) + 540) % 360) - 180;
-}

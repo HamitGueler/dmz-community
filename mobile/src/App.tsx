@@ -28,7 +28,6 @@ import { syncPrayerAlerts } from './data/prayerAlerts';
 import { syncSpecialDayAlerts } from './data/specialDayAlerts';
 import { DonationFormScreen } from './screens/DonationFormScreen';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
-import { QiblaScreen } from './screens/QiblaScreen';
 
 function Shell() {
   const { colors, mode } = useTheme();
@@ -52,7 +51,6 @@ function Shell() {
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} />
-      : top.name === 'qibla' ? <QiblaScreen />
       : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />
       : <MembersScreen />;
   } else {

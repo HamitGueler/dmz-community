@@ -166,7 +166,6 @@ export function Field({ label, value, onChangeText, placeholder, multiline, secu
 export function Select<T extends string>({ label, value, options, onChange, labelColor }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; labelColor?: string }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
   const current = options.find((o) => o.value === value)?.label ?? '';
   return (
     <View style={{ gap: 6 }}>
@@ -176,24 +175,32 @@ export function Select<T extends string>({ label, value, options, onChange, labe
         <Text v="bodyLg">{current}</Text>
         <Icon name="chevronDown" size={18} color={colors.muted} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Auswahl schließen" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={() => setOpen(false)}>
-          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + space.md, paddingTop: space.sm }}>
-            <Text v="h3" style={{ padding: space.lg }} accessibilityRole="header">{label}</Text>
-            <ScrollView style={{ maxHeight: 360 }}>
-              {options.map((o) => (
-                <Pressable key={o.value} accessibilityRole="menuitem" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }}
-                  onPress={() => { onChange(o.value); setOpen(false); }}
-                  style={{ minHeight: touch, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: o.value === value ? colors.tint : 'transparent' }}>
-                  <Text v="bodyLg" style={{ fontWeight: o.value === value ? '600' : '400' }}>{o.label}</Text>
-                  {o.value === value ? <Icon name="check" size={18} color={colors.brand} /> : null}
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
+      <OptionSheet visible={open} title={label} options={options} value={value} onSelect={(v) => { onChange(v); setOpen(false); }} onClose={() => setOpen(false)} />
     </View>
+  );
+}
+
+/** Auswahlliste von unten (wird von `Select` und von der Erinnerungsart je Gebet benutzt). */
+export function OptionSheet<T extends string>({ visible, title, options, value, onSelect, onClose }: { visible: boolean; title: string; options: { value: T; label: string }[]; value: T; onSelect: (v: T) => void; onClose: () => void }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="Auswahl schließen" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }} onPress={onClose}>
+        <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + space.md, paddingTop: space.sm }}>
+          <Text v="h3" style={{ padding: space.lg }} accessibilityRole="header">{title}</Text>
+          <ScrollView style={{ maxHeight: 360 }}>
+            {options.map((o) => (
+              <Pressable key={o.value} accessibilityRole="menuitem" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }} onPress={() => onSelect(o.value)}
+                style={{ minHeight: touch, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: o.value === value ? colors.tint : 'transparent' }}>
+                <Text v="bodyLg" style={{ fontWeight: o.value === value ? '600' : '400' }}>{o.label}</Text>
+                {o.value === value ? <Icon name="check" size={18} color={colors.brand} /> : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </Pressable>
+    </Modal>
   );
 }
 

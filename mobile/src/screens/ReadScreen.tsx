@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
@@ -7,26 +7,18 @@ import { Button, Card, Chip, Empty, ErrorState, Field, Loading, Notice, SectionT
 import { syncSpecialDayAlerts } from '../data/specialDayAlerts';
 import { alertsSupported } from '../data/prayerAlerts';
 import { useSettings } from '../data/settings';
-import { useLoad } from '../data/useLoad';
 import { QURAN_DUAS, SURAHS, quranComUrl, quranCredits, surahName, verseText } from '../domain/quran';
 import { dayKey, formatDate } from '../domain/time';
 import { SpecialDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 
-type Section = 'quran' | 'dua' | 'hadith' | 'days';
+type Section = 'quran' | 'dua' | 'days';
 const BISMILLAH = SURAHS[0].v[0];
 
 async function open(url: string, toast: { notify: (m: string) => void }) {
   try { await Linking.openURL(url); } catch { toast.notify('Der Link ließ sich nicht öffnen.'); }
 }
-
-const HADITH_SOURCES = [
-  { title: '40 Hadithe des Nawawi', url: 'https://sunnah.com/nawawi40', hint: 'Klassische Sammlung, mit Quellenangabe und Einstufung' },
-  { title: 'Riyad as-Salihin', url: 'https://sunnah.com/riyadussalihin', hint: 'Sammlung des Imam an-Nawawi' },
-  { title: 'Sahih al-Bukhari', url: 'https://sunnah.com/bukhari', hint: 'Eine der beiden Sahih-Sammlungen' },
-  { title: 'Sahih Muslim', url: 'https://sunnah.com/muslim', hint: 'Die zweite Sahih-Sammlung' },
-];
 
 /** Lesen: Koran (arabisch), Bittgebete aus dem Koran, Hadith-Quellen und besondere Tage (README, Abschnitt 14). */
 export function ReadScreen() {
@@ -34,11 +26,11 @@ export function ReadScreen() {
   return (
     <Screen header={<PageTitle title="Lesen" subtitle="Koran, Bittgebete und besondere Tage" />}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {([['quran', 'Koran'], ['dua', 'Bittgebete'], ['hadith', 'Hadith'], ['days', 'Besondere Tage']] as [Section, string][]).map(([id, label]) => (
+        {([['quran', 'Koran'], ['dua', 'Bittgebete'], ['days', 'Besondere Tage']] as [Section, string][]).map(([id, label]) => (
           <Chip key={id} label={label} active={section === id} onPress={() => setSection(id)} />
         ))}
       </View>
-      {section === 'quran' ? <QuranList /> : section === 'dua' ? <Duas /> : section === 'hadith' ? <Hadith /> : <Days />}
+      {section === 'quran' ? <QuranList /> : section === 'dua' ? <Duas /> : <Days />}
     </Screen>
   );
 }
@@ -114,23 +106,6 @@ function Duas() {
   );
 }
 
-function Hadith() {
-  const { colors } = useTheme();
-  const toast = useToast();
-  return (
-    <View style={{ gap: 12 }}>
-      <Notice icon="book" text="Hadithe zeigen wir nicht selbst an, damit nichts ungeprüft oder falsch zitiert wird. Die Links führen zu sunnah.com mit Quelle und Einstufung." />
-      {HADITH_SOURCES.map((h) => (
-        <Pressable key={h.url} accessibilityRole="link" accessibilityLabel={h.title} onPress={() => void open(h.url, toast)}
-          style={{ minHeight: 64, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 2 }}>
-          <Text style={{ fontWeight: '600' }}>{h.title}</Text>
-          <Text v="caption" color={colors.muted}>{h.hint}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 const KIND_LABEL: Record<SpecialDay['kind'], string> = { fasten: 'Fasten', fest: 'Fest', nacht: 'Besondere Nacht', info: 'Hinweis' };
 
 function Days() {
@@ -138,9 +113,27 @@ function Days() {
   const { api } = useSession();
   const toast = useToast();
   const { settings, update } = useSettings();
-  const from = dayKey(new Date().toISOString());
-  const to = dayKey(new Date(Date.now() + 90 * 24 * 3600_000).toISOString());
-  const days = useLoad(() => api.specialDays(from, to), [api, from]);
+  const [windows, setWindows] = useState(1); // jedes Fenster umfasst 90 Tage; „Weitere anzeigen“ hängt das nächste an
+  const start = useMemo(() => Date.now(), []);
+  const [list, setList] = useState<SpecialDay[]>([]);
+  const [loadedWindows, setLoadedWindows] = useState(0);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const key = (offsetDays: number) => dayKey(new Date(start + offsetDays * 24 * 3600_000).toISOString());
+  useEffect(() => {
+    let alive = true;
+    if (windows === loadedWindows) return;
+    setBusy(true);
+    const w = windows - 1;
+    api.specialDays(key(w * 90 + (w ? 1 : 0)), key(w * 90 + 90))
+      .then((d) => { if (alive) { setList((old) => [...old, ...d]); setLoadedWindows(windows); setError(null); } })
+      .catch((e) => { if (alive) { setError(e instanceof Error ? e.message : 'Unbekannter Fehler.'); } })
+      .finally(() => { if (alive) setBusy(false); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [windows, tick, api]);
+  const horizon = formatDate(`${key(windows * 90)}T12:00:00Z`);
   const toggle = async (on: boolean) => {
     const next = { ...settings, specialDayAlerts: on };
     update(() => next);
@@ -157,11 +150,11 @@ function Days() {
           <Switch value={settings.specialDayAlerts} onChange={(v) => void toggle(v)} label="Erinnerungen an besondere Tage" />
         </Card>
       ) : null}
-      <SectionTitle>Die nächsten 90 Tage</SectionTitle>
-      {days.loading && !days.data ? <Loading /> : null}
-      {days.error && !days.data ? <ErrorState message={days.error} onRetry={days.reload} /> : null}
-      {days.data && days.data.length === 0 ? <Empty title="Keine besonderen Tage" /> : null}
-      {(days.data ?? []).map((d) => (
+      <SectionTitle>Kommende Tage</SectionTitle>
+      {busy && list.length === 0 ? <Loading /> : null}
+      {error ? <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} /> : null}
+      {!busy && !error && list.length === 0 ? <Empty title="Keine besonderen Tage" /> : null}
+      {list.map((d) => (
         <Card key={`${d.date}-${d.id}`} style={{ gap: 6 }}>
           <Text v="caption" color={colors.muted}>{formatDate(`${d.date}T12:00:00Z`)} · {KIND_LABEL[d.kind]}</Text>
           <Text v="h3">{d.title}</Text>
@@ -174,6 +167,7 @@ function Days() {
           ) : null}
         </Card>
       ))}
+      {loadedWindows > 0 ? <Button label={`Weitere Tage anzeigen (bis ${horizon})`} kind="outline" busy={busy} onPress={() => setWindows((w) => w + 1)} /> : null}
       <Text v="caption" color={colors.muted}>Die Daten folgen dem Umm-al-Qura-Kalender. Beginn von Ramadan und Festen kann je nach Mondsichtung um einen Tag abweichen; maßgeblich ist die Ankündigung der Gemeinde.</Text>
     </View>
   );
