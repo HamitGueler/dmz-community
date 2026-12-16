@@ -31,3 +31,15 @@ export function verseText(ref: string): string | null {
 }
 
 export const surahName = (n: number): string => SURAHS[n - 1]?.tr ?? '';
+
+/** Vokal- und Lesezeichen (ohne Grundbuchstaben), für Vergleiche des reinen Schriftbilds. */
+const MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08F0-\u08F2]/g;
+
+/**
+ * Ist das Wort der Gottesname (Lafzatullah)? „ٱللَّه“, auch mit vorangestelltem و/ف und ب/ت/ل („بِٱللَّهِ“, „وَلِلَّهِ“, „تَٱللَّهِ“)
+ * sowie „ٱللَّهُمَّ“. Nicht: „ٱللَّهْو“ (Spiel), „إِلَٰه“ (Gott), „ٱللَّٰت“.
+ */
+export function isLafzAllah(word: string): boolean {
+  const b = word.replace(MARKS, '').replace(/\u0671/g, '\u0627');
+  return /^[وف]?[بتل]?(?:الله|لله)م?$/.test(b);
+}
