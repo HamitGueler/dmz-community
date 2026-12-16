@@ -3,6 +3,7 @@ import { canSee } from '../domain/rules';
 import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { berlinToIso, berlinParts, dayKey } from '../domain/time';
 import { richFromInput } from '../domain/rich';
+import { demoImageUrl } from './demoImages';
 import { Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PrayerDay, Post, Profile, Session, UserRole } from '../domain/types';
 
 /**
@@ -40,10 +41,18 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   };
   const base = { startsAt: null, endsAt: null, place: null, category: null, version: 1, reactionCount: 0, reacted: false, rich: EMPTY_RICH } as const;
   const posts: Post[] = [
-    { ...base, id: 'p7', kind: 'news', title: 'Buchempfehlung und Vortrag zum Nachschauen', body: 'Zwei Bücher und ein Video für die Wintermonate.', visibility: 'public', publishedAt: iso(-60), category: 'Empfehlung',
-      rich: { ...EMPTY_RICH, youtubeId: 'M7lc1UVf-VE', links: [{ title: 'Zur Webseite der Gemeinde', url: 'https://www.dmzberlin.de/' }],
-        details: '## Buchempfehlung für den Winter\n\nIn den langen Abenden lohnt sich ein gutes Buch. Diese Woche empfehlen wir:\n\n- **Das Leben des Propheten ﷺ**: eine verständliche Einführung für die ganze Familie\n- **Vierzig Hadithe**: kurz, klar und gut zum Auswendiglernen\n\n> Der Beste unter euch ist, wer den Koran lernt und lehrt.\n\n### Videotipp\n\nDen Vortrag vom letzten Freitag sehen Sie unten als Video. Fragen und Anregungen gerne nach dem Gebet im Gemeindesaal.' } },
-    { ...base, id: 'p1', kind: 'event', title: 'Winter-Basar für die neue Küche', body: '13–18 Uhr im Gemeindesaal. Selbstgemachtes Essen, Kinderecke und Tee. Der Erlös geht an die Küchen-Spendenaktion.', visibility: 'public', publishedAt: iso(-120), startsAt: at(0, 13, 0), endsAt: at(0, 18, 0), place: 'Gemeindesaal', category: 'Gemeinde', reactionCount: 57 },
+    { ...base, id: 'p7', kind: 'news', title: 'Buch des Monats: Die Gärten der Tugendhaften', body: 'Eine Hadith-Sammlung für jeden Tag, kurz erklärt. Ideal für den Familienabend.', visibility: 'public', publishedAt: iso(-45), category: 'Buchempfehlung',
+      rich: { ...EMPTY_RICH, imageId: 'demo-buch', links: [{ title: 'Ausleihen in der Gemeindebibliothek', url: 'https://www.dmzberlin.de/' }],
+        details: '## Warum dieses Buch?\n\nImam an-Nawawi hat in **Riyad as-Salihin** Hadithe zu fast allen Fragen des Alltags gesammelt: Aufrichtigkeit, Geduld, Umgang mit Eltern und Nachbarn. Jedes Kapitel ist kurz und lässt sich gut an einem Abend lesen.\n\n## So lesen wir es gemeinsam\n\n- jede Woche **ein Kapitel**, freitags nach dem Ischa-Gebet\n- Fragen sammeln wir in der Gemeinde, der Imam beantwortet sie im nächsten Unterricht\n- für Kinder gibt es eine vereinfachte Ausgabe am Büchertisch\n\n> „Die Taten werden nur nach den Absichten beurteilt.“ (Buchari und Muslim)\n\nDas Buch steht in mehreren Sprachen in unserer **Gemeindebibliothek** und kann für zwei Wochen ausgeliehen werden.' } },
+    { ...base, id: 'p8', kind: 'news', title: 'Freitagsvortrag zum Nachschauen: Geduld im Alltag', body: 'Wer am Freitag nicht da sein konnte, kann den Vortrag hier ansehen.', visibility: 'public', publishedAt: iso(-90), category: 'Video',
+      rich: { ...EMPTY_RICH, youtubeId: 'M7lc1UVf-VE',
+        details: '## Worum geht es?\n\nGeduld (Sabr) ist mehr als Abwarten. Im Vortrag geht es um drei Seiten der Geduld:\n\n- Geduld **im Gehorsam**: dranbleiben, auch wenn es schwerfällt\n- Geduld **beim Verzicht** auf das, was uns schadet\n- Geduld **in schweren Zeiten**: Krankheit, Verlust, Sorgen\n\n> „Wahrlich, Allah ist mit den Geduldigen.“ (2:153)\n\nDas Video öffnet sich in der YouTube-App. Fragen gerne nach dem Gebet an den Imam.' } },
+    { ...base, id: 'p9', kind: 'news', title: 'So sehen die neuen Gebetsteppiche aus', body: 'Das Muster ist ausgewählt. Fehlt nur noch ein kleiner Teil der Spenden.', visibility: 'public', publishedAt: iso(-200), category: 'Gemeinde',
+      rich: { ...EMPTY_RICH, imageId: 'demo-teppich',
+        details: '## Die Auswahl\n\nNach vielen Rückmeldungen aus der Gemeinde haben wir uns für dieses Muster entschieden. Die Teppiche sind **pflegeleicht, rutschfest** und haben eine dezente Reihenmarkierung, damit die Reihen gerade bleiben.\n\n![Entwurf für den Gebetsraum](dmzimg:demo-teppich)\n\n## Wann wird verlegt?\n\n- sobald das Ziel erreicht ist, bestellen wir\n- das Verlegen dauert ein Wochenende; das Gebet findet dann im Gemeindesaal statt\n\nBis zum Ziel fehlen nur noch wenige hundert Euro. Möge Allah es allen vergelten, die helfen.' } },
+    { ...base, id: 'p1', kind: 'event', title: 'Winter-Basar für die neue Küche', body: '13–18 Uhr im Gemeindesaal. Selbstgemachtes Essen, Kinderecke und Tee. Der Erlös geht an die Küchen-Spendenaktion.', visibility: 'public', publishedAt: iso(-120), startsAt: at(0, 13, 0), endsAt: at(0, 18, 0), place: 'Gemeindesaal', category: 'Gemeinde', reactionCount: 57,
+      rich: { ...EMPTY_RICH, imageId: 'demo-basar', links: [{ title: 'Helferliste: Kuchen oder Suppe mitbringen', url: 'https://www.dmzberlin.de/' }],
+        details: '## Programm\n\n- **13:00** Eröffnung mit Tee und Gebäck\n- **14:00** Kinderecke mit Basteln und Geschichten\n- **15:30** Versteigerung zugunsten der neuen Küche\n- **17:00** Gemeinsames Asr-Gebet, danach Suppe für alle\n\n## Mitmachen\n\nWer einen Kuchen, eine Suppe oder einen Stand beisteuern möchte, trägt sich bitte in die Helferliste ein. **Jeder Euro geht an die neue Gemeindeküche.**\n\n> Bringt Freunde und Nachbarn mit, alle sind herzlich willkommen.' } },
     { ...base, id: 'p2', kind: 'family', title: 'Wir gratulieren Yusuf & Elif zur Hochzeit', body: 'Möge Allah ihre Ehe segnen und mit Liebe und Barmherzigkeit erfüllen.', visibility: 'public', publishedAt: iso(-300), category: 'Hochzeit', reactionCount: 104 },
     { ...base, id: 'p3', kind: 'event', title: 'Gemeindereise 2027: Infoabend', body: 'Alle Informationen zur Reise für aktive Mitglieder.', visibility: 'members', publishedAt: iso(-400), startsAt: at(3, 19, 0), endsAt: at(3, 20, 30), place: 'Gemeindesaal', category: 'Gemeindereise', reactionCount: 12 },
     { ...base, id: 'p4', kind: 'family', title: 'Willkommen, kleine Meryem!', body: 'Familie Kaya freut sich über die Geburt ihrer Tochter. Möge Allah sie zu einem gesegneten Menschen heranwachsen lassen.', visibility: 'public', publishedAt: iso(-1300), category: 'Geburt', reactionCount: 76 },
@@ -52,24 +61,33 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   ];
   const reacted = new Set<string>();
   const errorLog: ErrorEntry[] = [];
-  type DemoCampaign = Omit<Campaign, 'raisedCents' | 'donorCount'>;
+  /** Wie im Backend: Stand und Anzahl pflegt die Redaktion in der Aktion (`reported*`), Einzelspenden kommen hinzu. */
+  type DemoCampaign = Omit<Campaign, 'raisedCents' | 'donorCount' | 'raisedUpdatedAt'> & { reportedCents: number; reportedCount: number; reportedAt: string | null };
   const cbase = { publishedAt: iso(-3000), rich: EMPTY_RICH } as const;
   const campaigns: DemoCampaign[] = [
-    { ...cbase, rich: { ...EMPTY_RICH, links: [{ title: 'Mehr zur Gemeinde', url: 'https://www.dmzberlin.de/' }], details: '## Wofür wir spenden\n\nUnsere Gemeinde wächst, aber die Küche ist für Feste und Kochabende längst zu klein. Mit der neuen Küche möchten wir:\n\n- gemeinsam kochen und Gäste bewirten,\n- Kinder und Jugendliche in Kochkursen einbinden,\n- bei Festen und im Ramadan für viele Menschen kochen.\n\n## Wie weit sind wir?\n\nDer Balken zeigt den aktuellen Stand. Jede Spende hilft, auch kleine Beträge.\n\n> Wer für Allahs Sache spendet, gleicht einem Korn, das sieben Ähren wachsen lässt. (2:261)\n\n## Fragen?\n\nSprechen Sie uns nach dem Gebet an oder schreiben Sie uns über die Webseite.' }, id: 'c1', title: 'Neue Gemeindeküche', description: 'Für Gemeindefeste und Kochabende.', goalCents: 2_000_000, endsAt: iso(26 * 1440), active: true, version: 1 },
-    { ...cbase, id: 'c2', title: 'Eigene Räumlichkeiten', description: 'Dauerhafte Räume für Unterricht, Gebet und Begegnung.', goalCents: 15_000_000, endsAt: null, active: true, version: 1 },
-    { ...cbase, id: 'c3', title: 'Neue Gebetsteppiche', description: null, goalCents: 500_000, endsAt: iso(9 * 1440), active: true, version: 1 },
+    { ...cbase, id: 'c1', title: 'Neue Gemeindeküche', description: 'Für Gemeindefeste, Kochabende und das Fastenbrechen im Ramadan.', goalCents: 2_000_000, endsAt: iso(26 * 1440), active: true, version: 1, reportedCents: 1_245_000, reportedCount: 37, reportedAt: iso(-4 * 1440),
+      rich: { ...EMPTY_RICH, imageId: 'demo-kueche', links: [{ title: 'Mehr über die Gemeinde', url: 'https://www.dmzberlin.de/' }],
+        details: '## Wofür wir sammeln\n\nUnsere Gemeinde wächst, aber die Küche ist für Feste und Kochabende längst zu klein. Im Ramadan kochen Ehrenamtliche jeden Abend für über hundert Menschen, auf zwei Herdplatten.\n\nMit der neuen Küche möchten wir:\n\n- **gemeinsam kochen** und Gäste bewirten,\n- Kinder und Jugendliche in **Kochkursen** einbinden,\n- im Ramadan das **Fastenbrechen** für alle anbieten.\n\n## Was es kostet\n\n- Herd, Ofen und Abzug: 9.000 €\n- Arbeitsflächen und Spüle: 6.500 €\n- Kühlschrank und Geschirr: 4.500 €\n\n> „Das Gleichnis derer, die ihr Vermögen auf Allahs Weg ausgeben, ist das eines Saatkorns, das sieben Ähren wachsen lässt.“ (2:261)\n\nJede Spende hilft, auch kleine Beträge. Spenden an die Gemeinde sind steuerlich absetzbar.' } },
+    { ...cbase, id: 'c2', title: 'Eigene Räumlichkeiten', description: 'Dauerhafte Räume für Unterricht, Gebet und Begegnung.', goalCents: 15_000_000, endsAt: null, active: true, version: 1, reportedCents: 4_830_000, reportedCount: 112, reportedAt: iso(-9 * 1440),
+      rich: { ...EMPTY_RICH, imageId: 'demo-raeume',
+        details: '## Ein Zuhause für die Gemeinde\n\nSeit Jahren sind wir zur Miete und müssen immer wieder umziehen. Eigene Räume geben Sicherheit: für den Unterricht der Kinder, für Gebet und Begegnung.\n\n- großer Gebetsraum für Männer und Frauen\n- Unterrichtsräume für Koran- und Sprachkurse\n- Gemeindesaal für Feste und Trauerfeiern\n\nDas ist ein langer Weg. Wer regelmäßig einen kleinen Betrag gibt, hilft besonders.' } },
+    { ...cbase, id: 'c3', title: 'Neue Gebetsteppiche', description: 'Rutschfest, pflegeleicht und mit Reihenmarkierung.', goalCents: 500_000, endsAt: iso(9 * 1440), active: true, version: 1, reportedCents: 440_000, reportedCount: 58, reportedAt: iso(-3 * 1440),
+      rich: { ...EMPTY_RICH, imageId: 'demo-teppich', details: 'Der alte Teppich ist nach vielen Jahren abgenutzt. Die neuen Teppiche haben eine dezente Reihenmarkierung, damit die Reihen beim Gebet gerade bleiben.' } },
   ];
-  const donations: Donation[] = [
-    { id: 'd1', campaignId: 'c1', amountCents: 500_000, donatedAt: iso(-12 * 1440), note: 'Sammlung Freitagsgebet' },
-    { id: 'd2', campaignId: 'c1', amountCents: 745_000, donatedAt: iso(-4 * 1440), note: null },
-    { id: 'd3', campaignId: 'c2', amountCents: 4_830_000, donatedAt: iso(-30 * 1440), note: null },
-    { id: 'd4', campaignId: 'c3', amountCents: 440_000, donatedAt: iso(-3 * 1440), note: null },
-    { id: 'd5', campaignId: null, amountCents: 20_000, donatedAt: iso(-1 * 1440), note: null },
-  ];
-  /** Wie im Backend: Stand und Anzahl ergeben sich aus den Einzelspenden. */
-  const withTotals = (c: DemoCampaign): Campaign => {
+  const donations: Donation[] = [];
+  const withTotals = ({ reportedCents, reportedCount, reportedAt, ...c }: DemoCampaign): Campaign => {
     const own = donations.filter((d) => d.campaignId === c.id);
-    return { ...c, raisedCents: own.reduce((n, d) => n + d.amountCents, 0), donorCount: own.length };
+    const last = [reportedAt, ...own.map((d) => d.donatedAt)].filter((x): x is string => !!x).sort().pop() ?? null;
+    return { ...c, raisedCents: reportedCents + own.reduce((n, d) => n + d.amountCents, 0), donorCount: reportedCount + own.length, raisedUpdatedAt: last };
+  };
+  /** Prüft und übernimmt den gemeldeten Stand; leer lässt ihn unverändert (wie das Backend). */
+  const applyReported = (c: DemoCampaign, i: { raisedCents?: number | null; donorCount?: number | null }) => {
+    if (i.raisedCents != null && (!Number.isInteger(i.raisedCents) || i.raisedCents < 0)) throw new ApiError('Bitte bei „Bisher gesammelt“ einen Betrag ab 0 € eingeben.', 400);
+    if (i.donorCount != null && (!Number.isInteger(i.donorCount) || i.donorCount < 0)) throw new ApiError('Bitte bei „Anzahl Spenden“ eine Zahl ab 0 eingeben.', 400);
+    const changed = (i.raisedCents != null && i.raisedCents !== c.reportedCents) || (i.donorCount != null && i.donorCount !== c.reportedCount);
+    if (i.raisedCents != null) c.reportedCents = i.raisedCents;
+    if (i.donorCount != null) c.reportedCount = i.donorCount;
+    if (changed) c.reportedAt = iso(0);
   };
 
   const viewer = (): Profile | null => {
@@ -103,7 +121,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     campaigns: async () => campaigns.filter((c) => c.active).map(withTotals),
     post: async (pid) => { const x = visible().find((p) => p.id === pid); if (!x) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return x; },
     campaign: async (cid) => { const c = campaigns.find((x) => x.id === cid && x.active); if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return withTotals(c); },
-    imageUrl: () => null,
+    imageUrl: demoImageUrl,
     reportError: async (message, detail, screen) => { errorLog.unshift({ id: id(), at: iso(0), source: 'app', message, detail: detail ?? null, where: screen ?? null }); },
     prayerTimes: async (d, at) => localPrayerTimes(d || dayKey(new Date(now()).toISOString()), at),
     info: async () => info,
@@ -149,11 +167,12 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       clearErrors: async () => { requireAdmin(); errorLog.length = 0; },
       deletePost: async (pid) => { requireAdmin(); const ix = posts.findIndex((x) => x.id === pid); if (ix >= 0) posts.splice(ix, 1); },
       campaigns: async () => { requireAdmin(); return campaigns.map(withTotals); },
-      createCampaign: async (i) => { requireAdmin(); const c: DemoCampaign = { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, id: id(), version: 1, publishedAt: iso(0), rich: richFromInput(i.rich) }; campaigns.push(c); return withTotals(c); },
+      createCampaign: async (i) => { requireAdmin(); const c: DemoCampaign = { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, id: id(), version: 1, publishedAt: iso(0), rich: richFromInput(i.rich), reportedCents: 0, reportedCount: 0, reportedAt: null }; applyReported(c, i); campaigns.push(c); return withTotals(c); },
       updateCampaign: async (cid, i) => {
         requireAdmin(); const c = campaigns.find((x) => x.id === cid);
         if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
         if (i.version !== c.version) throw stale();
+        applyReported(c, i);
         Object.assign(c, { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, rich: richFromInput(i.rich), version: c.version + 1 }); return withTotals(c);
       },
       deleteCampaign: async (cid) => { requireAdmin(); const ix = campaigns.findIndex((x) => x.id === cid); if (ix >= 0) { campaigns.splice(ix, 1); for (let k = donations.length - 1; k >= 0; k--) if (donations[k].campaignId === cid) donations.splice(k, 1); } },

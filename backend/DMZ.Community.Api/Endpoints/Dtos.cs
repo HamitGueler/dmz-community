@@ -15,8 +15,10 @@ public sealed record PostInput(PostKind Kind, string? Title, string? Body, Visib
     DateTimeOffset? EndsAt, string? Place, string? Category, int? Version, bool Notify, RichInput? Rich = null);
 
 public sealed record CampaignDto(Guid Id, string Title, string? Description, long GoalCents, long RaisedCents, int DonorCount,
-    DateTimeOffset? EndsAt, bool Active, int Version, DateTimeOffset PublishedAt, RichDto Rich);
-public sealed record CampaignInput(string? Title, string? Description, long GoalCents, DateTimeOffset? EndsAt, bool Active, int? Version, RichInput? Rich = null);
+    DateTimeOffset? EndsAt, bool Active, int Version, DateTimeOffset PublishedAt, RichDto Rich, DateTimeOffset? RaisedUpdatedAt = null);
+/// <summary>RaisedCents/DonorCount: eingetragener Stand („Bisher gesammelt“, „Anzahl Spenden“). Beim Anlegen null = 0, beim Ändern null = unverändert.</summary>
+public sealed record CampaignInput(string? Title, string? Description, long GoalCents, DateTimeOffset? EndsAt, bool Active, int? Version, RichInput? Rich = null,
+    long? RaisedCents = null, int? DonorCount = null);
 public sealed record RepublishInput(bool Notify);
 public sealed record ClientErrorInput(string? Message, string? Detail, string? Screen);
 public sealed record ErrorDto(Guid Id, DateTimeOffset At, string Source, string Message, string? Detail, string? Where);

@@ -74,10 +74,16 @@ public class Campaign : IRichContent
     public string? YoutubeId { get; set; }
     public int? RepeatEveryDays { get; set; }
     public DateTimeOffset? NextRepeatAt { get; set; }
+    /// <summary>Von der Redaktion im Formular eingetragener Stand („Bisher gesammelt“, z. B. aus FundraisingBox oder Kontoauszug), in Cent.</summary>
+    public long ReportedRaisedCents { get; set; }
+    /// <summary>Von der Redaktion eingetragene Anzahl Spenden (optional, sonst 0).</summary>
+    public int ReportedDonorCount { get; set; }
+    /// <summary>Wann der eingetragene Stand zuletzt geändert wurde.</summary>
+    public DateTimeOffset? ReportedAt { get; set; }
     public int Version { get; set; } = 1;
 }
 
-/// <summary>Eine eingegangene Spende, von der Verwaltung erfasst. Stand und Spenderzahl einer Aktion werden daraus berechnet, nicht von Hand eingetragen.</summary>
+/// <summary>Eine einzeln erfasste Spende (Schnittstelle für einen späteren Import). Wird zum eingetragenen Stand der Aktion addiert.</summary>
 public class Donation
 {
     public Guid Id { get; set; } = Guid.NewGuid();

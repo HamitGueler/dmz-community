@@ -49,3 +49,30 @@ export function Burst({ play, children }: { play: number; children: React.ReactN
     </View>
   );
 }
+
+/**
+ * Ruhige Rückmeldung beim Beileid: ein sanfter Lichtkreis breitet sich langsam aus und verblasst,
+ * ohne Farben und ohne Bewegung des Knopfs. `play` wird bei jedem Antippen um 1 erhöht.
+ */
+export function Calm({ play, children }: { play: number; children: React.ReactNode }) {
+  const { colors } = useTheme();
+  const t = useRef(new Animated.Value(0)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    t.setValue(0);
+    Animated.timing(t, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [play, t]);
+  return (
+    <View>
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={{
+          width: 120, height: 120, borderRadius: 60, borderWidth: 2, borderColor: colors.muted,
+          opacity: t.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.5, 0] }),
+          transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 2.4] }) }],
+        }} />
+      </View>
+      {children}
+    </View>
+  );
+}
