@@ -39,8 +39,10 @@ export const FONT_SIZES = [22, 26, 30, 34, 40, 46] as const;
 
 export type QuranSettings = { font: QuranFont; size: number; translation: string; reciter: string; mode: QuranMode; lastPage: number;
   /** Antippen von „Koran“ öffnet direkt die zuletzt gelesene Seite. */
-  openLast: boolean };
-export const DEFAULT_QURAN_SETTINGS: QuranSettings = { font: 'amiriQuran', size: 30, translation: '27', reciter: '7', mode: 'page', lastPage: 1, openLast: true };
+  openLast: boolean;
+  /** Lafzatullah („Allah“) im Mushaf rot hervorheben, wie in türkischen Drucken (z. B. Kur'an-ı Kerîm-App). */
+  redAllah: boolean };
+export const DEFAULT_QURAN_SETTINGS: QuranSettings = { font: 'amiriQuran', size: 30, translation: '27', reciter: '7', mode: 'page', lastPage: 1, openLast: true, redAllah: true };
 
 export const fontFamily = (f: QuranFont): string => (QURAN_FONTS.find((x) => x.value === f) ?? QURAN_FONTS[0]).family;
 export const translationInfo = (id: string) => TRANSLATIONS.find((t) => t.value === id) ?? TRANSLATIONS[0];
@@ -67,6 +69,7 @@ export function parseQuranSettings(raw: string | null): QuranSettings {
       mode: (v.mode as string) === 'mushaf' ? 'page' : MODES.includes(v.mode as QuranMode) ? (v.mode as QuranMode) : d.mode,
       lastPage: typeof v.lastPage === 'number' && v.lastPage >= 1 && v.lastPage <= 604 ? Math.round(v.lastPage) : d.lastPage,
       openLast: typeof v.openLast === 'boolean' ? v.openLast : d.openLast,
+      redAllah: typeof v.redAllah === 'boolean' ? v.redAllah : d.redAllah,
     };
   } catch { return DEFAULT_QURAN_SETTINGS; }
 }

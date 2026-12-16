@@ -72,7 +72,7 @@ function Shell() {
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
-      : top.name === 'dua' ? <DuaScreen id={top.id} />
+      : top.name === 'dua' ? <DuaScreen id={top.id} cat={top.cat} />
       : <MembersScreen />;
   } else {
     body = (

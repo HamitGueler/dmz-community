@@ -13,7 +13,7 @@ export type Colors = {
   tint: string; tintInk: string; tintBorder: string; tintStrong: string;
   surfaceMuted: string; surfaceMutedBorder: string; track: string; progress: string;
   navPill: string; navActive: string; navInactive: string; dateTile: string;
-  switchOn: string; switchOff: string; gold: string; error: string; success: string; shadow: string;
+  switchOn: string; switchOff: string; gold: string; /** Lafzatullah im Mushaf (rot wie in türkischen Drucken). */ quranRed: string; error: string; success: string; shadow: string;
 };
 
 export const light: Colors = {
@@ -23,7 +23,7 @@ export const light: Colors = {
   tint: '#F7EEDA', tintInk: '#7F6634', tintBorder: '#E6CD95', tintStrong: '#2F404C',
   surfaceMuted: '#EEF0F0', surfaceMutedBorder: '#DADDDE', track: '#EEF0F0', progress: '#2F404C',
   navPill: '#EFDDB3', navActive: '#2F404C', navInactive: '#566670', dateTile: '#FAFBF9',
-  switchOn: '#2F404C', switchOff: '#DADDDE', gold: '#C9A762', error: '#9A1F18', success: '#255A3B', shadow: '#2F404C',
+  switchOn: '#2F404C', switchOff: '#DADDDE', gold: '#C9A762', quranRed: '#C0262D', error: '#9A1F18', success: '#255A3B', shadow: '#2F404C',
 };
 
 export const dark: Colors = {
@@ -33,7 +33,7 @@ export const dark: Colors = {
   tint: '#3A3729', tintInk: '#D9BA7A', tintBorder: '#E6CD95', tintStrong: '#EFDDB3',
   surfaceMuted: '#26323A', surfaceMutedBorder: '#3B4852', track: '#26323A', progress: '#C9A762',
   navPill: '#3B4852', navActive: '#EFDDB3', navInactive: '#9AA6AE', dateTile: '#11181D',
-  switchOn: '#C9A762', switchOff: '#3B4852', gold: '#C9A762', error: '#E0928C', success: '#74B48D', shadow: '#000000',
+  switchOn: '#C9A762', switchOff: '#3B4852', gold: '#C9A762', quranRed: '#F08A8F', error: '#E0928C', success: '#74B48D', shadow: '#000000',
 };
 
 export const palettes: Record<ColorMode, Colors> = { light, dark };

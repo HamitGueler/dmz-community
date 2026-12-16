@@ -14,8 +14,8 @@ import { recordVisit, useQuranLog } from '../data/quranHistory';
 import { updateQuranSettings, useQuranSettings } from '../data/quranSettings';
 import { Recitation, useRecitation } from '../data/recitation';
 import { cleanTranslation } from '../domain/duas';
-import { SURAHS } from '../domain/quran';
-import { LineWord, MushafLine, pageLines, pageWidthEm } from '../domain/quranLines';
+import { isLafzAllah, SURAHS } from '../domain/quran';
+import { baseWidthEm, LineWord, lineWidthEm, MushafLine, pageLines, pageWidthEm } from '../domain/quranLines';
 import { arabicDigits, clampPage, JUZ_START, juzOf, PAGE_COUNT, pageBlocks, pageOf, versesOnPage } from '../domain/quranPages';
 import { fontFamily, QuranFont, QuranMode, QuranSettings, reciterName, translationInfo } from '../domain/quranSettings';
 import { parseRef } from '../domain/quran';
@@ -35,13 +35,21 @@ const marker = (n: number) => ` ﴿${arabicDigits(n)}﴾ `;
  */
 const LINE_FACTOR: Record<QuranFont, number> = { amiriQuran: 1.75, amiri: 1.75, scheherazade: 1.7, naskh: 1.75 };
 
-/** Schriftgröße für die Seitenansicht: so groß, dass die breiteste Zeile der Seite passt und 15 Zeilen die Höhe füllen. */
+/**
+ * Schriftgröße für die Seitenansicht. Seite 1 und 2 (Fatiha, Anfang al-Baqara) sind wie im Druck größer und mittig gesetzt.
+ * Alle anderen Seiten nutzen dieselbe Größe: 15 Zeilen füllen die Höhe, und 90 % aller Zeilen passen in die Breite
+ * (vorher hatte jede Seite ihre eigene Größe, was beim Blättern unruhig wirkte). Breitere Zeilen werden einzeln verkleinert (`lineSize`).
+ */
 function fitSize(page: number, font: QuranFont, width: number, height: number): { size: number; lineH: number } {
   const lineH = height / LINES;
   const byHeight = lineH / LINE_FACTOR[font];
-  const byWidth = width / Math.max(8, pageWidthEm(page, font));
+  const ref = page <= 2 ? pageWidthEm(page, font) : baseWidthEm(font);
+  const byWidth = width / Math.max(8, ref);
   return { size: Math.max(12, Math.floor(Math.min(byHeight, byWidth) * 10) / 10), lineH };
 }
+
+/** Größe einer einzelnen Zeile: die Seitengröße, nur wenn die Zeile sonst nicht passt, so viel kleiner wie nötig. */
+const lineSize = (size: number, widthEm: number, width: number) => (widthEm * size > width ? Math.floor((width / widthEm) * 10) / 10 : size);
 
 /** Übersetzung einer Seite laden (nur wenn eine gewählt ist). */
 function usePageTranslation(page: number, translationId: string, enabled: boolean) {
@@ -140,11 +148,11 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
             showsHorizontalScrollIndicator={false}
             onScrollToIndexFailed={(info) => setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: false }), 50)}
             onMomentumScrollEnd={(e) => { const p = clampPage(Math.round(e.nativeEvent.contentOffset.x / width) + 1); if (p !== page) setPage(p); }}
-            extraData={`${mode}|${settings.font}|${settings.size}|${settings.translation}|${recitation.current}|${area.h}`}
+            extraData={`${mode}|${settings.font}|${settings.size}|${settings.translation}|${settings.redAllah}|${recitation.current}|${area.h}`}
             renderItem={({ item }) => (
               <View style={{ width, height: area.h }}>
                 {mode === 'page'
-                  ? <LinePage page={item} font={settings.font} width={width} height={area.h} playing={recitation.current} onVerse={setSelected} />
+                  ? <LinePage page={item} font={settings.font} redAllah={settings.redAllah} width={width} height={area.h} playing={recitation.current} onVerse={setSelected} />
                   : <FlowPage page={item} settings={settings} active={item === page} playing={recitation.current} onVerse={setSelected} />}
               </View>
             )}
@@ -191,7 +199,7 @@ function BarButton({ icon, label, onPress, active }: { icon: IconName; label: st
 }
 
 /** Eine Mushaf-Seite mit ihren 15 Zeilen, an den Bildschirm angepasst. Volle Zeilen sind auf Blocksatz gesetzt, kurze mittig. */
-function LinePage({ page, font, width, height, playing, onVerse }: { page: number; font: QuranFont; width: number; height: number; playing: string | null; onVerse: (k: string) => void }) {
+function LinePage({ page, font, redAllah, width, height, playing, onVerse }: { page: number; font: QuranFont; redAllah: boolean; width: number; height: number; playing: string | null; onVerse: (k: string) => void }) {
   const { colors } = useTheme();
   const lines = useMemo(() => pageLines(page), [page]);
   const padX = space.xs;
@@ -200,22 +208,26 @@ function LinePage({ page, font, width, height, playing, onVerse }: { page: numbe
   const { size, lineH } = fitSize(page, font, innerW, height - padY * 2 - 6);
   const family = fontFamily(font);
   const opening = page <= 2;
+  const lineW = opening ? innerW * 0.84 : innerW;
   const word: TextStyle = { fontFamily: family, fontSize: size, lineHeight: Math.round(lineH), color: colors.text, ...(Platform.OS === 'android' ? { includeFontPadding: false } : null) };
 
   return (
     <View style={{ flex: 1, paddingHorizontal: padX, paddingVertical: padY }}>
       <View style={{ flex: 1, borderWidth: 1.5, borderColor: colors.tintBorder, borderRadius: radius.sm, paddingHorizontal: 3, paddingVertical: 3, justifyContent: opening ? 'center' : 'flex-start', backgroundColor: colors.card }}>
-        {lines.map((l, i) => (
-          <View key={i} style={{ height: lineH, direction: 'rtl', flexDirection: 'row', alignItems: 'center', justifyContent: l.kind !== 'text' || l.short || opening ? 'center' : 'space-between', paddingHorizontal: opening ? innerW * 0.08 : 0 }}>
-            <Line line={l} size={size} lineH={lineH} word={word} playing={playing} onVerse={onVerse} />
-          </View>
-        ))}
+        {lines.map((l, i) => {
+          const s = l.kind === 'text' ? lineSize(size, lineWidthEm(page, i, font), lineW) : size;
+          return (
+            <View key={i} style={{ height: lineH, direction: 'rtl', flexDirection: 'row', alignItems: 'center', justifyContent: l.kind !== 'text' || l.short || opening ? 'center' : 'space-between', paddingHorizontal: opening ? innerW * 0.08 : 0 }}>
+              <Line line={l} size={s} lineH={lineH} word={s === size ? word : { ...word, fontSize: s }} redAllah={redAllah} playing={playing} onVerse={onVerse} />
+            </View>
+          );
+        })}
       </View>
     </View>
   );
 }
 
-function Line({ line, size, lineH, word, playing, onVerse }: { line: MushafLine; size: number; lineH: number; word: TextStyle; playing: string | null; onVerse: (k: string) => void }) {
+function Line({ line, size, lineH, word, redAllah, playing, onVerse }: { line: MushafLine; size: number; lineH: number; word: TextStyle; redAllah: boolean; playing: string | null; onVerse: (k: string) => void }) {
   const { colors } = useTheme();
   if (line.kind === 'header') return <SurahFrame surah={line.surah} height={lineH} size={size} family={word.fontFamily as string} />;
   if (line.kind === 'bismillah') return <Text style={{ ...word, textAlign: 'center' }} accessibilityLabel={tr('Bismillah')}>{BISMILLAH}</Text>;
@@ -234,7 +246,8 @@ function Line({ line, size, lineH, word, playing, onVerse }: { line: MushafLine;
             </Pressable>
           );
         }
-        return <Text key={i} onPress={() => onVerse(w.key)} style={[word, hl]}>{w.text}</Text>;
+        const red = redAllah && isLafzAllah(w.text) ? { color: colors.quranRed } : null;
+        return <Text key={i} onPress={() => onVerse(w.key)} style={[word, red, hl]}>{w.text}</Text>;
       })}
     </>
   );

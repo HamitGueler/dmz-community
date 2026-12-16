@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { parseSegments, WordTiming } from '../domain/duaClip';
 import { audioUrl } from '../domain/quranSettings';
 
 /**
@@ -65,5 +66,17 @@ export function pageAudio(page: number, reciterId: string): Promise<Record<strin
       for (const a of d.audio_files) out[a.verse_key] = audioUrl(a.url);
     }
     return out;
+  });
+}
+
+export type VerseAudio = { url: string; words: WordTiming[] };
+
+/** Aufnahme eines Verses mit Wort-Zeitmarken (für Bittgebete, die mitten im Vers beginnen oder enden). */
+export function verseAudio(key: string, reciterId: string): Promise<VerseAudio> {
+  return cached(`as${reciterId}.v${key}`, async () => {
+    const d = await getJson<{ audio_files: { verse_key: string; url: string; segments?: unknown }[] }>(`${API}/recitations/${reciterId}/by_ayah/${key}?fields=segments`);
+    const f = d.audio_files.find((a) => a.verse_key === key) ?? d.audio_files[0];
+    if (!f) throw new Error('Für diesen Vers gibt es keine Aufnahme.');
+    return { url: audioUrl(f.url), words: parseSegments(f.segments) };
   });
 }
