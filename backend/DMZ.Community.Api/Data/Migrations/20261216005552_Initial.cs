@@ -21,6 +21,13 @@ namespace DMZ.Community.Api.Data.Migrations
                     GoalCents = table.Column<long>(type: "bigint", nullable: false),
                     EndsAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
                     Active = table.Column<bool>(type: "bit", nullable: false),
+                    PublishedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    Details = table.Column<string>(type: "nvarchar(max)", maxLength: 8000, nullable: true),
+                    ImageId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    LinksJson = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    YoutubeId = table.Column<string>(type: "nvarchar(11)", maxLength: 11, nullable: true),
+                    RepeatEveryDays = table.Column<int>(type: "int", nullable: true),
+                    NextRepeatAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
                     Version = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
@@ -43,6 +50,36 @@ namespace DMZ.Community.Api.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Errors",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    At = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    Source = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    Message = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    Detail = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    Where = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Errors", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Images",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ContentType = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
+                    Data = table.Column<byte[]>(type: "varbinary(max)", nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Images", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Posts",
                 columns: table => new
                 {
@@ -56,6 +93,12 @@ namespace DMZ.Community.Api.Data.Migrations
                     EndsAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
                     Place = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
                     Category = table.Column<string>(type: "nvarchar(60)", maxLength: 60, nullable: true),
+                    Details = table.Column<string>(type: "nvarchar(max)", maxLength: 8000, nullable: true),
+                    ImageId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    LinksJson = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    YoutubeId = table.Column<string>(type: "nvarchar(11)", maxLength: 11, nullable: true),
+                    RepeatEveryDays = table.Column<int>(type: "int", nullable: true),
+                    NextRepeatAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
                     Version = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
@@ -121,6 +164,11 @@ namespace DMZ.Community.Api.Data.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_Campaigns_PublishedAt",
+                table: "Campaigns",
+                column: "PublishedAt");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Devices_Token",
                 table: "Devices",
                 column: "Token",
@@ -130,6 +178,11 @@ namespace DMZ.Community.Api.Data.Migrations
                 name: "IX_Donations_CampaignId",
                 table: "Donations",
                 column: "CampaignId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Errors_At",
+                table: "Errors",
+                column: "At");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Posts_PublishedAt",
@@ -156,6 +209,12 @@ namespace DMZ.Community.Api.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "Donations");
+
+            migrationBuilder.DropTable(
+                name: "Errors");
+
+            migrationBuilder.DropTable(
+                name: "Images");
 
             migrationBuilder.DropTable(
                 name: "Reactions");

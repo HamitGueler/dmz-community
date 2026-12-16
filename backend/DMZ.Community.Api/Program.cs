@@ -10,6 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
 builder.Services.Configure<InfoOptions>(builder.Configuration.GetSection("Info"));
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ErrorLogHandler>();
+builder.Services.AddHostedService<RepeatService>();
 builder.Services.AddHealthChecks();
 builder.AddCommunityAuth();
 
@@ -47,6 +49,8 @@ app.MapHealthChecks("/health");
 app.MapAuthEndpoints();
 app.MapContentEndpoints();
 app.MapAdminEndpoints();
+app.MapMediaEndpoints();
+if (app.Environment.IsEnvironment("Testing")) app.MapGet("/api/_test/boom", () => { throw new InvalidOperationException("Testfehler"); });
 app.Run();
 
 public partial class Program;

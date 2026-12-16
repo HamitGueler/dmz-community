@@ -72,6 +72,8 @@ Nur für Admins, in der App unter Profil, Verwaltung öffnen. Gedacht für jeman
 
 Änderungen prüfen die Version des Eintrags; wurde er inzwischen geändert, antwortet das Backend mit 409 und die App bittet um Neuladen. Termine werden mit Datum (TT.MM.JJJJ) und Uhrzeit (HH:MM) in Berliner Zeit eingegeben.
 
+Rollen: Mitglied, Admin, Redaktion (Beiträge und Aktionen), Kasse (Spenden). Nur aktive Mitglieder können eine Rolle bekommen. Ein Hintergrunddienst (`Repeat:Enabled`, alle `Repeat:Seconds`, Standard 300) zeigt Einträge mit Wiederholung automatisch erneut an; vergangene Termine und beendete Aktionen werden übersprungen.
+
 ## 7. Betriebsarten der App
 
 `EXPO_PUBLIC_API_URL` wird beim Bauen fest eingesetzt (`mobile/src/data/config.ts`).
@@ -107,7 +109,12 @@ Berechnet auf dem Handy mit dem etablierten Paket `adhan` (Batoul Apps, MIT; `mo
 | `GET /api/info` | alle | Bankverbindung und Kontakt (aus Konfiguration `Info`) |
 | `POST /api/devices` | alle | Push-Token registrieren |
 | `GET /api/admin/summary`, `/members`, `/posts`, `/campaigns` | Admin | Verwaltung |
-| `POST/PUT/DELETE /api/admin/posts`, `/campaigns` | Admin | anlegen, ändern (mit `version`), löschen |
+| `POST/PUT/DELETE /api/admin/posts`, `/campaigns` | Redaktion/Admin | anlegen, ändern (mit `version`), löschen; mit `rich`: Langtext (Markdown, max. 8000 Zeichen), Titelbild, bis 8 Links, YouTube, Wiederholung (alle 1–90 Tage) |
+| `GET /api/posts/{id}`, `/api/campaigns/{id}` | je nach Sichtbarkeit | Detailansicht |
+| `POST /api/admin/posts/{id}/republish`, `/campaigns/{id}/republish` | Redaktion/Admin | „Erneut anzeigen“: neues Veröffentlichungsdatum, optional erneut Push; nichts wird zurückgesetzt |
+| `POST /api/admin/images`, `GET /api/images/{id}` | Redaktion/Admin, Lesen siehe Sichtbarkeit | Bild hochladen (JPEG/PNG/WebP/GIF, max. 3 MB, Format an den Bytes geprüft) |
+| `POST /api/client-errors` | anonym, 20/min | Fehler der App melden |
+| `GET/DELETE /api/admin/errors` | Admin | Fehlerprotokoll (letzte 500; Serverfehler werden automatisch eingetragen) |
 | `GET/POST/DELETE /api/admin/donations` | Admin | Einzelspenden erfassen; Stand und Zahl der Spenden einer Aktion werden daraus berechnet (`raisedCents`, `donorCount` in `GET /api/campaigns`) |
 | `POST /api/admin/members/{id}/status`, `/role` | Admin | freischalten, sperren, Admin-Rolle |
 | `GET /health` | alle | Lebenszeichen |
