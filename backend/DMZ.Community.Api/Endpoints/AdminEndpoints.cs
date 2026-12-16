@@ -113,7 +113,7 @@ public static class AdminEndpoints
             return Results.NoContent();
         });
 
-        // --- Einzelspenden: Stand und Spenderzahl der Aktionen ergeben sich daraus ---
+        // --- Einzelspenden (für späteren Import): werden zum eingetragenen Stand der Aktion addiert ---
         cash.MapGet("/donations", async (AppDb db, Guid? campaignId, bool? general) =>
         {
             var q = db.Donations.AsNoTracking().AsQueryable();
@@ -208,6 +208,13 @@ public static class AdminEndpoints
         var title = r.Title?.Trim();
         if (string.IsNullOrEmpty(title) || title.Length > 200) return AuthEndpoints.Err("title", "Bitte einen Titel eingeben (höchstens 200 Zeichen).");
         if (r.GoalCents <= 0) return AuthEndpoints.Err("goalCents", "Das Ziel muss größer als 0 sein.");
+        if (r.RaisedCents is < 0 or > 100_000_000_000) return AuthEndpoints.Err("raisedCents", "Bitte bei „Bisher gesammelt“ einen Betrag ab 0 € eingeben.");
+        if (r.DonorCount is < 0 or > 10_000_000) return AuthEndpoints.Err("donorCount", "Bitte bei „Anzahl Spenden“ eine Zahl ab 0 eingeben.");
+        // Eingetragener Stand: null lässt ihn unverändert (beim Anlegen 0); jede echte Änderung setzt das Datum.
+        var raised = r.RaisedCents ?? c.ReportedRaisedCents;
+        var donors = r.DonorCount ?? c.ReportedDonorCount;
+        if (raised != c.ReportedRaisedCents || donors != c.ReportedDonorCount) c.ReportedAt = DateTimeOffset.UtcNow;
+        c.ReportedRaisedCents = raised; c.ReportedDonorCount = donors;
         c.Title = title; c.Description = Blank(r.Description); c.GoalCents = r.GoalCents; c.EndsAt = r.EndsAt; c.Active = r.Active;
         return null;
     }

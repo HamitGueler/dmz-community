@@ -11,6 +11,8 @@ export function parseYoutube(input: string | null | undefined): string | null {
 }
 
 export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+/** Vorschaubild, das YouTube zu jedem Video bereitstellt (480 × 360). */
+export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 /** Nur http(s)-Links sind erlaubt. */
 export const isWebUrl = (u: string | null | undefined) => !!u && /^https?:\/\/[^\s]+$/i.test(u.trim());

@@ -25,16 +25,11 @@ public static class DemoData
         db.Campaigns.AddRange(
             new Campaign { Title = "Neue Gemeindeküche", Description = "Für Gemeindefeste und Kochabende.", GoalCents = 2_000_000, EndsAt = now.AddDays(26),
                 Details = "## Wofür wir spenden\n\nUnsere Gemeinde wächst, aber die Küche ist für Feste und Kochabende längst zu klein. Mit der neuen Küche möchten wir:\n\n- gemeinsam kochen und Gäste bewirten,\n- Kinder und Jugendliche in Kochkursen einbinden,\n- bei Festen und im Ramadan für viele Menschen kochen.\n\n## Wie weit sind wir?\n\nDer Balken zeigt den aktuellen Stand. Jede Spende hilft, auch kleine Beträge.\n\n> Wer für Allahs Sache spendet, gleicht einem Korn, das sieben Ähren wachsen lässt. (2:261)\n\n## Fragen?\n\nSprechen Sie uns nach dem Gebet an oder schreiben Sie uns über die Webseite.",
-                LinksJson = "[{\"title\":\"Mehr zur Gemeinde\",\"url\":\"https://www.dmzberlin.de/\"}]" },
-            new Campaign { Title = "Eigene Räumlichkeiten", Description = "Langfristiger Fonds.", GoalCents = 15_000_000 });
-        await db.SaveChangesAsync();
-        var kitchen = await db.Campaigns.FirstAsync(c => c.Title == "Neue Gemeindeküche");
-        var rooms = await db.Campaigns.FirstAsync(c => c.Title == "Eigene Räumlichkeiten");
-        db.Donations.AddRange(
-            new Donation { CampaignId = kitchen.Id, AmountCents = 500_000, DonatedAt = now.AddDays(-12), Note = "Sammlung Freitagsgebet" },
-            new Donation { CampaignId = kitchen.Id, AmountCents = 745_000, DonatedAt = now.AddDays(-4), Note = "Daueraufträge" },
-            new Donation { CampaignId = rooms.Id, AmountCents = 1_500_000, DonatedAt = now.AddDays(-30) },
-            new Donation { CampaignId = rooms.Id, AmountCents = 3_330_000, DonatedAt = now.AddDays(-9) });
+                LinksJson = "[{\"title\":\"Mehr zur Gemeinde\",\"url\":\"https://www.dmzberlin.de/\"}]",
+                ReportedRaisedCents = 1_245_000, ReportedDonorCount = 37, ReportedAt = now.AddDays(-4) },
+            new Campaign { Title = "Eigene Räumlichkeiten", Description = "Langfristiger Fonds.", GoalCents = 15_000_000,
+                ReportedRaisedCents = 4_830_000, ReportedDonorCount = 112, ReportedAt = now.AddDays(-9) });
+        // Stand wie von der Redaktion im Formular eingetragen; Einzelspenden bleiben für einen späteren Import.
         await db.SaveChangesAsync();
     }
 }

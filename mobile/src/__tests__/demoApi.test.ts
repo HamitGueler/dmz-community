@@ -33,15 +33,22 @@ describe('Demo-Modus hält dieselben Regeln wie das Backend', () => {
     expect((await api.toggleReaction('p3')).reacted).toBe(true);
   });
 
-  it('Stand und Zahl der Spenden ergeben sich aus den erfassten Einzelspenden', async () => {
+  it('Spendenstand wird in der Aktion gepflegt; Einzelspenden kommen hinzu', async () => {
     const { api, login } = app();
     await login('admin@demo.test');
     const k = (await api.admin.campaigns()).find((c) => c.id === 'c1')!;
     expect(k.raisedCents).toBe(1_245_000);
-    expect(k.donorCount).toBe(2);
+    expect(k.donorCount).toBe(37);
+    const input = { title: k.title, description: k.description, goalCents: k.goalCents, endsAt: k.endsAt, active: k.active, version: k.version };
+    await expect(api.admin.updateCampaign('c1', { ...input, raisedCents: -1 })).rejects.toMatchObject({ status: 400 });
+    const u = await api.admin.updateCampaign('c1', { ...input, raisedCents: 1_300_000, donorCount: 40 });
+    expect(u).toMatchObject({ raisedCents: 1_300_000, donorCount: 40 });
+    const kept = await api.admin.updateCampaign('c1', { ...input, version: u.version });
+    expect(kept).toMatchObject({ raisedCents: 1_300_000, donorCount: 40, raisedUpdatedAt: u.raisedUpdatedAt });
+    await api.admin.updateCampaign('c1', { ...input, version: kept.version, raisedCents: 1_245_000, donorCount: 37 });
     await expect(api.admin.addDonation({ campaignId: 'c1', amountCents: 0, donatedAt: null, note: null })).rejects.toMatchObject({ status: 400 });
     const d = await api.admin.addDonation({ campaignId: 'c1', amountCents: 2_550, donatedAt: null, note: null });
-    expect((await api.campaigns()).find((c) => c.id === 'c1')).toMatchObject({ raisedCents: 1_247_550, donorCount: 3 });
+    expect((await api.campaigns()).find((c) => c.id === 'c1')).toMatchObject({ raisedCents: 1_247_550, donorCount: 38 });
     await api.admin.deleteDonation(d.id);
     expect((await api.campaigns()).find((c) => c.id === 'c1')!.raisedCents).toBe(1_245_000);
   });

@@ -29,9 +29,12 @@ export type PostInput = {
 export type Campaign = {
   id: string; title: string; description: string | null; goalCents: number; raisedCents: number; donorCount: number;
   endsAt: string | null; active: boolean; version: number; publishedAt: string; rich: Rich;
+  /** Wann der Spendenstand zuletzt aktualisiert wurde (UTC), sonst null. */
+  raisedUpdatedAt?: string | null;
 };
-/** Stand und Zahl der Spenden berechnet der Server aus den erfassten Einzelspenden; sie werden nie von Hand eingetragen. */
-export type CampaignInput = Omit<Campaign, 'id' | 'version' | 'raisedCents' | 'donorCount' | 'publishedAt' | 'rich'> & { version: number | null; rich?: RichInput };
+/** Stand und Zahl der Spenden: von der Redaktion in der Aktion gepflegt, plus erfasste Einzelspenden (späterer Import). */
+/** `raisedCents`/`donorCount`: Spendenstand, den die Redaktion aus FundraisingBox oder dem Kontoauszug überträgt; leer lässt den Stand unverändert. */
+export type CampaignInput = Omit<Campaign, 'id' | 'version' | 'raisedCents' | 'donorCount' | 'publishedAt' | 'rich' | 'raisedUpdatedAt'> & { version: number | null; rich?: RichInput; raisedCents?: number | null; donorCount?: number | null };
 export type Donation = { id: string; campaignId: string | null; amountCents: number; donatedAt: string; note: string | null };
 export type DonationInput = { campaignId: string | null; amountCents: number; donatedAt: string | null; note: string | null };
 
