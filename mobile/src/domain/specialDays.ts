@@ -13,6 +13,8 @@ export type Day = SpecialDay & { remind: Remind[] };
 
 /** An Festtagen und den Tagen des Taschrik ist Fasten verboten. */
 const noFast = (m: number, d: number) => (m === 10 && d === 1) || (m === 12 && d >= 10 && d <= 13);
+/** Klar statt „Weißer Tag 1 von 3“: welcher der drei empfohlenen Fastentage es ist. */
+const WHITE_TITLE = ['Weiße Tage: erster von drei Fastentagen', 'Weiße Tage: zweiter von drei Fastentagen', 'Weiße Tage: letzter von drei Fastentagen'] as const;
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
@@ -30,13 +32,13 @@ export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
 
     if ((wd === 1 || wd === 4) && m !== 9 && !noFast(m, d) && !(d >= 13 && d <= 15)) {
       const name = wd === 1 ? 'Montag' : 'Donnerstag';
-      add('mon-thu', tr('{0}: Fastentag', tr(name)), 'Der Prophet ﷺ fastete gern montags und donnerstags.', 'fasten', null,
+      add('mon-thu', tr('{0}: Fastentag', tr(name)), 'Freiwilliges Fasten: Montags und donnerstags werden die Taten vorgelegt, und der Prophet ﷺ wollte dabei fasten (Tirmidhi).', 'fasten', null,
         [{ slot: 'eve', title: tr('Morgen ist {0}', tr(name)), body: 'Der Prophet ﷺ fastete gern an diesem Tag. Wenn du magst: Niyya fassen und Suhur nicht vergessen.' }]);
     }
     if (wd === 5) add('friday', 'Freitag (Dschumua)', 'Freitagsgebet; Sure al-Kahf zu lesen ist empfohlen.', 'info', '18:1');
     if (d >= 13 && d <= 15 && m !== 9 && !noFast(m, d)) {
       const n = d - 12;
-      add('white-days', tr('Weißer Tag {0} von 3 ({1}. {2})', n, d, tr(HIJRI_MONTHS[m - 1])), 'Der 13., 14. und 15. jedes Monats sind die „weißen Tage“ (Ayyam al-Bid): empfohlene Fastentage.', 'fasten', '2:183',
+      add('white-days', WHITE_TITLE[n - 1], 'Am 13., 14. und 15. jedes Hijri-Monats ist Fasten empfohlen (Ayyam al-Bid, „weiße Tage“, wegen des Vollmonds).', 'fasten', '2:183',
         [{ slot: 'eve', title: n === 1 ? 'Morgen beginnen die weißen Tage' : tr('Morgen ist der {0}. weiße Tag', n), body: 'Drei Tage im Monat zu fasten gilt nach der Überlieferung wie das Fasten des ganzen Jahres. Ein kleiner Schritt mit großer Belohnung.' }]);
     }
     if (m === 1 && d === 1) add('new-year', 'Islamisches Neujahr', 'Beginn des neuen Hijri-Jahres.', 'info', null,

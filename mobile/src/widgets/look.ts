@@ -21,8 +21,10 @@ export const looks = { light: make(light, light.page), dark: make(dark, dark.car
 /** Schriftdateien liegen als Android-Assets im Widget (app.json, Plugin react-native-android-widget). */
 export const wfont = { regular: fonts.regular, semibold: fonts.semibold, bold: fonts.bold } as const;
 
-/** Ecken wie in der Vorschau. */
-export const WIDGET_RADIUS = 24;
+/** Kompakt (Rückmeldung vom Handy-Test): kleinere Ecken und Innenabstände, damit 1 Zeile Höhe reicht. */
+export const WIDGET_RADIUS = 18;
+export const WIDGET_PAD_H = 12;
+export const WIDGET_PAD_V = 8;
 
 /** Links in die App (Schema aus app.json); App.tsx wertet sie über useWidgetLinks aus. */
 export const widgetLink = (tab: 'prayer' | 'donate' | 'calendar' | 'start') => ({ clickAction: 'OPEN_URI', clickActionData: { uri: `dmz-community://tab/${tab}` } });

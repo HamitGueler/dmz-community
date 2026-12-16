@@ -46,7 +46,10 @@ export function StartScreen() {
 
   const tomorrow = dayKey(new Date(now + 24 * 3600_000).toISOString());
   const special = useLoad(() => api.specialDays(today, tomorrow), [api, today]);
-  const specialToday = (special.data ?? []).filter((d) => d.kind !== 'info').slice(0, 2);
+  // Montag/Donnerstag nur am Tag selbst, nicht schon als „Morgen“-Karte.
+  const specialAll = (special.data ?? []).filter((d) => d.kind !== 'info' && !(d.id === 'mon-thu' && d.date !== today));
+  // Eine Karte genügt: der heutige Tag, sonst der morgige (bei den weißen Tagen nicht zwei Karten übereinander).
+  const specialToday = (specialAll.some((d) => d.date === today) ? specialAll.filter((d) => d.date === today) : specialAll).slice(0, 1);
 
   const next = useMemo(() => {
     if (!prayer.data) return null;

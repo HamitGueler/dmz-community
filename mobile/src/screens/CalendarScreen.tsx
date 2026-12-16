@@ -11,6 +11,7 @@ import { Post } from '../domain/types';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
+import { VerseSheet, verseSource } from '../components/VerseSheet';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -23,6 +24,7 @@ export function CalendarScreen() {
   const [ym, setYm] = useState({ y: now.year, m: now.month0 });
   const [selected, setSelected] = useState(todayKey());
   const [category, setCategory] = useState<string>('Alle');
+  const [verse, setVerse] = useState<string | null>(null);
 
   const range = useMemo(() => {
     const from = berlinToIso(ym.y, ym.m, 1, 0, 0)!;
@@ -106,7 +108,11 @@ export function CalendarScreen() {
         <Card key={`${d.date}-${d.id}`} tone="muted" style={{ gap: 4, padding: 14 }}>
           <Text v="bodyLg" style={{ fontWeight: '600' }}>{d.title}</Text>
           <Text v="small" color={colors.textSoft}>{d.hint}</Text>
-          {d.verse ? <Text v="caption" color={colors.muted}>Empfohlener Vers: Koran {d.verse}, mehr unter „Lesen“ › Besondere Tage</Text> : null}
+          {d.verse ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Vers zum Tag')}: ${verseSource(d.verse)}. ${tr('Antippen für die Übersetzung')}`} onPress={() => setVerse(d.verse)} style={{ minHeight: 48, justifyContent: 'center' }}>
+              <Text v="caption" color={colors.brand} style={{ fontWeight: '600' }}>{tr('Vers zum Tag')}: {verseSource(d.verse)} ›</Text>
+            </Pressable>
+          ) : null}
         </Card>
       ))}
       {events.loading && !events.data ? <Loading /> : null}
@@ -129,6 +135,7 @@ export function CalendarScreen() {
           </View>
         </Card>
       ))}
+      <VerseSheet verseKey={verse} onClose={() => setVerse(null)} />
     </Screen>
   );
 }

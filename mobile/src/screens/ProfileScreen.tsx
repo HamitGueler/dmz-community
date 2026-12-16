@@ -9,6 +9,8 @@ import { APP_VERSION, isDemo } from '../data/config';
 import { disablePush, enablePush, pushAvailable, pushEnabled } from '../data/push';
 import { useLoad } from '../data/useLoad';
 import { useSettings } from '../data/settings';
+import { syncSpecialDayAlerts } from '../data/specialDayAlerts';
+import { alertsSupported } from '../data/prayerAlerts';
 import { WidgetSection } from '../components/WidgetSection';
 import { initials } from '../domain/format';
 import { isStaff, roleLabel, statusLabel } from '../domain/rules';
@@ -38,6 +40,15 @@ export function ProfileScreen() {
         setPush(true);
       } else { await disablePush(); setPush(false); }
     } catch { toast.notify('Das hat nicht geklappt. Bitte später erneut versuchen.'); }
+  };
+
+  const toggleSpecial = async (on: boolean) => {
+    const next = { ...settings, specialDayAlerts: on };
+    update(() => next);
+    try {
+      const r = await syncSpecialDayAlerts(api, next, true);
+      if (r === 'denied') toast.notify('Benachrichtigungen sind für die App ausgeschaltet. Bitte in den Handy-Einstellungen erlauben.');
+    } catch { toast.notify('Die Erinnerungen konnten nicht eingeplant werden.'); }
   };
 
   const checkStatus = async () => {
@@ -89,8 +100,12 @@ export function ProfileScreen() {
       <View>
         <SectionTitle>Benachrichtigungen</SectionTitle>
         <Group>
-          <Row label="Neuigkeiten als Nachricht" hint={pushAvailable ? 'Neue Beiträge der Gemeinde aufs Handy' : 'Auf diesem Gerät noch nicht eingerichtet'} last
+          <Row label="Neuigkeiten als Nachricht" hint={pushAvailable ? 'Neue Beiträge der Gemeinde aufs Handy' : 'Auf diesem Gerät noch nicht eingerichtet'} last={!alertsSupported}
             right={<Switch label="Neuigkeiten als Nachricht" value={push} onChange={togglePush} />} />
+          {alertsSupported ? (
+            <Row label="Besondere Tage" hint="Fastentage am Vorabend, Feste und besondere Nächte am Tag selbst" last
+              right={<Switch label="Erinnerungen an besondere Tage" value={settings.specialDayAlerts} onChange={(v) => void toggleSpecial(v)} />} />
+          ) : null}
         </Group>
       </View>
 

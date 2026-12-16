@@ -1,13 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { SpecialDayCard } from '../components/SpecialDayCard';
 import { Pressable, View } from 'react-native';
-import { useSession } from '../auth/session';
-import { useToast } from '../components/feedback';
 import { PageTitle, Screen, SubHeader } from '../components/Screen';
-import { Button, Card, Chip, Empty, ErrorState, Field, Loading, Notice, SectionTitle, Select, Switch, Text } from '../components/ui';
-import { syncSpecialDayAlerts } from '../data/specialDayAlerts';
-import { alertsSupported } from '../data/prayerAlerts';
-import { useSettings } from '../data/settings';
+import { Card, Chip, Empty, ErrorState, Field, Loading, Notice, Select, Text } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useQuranFonts } from '../components/quranFonts';
 import { verseTranslations } from '../data/quranApi';
@@ -17,26 +11,25 @@ import { SURAHS, parseRef, quranCredits, surahName, verseText } from '../domain/
 import { arabicDigits, JUZ_START, juzOf, pageOf, versesOnPage } from '../domain/quranPages';
 import { fontFamily, translationInfo, TRANSLATIONS } from '../domain/quranSettings';
 import { MushafScreen } from './MushafScreen';
-import { dayKey, formatDate } from '../domain/time';
 import { SpecialDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 
-type Section = 'quran' | 'dua' | 'days';
+type Section = 'quran' | 'dua';
 const marker = (n: number) => `\u00A0﴿${arabicDigits(n)}﴾`;
 
-/** Lesen: Koran als Mushaf, Bittgebete aus dem Koran und besondere Tage (README, Abschnitt 14). */
+/** Lesen: Koran als Mushaf und Bittgebete aus dem Koran (README, Abschnitt 14). Besondere Tage erscheinen als Karte auf Start und im Kalender. */
 export function ReadScreen() {
   const [section, setSection] = useState<Section>('quran');
   return (
-    <Screen header={<PageTitle title="Lesen" subtitle="Koran, Bittgebete und besondere Tage" />}>
+    <Screen header={<PageTitle title="Lesen" subtitle="Koran und Bittgebete" />}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {([['quran', 'Koran'], ['dua', 'Bittgebete'], ['days', 'Besondere Tage']] as [Section, string][]).map(([id, label]) => (
+        {([['quran', 'Koran'], ['dua', 'Bittgebete']] as [Section, string][]).map(([id, label]) => (
           <Chip key={id} label={label} active={section === id} onPress={() => setSection(id)} />
         ))}
       </View>
-      {section === 'quran' ? <QuranList /> : section === 'dua' ? <Duas /> : <Days />}
+      {section === 'quran' ? <QuranList /> : <Duas />}
     </Screen>
   );
 }
@@ -169,56 +162,3 @@ function Duas() {
 }
 
 const KIND_LABEL: Record<SpecialDay['kind'], string> = { fasten: 'Fasten', fest: 'Fest', nacht: 'Besondere Nacht', info: 'Hinweis' };
-
-function Days() {
-  const { colors } = useTheme();
-  const { api } = useSession();
-  const toast = useToast();
-  const { settings, update } = useSettings();
-  const [windows, setWindows] = useState(1); // jedes Fenster umfasst 90 Tage; „Weitere anzeigen“ hängt das nächste an
-  const start = useMemo(() => Date.now(), []);
-  const [list, setList] = useState<SpecialDay[]>([]);
-  const [loadedWindows, setLoadedWindows] = useState(0);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-  const key = (offsetDays: number) => dayKey(new Date(start + offsetDays * 24 * 3600_000).toISOString());
-  useEffect(() => {
-    let alive = true;
-    if (windows === loadedWindows) return;
-    setBusy(true);
-    const w = windows - 1;
-    api.specialDays(key(w * 90 + (w ? 1 : 0)), key(w * 90 + 90))
-      .then((d) => { if (alive) { setList((old) => [...old, ...d]); setLoadedWindows(windows); setError(null); } })
-      .catch((e) => { if (alive) { setError(e instanceof Error ? e.message : 'Unbekannter Fehler.'); } })
-      .finally(() => { if (alive) setBusy(false); });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [windows, tick, api]);
-  const horizon = formatDate(`${key(windows * 90)}T12:00:00Z`);
-  const toggle = async (on: boolean) => {
-    const next = { ...settings, specialDayAlerts: on };
-    update(() => next);
-    try {
-      const r = await syncSpecialDayAlerts(api, next, true);
-      if (r === 'denied') toast.notify('Benachrichtigungen sind für die App ausgeschaltet. Bitte in den Handy-Einstellungen erlauben.');
-    } catch { toast.notify('Die Erinnerungen konnten nicht eingeplant werden.'); }
-  };
-  return (
-    <View style={{ gap: 12 }}>
-      {alertsSupported ? (
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1 }}><Text style={{ fontWeight: '600' }}>Erinnerungen</Text><Text v="caption" color={colors.muted}>Fastentage am Vorabend, Feste und besondere Nächte morgens.</Text></View>
-          <Switch value={settings.specialDayAlerts} onChange={(v) => void toggle(v)} label="Erinnerungen an besondere Tage" />
-        </Card>
-      ) : null}
-      <SectionTitle>Kommende Tage</SectionTitle>
-      {busy && list.length === 0 ? <Loading /> : null}
-      {error ? <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} /> : null}
-      {!busy && !error && list.length === 0 ? <Empty title="Keine besonderen Tage" /> : null}
-      {list.map((d) => <SpecialDayCard key={`${d.date}-${d.id}`} day={d} when={formatDate(`${d.date}T12:00:00Z`)} />)}
-      {loadedWindows > 0 ? <Button label={tr('Weitere Tage anzeigen (bis {0})', horizon)} kind="outline" busy={busy} onPress={() => setWindows((w) => w + 1)} /> : null}
-      <Text v="caption" color={colors.muted}>Die Daten folgen dem Umm-al-Qura-Kalender. Beginn von Ramadan und Festen kann je nach Mondsichtung um einen Tag abweichen; maßgeblich ist die Ankündigung der Gemeinde.</Text>
-    </View>
-  );
-}
