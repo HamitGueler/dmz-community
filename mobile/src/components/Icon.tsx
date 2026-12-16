@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book' | 'bellOff' | 'vibrate' | 'bookmark' | 'bookmarkFilled' | 'globe' | 'jump' | 'wrap' | 'pages';
+export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book' | 'bellOff' | 'vibrate' | 'bookmark' | 'bookmarkFilled' | 'globe' | 'jump' | 'wrap' | 'pages' | 'bellRing';
 
 /** Linien-Symbole im Stil der Design-Vorschau (24er Raster, runde Enden). Nur dekorativ; Beschriftung am Knopf. */
 export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { name: IconName; size?: number; color: string; stroke?: number; fill?: string }) {
@@ -14,6 +14,7 @@ export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { 
       {name === 'heart' && <Path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" {...p} fill={fill} />}
       {name === 'user' && (<><Circle cx="12" cy="8" r="4" {...p} /><Path d="M4 21a8 8 0 0 1 16 0" {...p} /></>)}
       {name === 'bell' && (<><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" {...p} fill={fill} /><Path d="M10.3 20a2 2 0 0 0 3.4 0" {...p} /></>)}
+      {name === 'bellRing' && (<><Path d="M7 9a5 5 0 0 1 10 0c0 6 2.5 7 2.5 7h-15S7 15 7 9" {...p} fill={fill} /><Path d="M10.5 20a1.8 1.8 0 0 0 3 0M3 5.5a9 9 0 0 1 2.5-3M21 5.5a9 9 0 0 0-2.5-3" {...p} /></>)}
       {name === 'vibrate' && (<><Rect x="8" y="3" width="8" height="18" rx="2" {...p} /><Path d="M4 8v8M20 8v8M2 10.5v3M22 10.5v3" {...p} /></>)}
       {name === 'bellOff' && (<><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" {...p} /><Path d="M10.3 20a2 2 0 0 0 3.4 0M4 4l16 16" {...p} /></>)}
       {name === 'clock' && (<><Circle cx="12" cy="12" r="9" {...p} /><Path d="M12 7v5l3 2" {...p} /></>)}
