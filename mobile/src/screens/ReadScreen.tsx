@@ -122,7 +122,7 @@ function Duas() {
           </Pressable>
         );
       })}
-      <Text v="caption" color={colors.muted}>{tr('Arabischer Text:')} {quranCredits}</Text>
+      <Text v="caption" color={colors.muted}>{quranCredits}</Text>
     </View>
   );
 }

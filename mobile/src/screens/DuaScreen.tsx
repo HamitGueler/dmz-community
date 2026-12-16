@@ -149,7 +149,7 @@ function DuaDetail({ dua }: { dua: Dua }) {
       </Card>
 
       <Text v="caption" color={colors.muted}>
-        {tr('Arabischer Text:')} {quranCredits}{none ? '' : ` ${tr('Übersetzung: {0}, über Quran.com.', info.credit)}`} {tr('Audio: Quran.com.')}
+        {quranCredits}{none ? '' : ` ${tr('Übersetzung: {0}, über Quran.com.', info.credit)}`} {tr('Audio: Quran.com.')}
       </Text>
     </>
   );

@@ -194,9 +194,9 @@ function BarButton({ icon, label, onPress, active }: { icon: IconName; label: st
 function LinePage({ page, font, width, height, playing, onVerse }: { page: number; font: QuranFont; width: number; height: number; playing: string | null; onVerse: (k: string) => void }) {
   const { colors } = useTheme();
   const lines = useMemo(() => pageLines(page), [page]);
-  const padX = space.sm + 2;
+  const padX = space.xs;
   const padY = space.sm;
-  const innerW = width - padX * 2 - 6;
+  const innerW = width - padX * 2 - 8;
   const { size, lineH } = fitSize(page, font, innerW, height - padY * 2 - 6);
   const family = fontFamily(font);
   const opening = page <= 2;
@@ -286,7 +286,7 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
           {b.verses.map((v) => (
             <Pressable key={v.key} accessibilityRole="button" accessibilityLabel={tr('Vers {0}. Antippen für Wiedergabe und Übersetzung', v.key)} onPress={() => onVerse(v.key)}
               style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: playing === v.key ? colors.tint : 'transparent', borderRadius: radius.sm, paddingHorizontal: 4, gap: 6 }}>
-              <Text style={{ ...arabic, textAlign: 'right' }}>{SURAHS[v.surah - 1].v[v.ayah - 1]}<Text style={{ fontFamily: family, fontSize: size * 0.8 }} color={colors.tintInk}>{marker(v.ayah)}</Text></Text>
+              <Text style={{ ...arabic, textAlign: 'right' }}>{SURAHS[v.surah - 1].v[v.ayah - 1]}<Text style={{ ...arabic, fontSize: size * 0.8 }} color={colors.tintInk}>{marker(v.ayah)}</Text></Text>
               <Text v="caption" color={colors.muted}>{v.key}</Text>
               {settings.translation === '0' ? null : tr0.data ? <Text v="bodyLg" color={colors.textSoft}>{cleanTranslation(tr0.data[v.key] ?? '')}</Text> : null}
             </Pressable>
@@ -298,8 +298,8 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
         <Text key={`v${bi}`} style={{ ...arabic, textAlign: 'justify' }}>
           {b.verses.map((v) => (
             <Text key={v.key} onPress={() => onVerse(v.key)} accessibilityLabel={tr('Vers {0}', v.key)}
-              style={{ fontFamily: family, backgroundColor: playing === v.key ? colors.tint : undefined }}>
-              {SURAHS[v.surah - 1].v[v.ayah - 1]}<Text color={colors.tintInk} style={{ fontFamily: family }}>{marker(v.ayah)}</Text>
+              style={{ ...arabic, backgroundColor: playing === v.key ? colors.tint : undefined }}>
+              {SURAHS[v.surah - 1].v[v.ayah - 1]}<Text color={colors.tintInk} style={arabic}>{marker(v.ayah)}</Text>
             </Text>
           ))}
         </Text>
