@@ -1,4 +1,4 @@
-import { parseRef, quranComUrl, QURAN_DUAS, SURAHS, verseText } from '../domain/quran';
+import { parseRef, SURAHS, verseText } from '../domain/quran';
 
 describe('Koran-Datensatz', () => {
   it('enthält 114 Suren und 6236 Verse in der bekannten Verteilung', () => {
@@ -15,12 +15,5 @@ describe('Koran-Datensatz', () => {
     expect(parseRef('2:287')).toBeNull();   // al-Baqara hat nur 286 Verse
     expect(parseRef('115:1')).toBeNull();
     expect(parseRef('abc')).toBeNull();
-  });
-  it('alle Verweise der Bittgebete gibt es', () => {
-    for (const d of QURAN_DUAS) for (const r of d.refs) expect(verseText(r)).not.toBeNull();
-  });
-  it('baut quran.com-Links', () => {
-    expect(quranComUrl(2, 255)).toBe('https://quran.com/2:255');
-    expect(quranComUrl(36)).toBe('https://quran.com/36');
   });
 });

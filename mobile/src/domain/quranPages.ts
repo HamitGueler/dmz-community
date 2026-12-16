@@ -43,3 +43,26 @@ export function pageOf(surah: number, ayah: number): number {
 
 /** Arabisch-indische Ziffern für die Versnummer. */
 export const arabicDigits = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
+/** Erster Vers jedes Juz (Quelle: Quran.com-Schnittstelle v4, `juzs`). */
+export const JUZ_START = ['1:1', '2:142', '2:253', '3:93', '4:24', '4:148', '5:82', '6:111', '7:88', '8:41', '9:93', '11:6', '12:53', '15:1', '17:1', '18:75', '21:1', '23:1', '25:21', '27:56', '29:46', '33:31', '36:28', '39:32', '41:47', '46:1', '51:31', '58:1', '67:1', '78:1'];
+
+/** Juz (1–30), in dem ein Vers steht. */
+export function juzOf(surah: number, ayah: number): number {
+  const t = toAyah(surah, ayah);
+  let j = 1;
+  JUZ_START.forEach((k, i) => { const r = parseRef(k)!; if (!before(t, toAyah(r.surah, r.ayah))) j = i + 1; });
+  return j;
+}
+
+/** Abschnitte einer Seite: Surenkopf (mit Bismillah, außer Sure 1 und 9) und zusammenhängende Versgruppen. */
+export type PageBlock = { kind: 'header'; surah: number; bismillah: boolean } | { kind: 'verses'; verses: Ayah[] };
+export function pageBlocks(page: number): PageBlock[] {
+  const out: PageBlock[] = [];
+  for (const v of versesOnPage(page)) {
+    if (v.ayah === 1) out.push({ kind: 'header', surah: v.surah, bismillah: v.surah !== 1 && v.surah !== 9 });
+    const last = out[out.length - 1];
+    if (last && last.kind === 'verses') last.verses.push(v); else out.push({ kind: 'verses', verses: [v] });
+  }
+  return out;
+}

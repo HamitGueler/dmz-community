@@ -52,7 +52,7 @@ function Shell() {
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
-      : top.name === 'surah' ? <SurahScreen n={top.n} />
+      : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
       : top.name === 'donations' ? <DonationsScreen campaignId={top.campaignId} />
       : <MembersScreen />;
   } else {

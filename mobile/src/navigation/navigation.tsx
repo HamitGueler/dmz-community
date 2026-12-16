@@ -11,7 +11,7 @@ export type Route =
   | { name: 'donations'; campaignId?: string }
   | { name: 'location' }
   | { name: 'donateForm'; amount?: number }
-  | { name: 'surah'; n: number }
+  | { name: 'surah'; n: number; page?: number }
   | { name: 'members' };
 
 type Nav = { tab: TabName; stack: Route[]; switchTab: (t: TabName) => void; push: (r: Route) => void; pop: () => void; reset: () => void };
