@@ -22,17 +22,3 @@ export function verseText(ref: string): string | null {
 }
 
 export const surahName = (n: number): string => SURAHS[n - 1]?.tr ?? '';
-
-/** Link zum Lesen mit Übersetzung auf quran.com (öffnet im Browser). */
-export const quranComUrl = (surah: number, ayah?: number): string => `https://quran.com/${surah}${ayah ? `:${ayah}` : ''}`;
-
-/** Bittgebete, die im Koran selbst stehen (Verweise; der Text kommt aus dem Koran-Datensatz). */
-export const QURAN_DUAS: { title: string; refs: string[]; hint: string }[] = [
-  { title: 'Bitte um das Gute in dieser Welt und im Jenseits', refs: ['2:201'], hint: 'Rabbana atina fid-dunya hasanatan …' },
-  { title: 'Die letzten beiden Verse der Sure al-Baqara', refs: ['2:285', '2:286'], hint: 'Abendlicher Schutz und Bitte um Nachsicht' },
-  { title: 'Standhaftigkeit des Herzens', refs: ['3:8'], hint: 'Rabbana la tuzigh qulubana …' },
-  { title: 'Für die Eltern und die Gläubigen', refs: ['14:41'], hint: 'Rabbana-ghfir li wa li-walidayya …' },
-  { title: 'Bitte um Erleichterung', refs: ['20:25', '20:26', '20:27', '20:28'], hint: 'Rabbi-schrah li sadri …' },
-  { title: 'Gebet des Propheten Yunus', refs: ['21:87'], hint: 'La ilaha illa anta subhanaka …' },
-  { title: 'Für Ehepartner und Kinder', refs: ['25:74'], hint: 'Rabbana hab lana min azwadschina …' },
-];
