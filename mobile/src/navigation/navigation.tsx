@@ -10,6 +10,7 @@ export type Route =
   | { name: 'campaign'; id?: string }
   | { name: 'donations'; campaignId?: string }
   | { name: 'qibla' }
+  | { name: 'donateForm'; amount?: number }
   | { name: 'surah'; n: number }
   | { name: 'members' };
 

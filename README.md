@@ -161,13 +161,15 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - **Besondere Tage:** `Services/SpecialDays.cs`, Umm al-Qura. Enthalten: Montag und Donnerstag, Freitag, weiße Tage, Ashura, Ramadan, letzte zehn Nächte, Eid al-Fitr, sechs Tage Schawwal, erste Dhul-Hijja-Tage, Arafa, Eid al-Adha, Tashriq. Strittige Nächte (zum Beispiel 15. Schaban) fehlen bewusst. Der Kalender kann je nach Mondsichtung um einen Tag abweichen.
 - **Erinnerungen** an besondere Tage sind lokale Benachrichtigungen (`data/specialDayAlerts.ts`, Regeln in `domain/specialDays.ts`): Fastentage am Vorabend 19 Uhr, Feste und Nächte morgens 8 Uhr, höchstens 40 in den nächsten 45 Tagen.
 
+- **Spendenformular:** Der Knopf „Online spenden“ auf dem Reiter Spenden öffnet das Formular der Webseite (https://www.dmzberlin.de/spende, Zahlung über FundraisingBox: SEPA, Karte, PayPal, Quittung) in einer WebView (`screens/DonationFormScreen.tsx`); der gewählte Betrag wird per `?amount=` vorbelegt. Es laden nur dmzberlin.de, FundraisingBox und PayPal in der App, alles andere öffnet im Browser. Ändert die Webseite das Formular, ändert es sich auch in der App. Die manuelle Erfassung (Verwaltung, „Spende erfassen“) bleibt für Überweisungen.
+
 ## 13. Offen
 
 - **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens).
 - Azure-Hosting (Bicep, GitHub OIDC, Azure SQL, Blob Storage) ist geplant, aber nicht angelegt; es entstehen erst nach Freigabe Kosten.
 - Zentraler Login für alle DMZ-Apps (Entra External ID) statt eigener Konten.
 - Optional: Termine auf die WordPress-Webseite spiegeln (REST-API, Schalter je Termin).
-- Bilder zu Beiträgen, Kurse und Ehrenamt. Spendenformular: Formular von dmzberlin.de/spende (FundraisingBox) soll in der App eingebettet werden.
+- Bilder zu Beiträgen, Kurse und Ehrenamt. 
 - Koran: deutsche Übersetzung, Hadith-Datensätze und Adhan-Aufnahme brauchen eine geprüfte Lizenz.
 - Adhan-Aufnahme (frei lizenziert) fehlt; Erinnerungen und Qibla-Kompass sind nicht auf einem echten Handy geprüft.
 - Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.

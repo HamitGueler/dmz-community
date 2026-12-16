@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useSession } from '../auth/session';
+import { useNav } from '../navigation/navigation';
 import { useToast } from '../components/feedback';
 import { PageTitle, Screen } from '../components/Screen';
 import { Button, Card, Chip, Empty, ErrorState, Field, Loading, Progress, Select, Text } from '../components/ui';
@@ -17,6 +18,7 @@ export function DonateScreen() {
   const { colors } = useTheme();
   const { api, epoch } = useSession();
   const toast = useToast();
+  const nav = useNav();
   const info = useLoad(() => api.info(), [api]);
   const campaigns = useLoad(() => api.campaigns(), [api, epoch]);
   const i = info.data;
@@ -43,13 +45,15 @@ export function DonateScreen() {
       onRefresh={() => { campaigns.refresh(); info.refresh(); }} refreshing={campaigns.refreshing}>
       <View style={{ backgroundColor: colors.header, borderRadius: 20, padding: 18, gap: 10 }}>
         <Text v="label" color={colors.accent}>Jetzt spenden</Text>
-        <Text v="bodyLg" color={colors.onHeaderSoft}>Wähle Betrag und Zweck. Die Überweisungsdaten stehen danach bereit.</Text>
+        <Text v="bodyLg" color={colors.onHeaderSoft}>Wähle den Betrag und spende sicher online (SEPA, Karte oder PayPal). Alternativ stehen darunter die Überweisungsdaten bereit.</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[10, 25, 50, 100].map((v) => <Chip key={v} onDark label={`${v} €`} active={preset === v} onPress={() => setPreset(v)} />)}
           <Chip onDark label="Anderer Betrag" active={preset === 'other'} onPress={() => setPreset('other')} />
         </View>
         {preset === 'other' ? <Field labelColor={colors.onHeaderSoft} label="Betrag in Euro" value={other} onChangeText={setOther} keyboard="numeric" placeholder="35" error={other && !amountOk ? 'Bitte einen Betrag wie 35 oder 12,50 eingeben.' : null} /> : null}
         <Select labelColor={colors.onHeaderSoft} label="Wofür?" value={purposeId} options={purposeOptions} onChange={setPurposeId} />
+        <Button label={amountOk ? `${formatCents(cents as number)} online spenden` : 'Online spenden'} kind="accent" icon="heart" disabled={!amountOk} onPress={() => nav.push({ name: 'donateForm', amount: (cents as number) / 100 })} />
+        <Text v="label" color={colors.accent} style={{ marginTop: 6 }}>Oder per Überweisung</Text>
         {info.loading && !i ? <Loading /> : null}
         {info.error && !i ? <ErrorState message={info.error} onRetry={info.reload} /> : null}
         {i && i.iban ? (
@@ -90,7 +94,7 @@ export function DonateScreen() {
           </Card>
         );
       })}
-      <Text v="caption" color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: space.lg }}>Spenden gehen per Überweisung oder PayPal an die Gemeinde. In der App wird kein Geld bewegt.</Text>
+      <Text v="caption" color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: space.lg }}>Das Online-Formular ist das der Gemeinde-Webseite; die Zahlung läuft über FundraisingBox. Die Zweckauswahl gilt nur für die Überweisung.</Text>
     </Screen>
   );
 
