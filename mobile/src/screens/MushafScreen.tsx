@@ -148,12 +148,12 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
             showsHorizontalScrollIndicator={false}
             onScrollToIndexFailed={(info) => setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: false }), 50)}
             onMomentumScrollEnd={(e) => { const p = clampPage(Math.round(e.nativeEvent.contentOffset.x / width) + 1); if (p !== page) setPage(p); }}
-            extraData={`${mode}|${settings.font}|${settings.size}|${settings.translation}|${settings.redAllah}|${recitation.current}|${area.h}`}
+            extraData={`${mode}|${settings.font}|${settings.size}|${settings.translation}|${settings.redAllah}|${recitation.current}|${recitation.word}|${area.h}`}
             renderItem={({ item }) => (
               <View style={{ width, height: area.h }}>
                 {mode === 'page'
-                  ? <LinePage page={item} font={settings.font} redAllah={settings.redAllah} width={width} height={area.h} playing={recitation.current} onVerse={setSelected} />
-                  : <FlowPage page={item} settings={settings} active={item === page} playing={recitation.current} onVerse={setSelected} />}
+                  ? <LinePage page={item} font={settings.font} redAllah={settings.redAllah} width={width} height={area.h} playing={recitation.current} word={recitation.word} onVerse={setSelected} />
+                  : <FlowPage page={item} settings={settings} active={item === page} playing={recitation.current} word={recitation.word} onVerse={setSelected} />}
               </View>
             )}
           />
@@ -199,7 +199,7 @@ function BarButton({ icon, label, onPress, active }: { icon: IconName; label: st
 }
 
 /** Eine Mushaf-Seite mit ihren 15 Zeilen, an den Bildschirm angepasst. Volle Zeilen sind auf Blocksatz gesetzt, kurze mittig. */
-function LinePage({ page, font, redAllah, width, height, playing, onVerse }: { page: number; font: QuranFont; redAllah: boolean; width: number; height: number; playing: string | null; onVerse: (k: string) => void }) {
+function LinePage({ page, font, redAllah, width, height, playing, word: spoken, onVerse }: { page: number; font: QuranFont; redAllah: boolean; width: number; height: number; playing: string | null; word: number | null; onVerse: (k: string) => void }) {
   const { colors } = useTheme();
   const lines = useMemo(() => pageLines(page), [page]);
   const padX = space.xs;
@@ -218,7 +218,7 @@ function LinePage({ page, font, redAllah, width, height, playing, onVerse }: { p
           const s = l.kind === 'text' ? lineSize(size, lineWidthEm(page, i, font), lineW) : size;
           return (
             <View key={i} style={{ height: lineH, direction: 'rtl', flexDirection: 'row', alignItems: 'center', justifyContent: l.kind !== 'text' || l.short || opening ? 'center' : 'space-between', paddingHorizontal: opening ? innerW * 0.08 : 0 }}>
-              <Line line={l} size={s} lineH={lineH} word={s === size ? word : { ...word, fontSize: s }} redAllah={redAllah} playing={playing} onVerse={onVerse} />
+              <Line line={l} size={s} lineH={lineH} word={s === size ? word : { ...word, fontSize: s }} redAllah={redAllah} playing={playing} spoken={spoken} onVerse={onVerse} />
             </View>
           );
         })}
@@ -227,7 +227,7 @@ function LinePage({ page, font, redAllah, width, height, playing, onVerse }: { p
   );
 }
 
-function Line({ line, size, lineH, word, redAllah, playing, onVerse }: { line: MushafLine; size: number; lineH: number; word: TextStyle; redAllah: boolean; playing: string | null; onVerse: (k: string) => void }) {
+function Line({ line, size, lineH, word, redAllah, playing, spoken, onVerse }: { line: MushafLine; size: number; lineH: number; word: TextStyle; redAllah: boolean; playing: string | null; spoken: number | null; onVerse: (k: string) => void }) {
   const { colors } = useTheme();
   if (line.kind === 'header') return <SurahFrame surah={line.surah} height={lineH} size={size} family={word.fontFamily as string} />;
   if (line.kind === 'bismillah') return <Text style={{ ...word, textAlign: 'center' }} accessibilityLabel={tr('Bismillah')}>{BISMILLAH}</Text>;
@@ -247,7 +247,9 @@ function Line({ line, size, lineH, word, redAllah, playing, onVerse }: { line: M
           );
         }
         const red = redAllah && isLafzAllah(w.text) ? { color: colors.quranRed } : null;
-        return <Text key={i} onPress={() => onVerse(w.key)} style={[word, red, hl]}>{w.text}</Text>;
+        // Mitlaufende Markierung wie bei den Bittgebeten: das gerade gesprochene Wort hervorgehoben.
+        const now = hl && spoken === w.pos ? { color: colors.onAccent, backgroundColor: colors.accent } : null;
+        return <Text key={i} onPress={() => onVerse(w.key)} style={[word, red, hl, now]}>{w.text}</Text>;
       })}
     </>
   );
@@ -277,7 +279,7 @@ function SurahFrame({ surah, height, size, family }: { surah: number; height: nu
 }
 
 /** Fließtext (große Schrift, Zeilenumbruch) oder Vers für Vers mit Übersetzung; Schriftgröße aus den Leseeinstellungen. */
-function FlowPage({ page, settings, active, playing, onVerse }: { page: number; settings: QuranSettings; active: boolean; playing: string | null; onVerse: (k: string) => void }) {
+function FlowPage({ page, settings, active, playing, word, onVerse }: { page: number; settings: QuranSettings; active: boolean; playing: string | null; word: number | null; onVerse: (k: string) => void }) {
   const { colors } = useTheme();
   const family = fontFamily(settings.font);
   const size = settings.size;
@@ -299,7 +301,7 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
           {b.verses.map((v) => (
             <Pressable key={v.key} accessibilityRole="button" accessibilityLabel={tr('Vers {0}. Antippen für Wiedergabe und Übersetzung', v.key)} onPress={() => onVerse(v.key)}
               style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: playing === v.key ? colors.tint : 'transparent', borderRadius: radius.sm, paddingHorizontal: 4, gap: 6 }}>
-              <Text style={{ ...arabic, textAlign: 'right' }}>{SURAHS[v.surah - 1].v[v.ayah - 1]}<Text style={{ ...arabic, fontSize: size * 0.8 }} color={colors.tintInk}>{marker(v.ayah)}</Text></Text>
+              <Text style={{ ...arabic, textAlign: 'right' }}><VerseWords text={SURAHS[v.surah - 1].v[v.ayah - 1]} style={arabic} word={playing === v.key ? word : null} /><Text style={{ ...arabic, fontSize: size * 0.8 }} color={colors.tintInk}>{marker(v.ayah)}</Text></Text>
               <Text v="caption" color={colors.muted}>{v.key}</Text>
               {settings.translation === '0' ? null : tr0.data ? <Text v="bodyLg" color={colors.textSoft}>{cleanTranslation(tr0.data[v.key] ?? '')}</Text> : null}
             </Pressable>
@@ -312,7 +314,7 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
           {b.verses.map((v) => (
             <Text key={v.key} onPress={() => onVerse(v.key)} accessibilityLabel={tr('Vers {0}', v.key)}
               style={{ ...arabic, backgroundColor: playing === v.key ? colors.tint : undefined }}>
-              {SURAHS[v.surah - 1].v[v.ayah - 1]}<Text color={colors.tintInk} style={arabic}>{marker(v.ayah)}</Text>
+              <VerseWords text={SURAHS[v.surah - 1].v[v.ayah - 1]} style={arabic} word={playing === v.key ? word : null} /><Text color={colors.tintInk} style={arabic}>{marker(v.ayah)}</Text>
             </Text>
           ))}
         </Text>
@@ -321,6 +323,14 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
       {withTranslation && active && settings.translation !== '0' ? <Text v="caption" color={colors.muted}>{tr('Übersetzung: {0}, über Quran.com.', translationInfo(settings.translation).credit)}</Text> : null}
     </ScrollView>
   );
+}
+
+/** Verstext; beim Abspielen wird nur der laufende Vers in Wörter zerlegt, damit das gesprochene Wort hervorgehoben werden kann. */
+function VerseWords({ text, style, word }: { text: string; style: TextStyle; word: number | null }) {
+  const { colors } = useTheme();
+  if (word === null) return <>{text}</>;
+  const ws = text.split(' ');
+  return <>{ws.map((w, i) => <Text key={i} style={[style, i + 1 === word ? { color: colors.onAccent, backgroundColor: colors.accent } : null]}>{w}{i < ws.length - 1 ? ' ' : ''}</Text>)}</>;
 }
 
 function PlayerBar({ recitation, reciter }: { recitation: Recitation; reciter: string }) {

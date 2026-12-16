@@ -56,20 +56,21 @@ export async function verseTranslations(keys: string[], translationId: string): 
   return Object.fromEntries(entries);
 }
 
-/** Audiodateien eines Rezitators für eine Seite: Versschlüssel → volle URL. */
-export function pageAudio(page: number, reciterId: string): Promise<Record<string, string>> {
-  return cached(`a${reciterId}.p${page}`, async () => {
-    const out: Record<string, string> = {};
+/** Aufnahme eines Verses: volle URL und Wort-Zeitmarken (leer, wenn die Schnittstelle keine liefert). */
+export type VerseAudio = { url: string; words: WordTiming[] };
+
+/** Aufnahmen eines Rezitators für eine Seite: Versschlüssel → volle URL und Wort-Zeitmarken (für die mitlaufende Markierung). */
+export function pageAudio(page: number, reciterId: string): Promise<Record<string, VerseAudio>> {
+  return cached(`as${reciterId}.p${page}`, async () => {
+    const out: Record<string, VerseAudio> = {};
     for (let p = 1, total = 1; p <= total; p++) {
-      const d = await getJson<{ audio_files: { verse_key: string; url: string }[]; pagination: { total_pages: number } }>(`${API}/recitations/${reciterId}/by_page/${page}?per_page=50&page=${p}`);
+      const d = await getJson<{ audio_files: { verse_key: string; url: string; segments?: unknown }[]; pagination: { total_pages: number } }>(`${API}/recitations/${reciterId}/by_page/${page}?fields=segments&per_page=50&page=${p}`);
       total = d.pagination.total_pages;
-      for (const a of d.audio_files) out[a.verse_key] = audioUrl(a.url);
+      for (const a of d.audio_files) out[a.verse_key] = { url: audioUrl(a.url), words: parseSegments(a.segments) };
     }
     return out;
   });
 }
-
-export type VerseAudio = { url: string; words: WordTiming[] };
 
 /** Aufnahme eines Verses mit Wort-Zeitmarken (für Bittgebete, die mitten im Vers beginnen oder enden). */
 export function verseAudio(key: string, reciterId: string): Promise<VerseAudio> {

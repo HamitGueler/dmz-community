@@ -18,7 +18,7 @@ const WIDTHS: Record<QuranFont, number[][]> = require('../../assets/data/quran-l
 type Segment = [number, number, number, number, 0 | 1];
 type RawLine = string | (Segment | 0)[];
 
-export type LineWord = { key: string; surah: number; ayah: number; text: string } | { key: string; surah: number; ayah: number; end: true; n: number };
+export type LineWord = { key: string; surah: number; ayah: number; text: string; /** Wortnummer im Vers, ab 1 */ pos: number } | { key: string; surah: number; ayah: number; end: true; n: number };
 export type MushafLine = { kind: 'header'; surah: number } | { kind: 'bismillah'; surah: number } | { kind: 'text'; words: LineWord[]; short: boolean };
 
 const clamp = (p: number) => Math.min(LINES.length, Math.max(1, Math.round(p) || 1));
@@ -52,7 +52,7 @@ export function pageLines(page: number): MushafLine[] {
       const [surah, ayah, from, to, ends] = seg;
       const key = `${surah}:${ayah}`;
       const ws = wordsOf(surah, ayah, key);
-      for (let w = from; w <= to; w++) words.push({ key, surah, ayah, text: ws[w] });
+      for (let w = from; w <= to; w++) words.push({ key, surah, ayah, text: ws[w], pos: w + 1 });
       if (ends) words.push({ key, surah, ayah, end: true, n: ayah });
     }
     return { kind: 'text', words, short };

@@ -83,4 +83,16 @@ describe('Lafzatullah', () => {
     expect(n).toBeGreaterThan(2600);
     expect(n).toBeLessThan(2800);
   });
+
+  it('Wortnummern je Vers laufen lückenlos ab 1 (für die mitlaufende Wortmarkierung)', () => {
+    const bad: string[] = [];
+    const seen = new Map<string, number[]>();
+    for (let p = 1; p <= PAGE_COUNT; p++) for (const l of pageLines(p)) if (l.kind === 'text') for (const w of l.words) if (!('end' in w)) {
+      const a = seen.get(w.key) ?? []; a.push(w.pos); seen.set(w.key, a);
+      if (SURAHS[w.surah - 1].v[w.ayah - 1].split(' ')[w.pos - 1] !== w.text) bad.push(w.key);
+    }
+    for (const [k, a] of seen) if (a.some((n, i) => n !== i + 1)) bad.push(k);
+    expect(bad).toEqual([]);
+    expect(seen.size).toBe(6236);
+  });
 });
