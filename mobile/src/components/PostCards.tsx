@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { formatCents, percent } from '../domain/format';
 import { relativeTime, berlinParts, weekdayShort, formatTime } from '../domain/time';
 import { Campaign, Post } from '../domain/types';
+import { tr } from '../i18n/lang';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { HeaderPattern, Icon } from './Icon';
@@ -42,14 +43,14 @@ export function ReactButton({ label, activeLabel, post, onPress, filled = false 
 export function EventCard({ post, onReact }: { post: Post; onReact: () => void }) {
   const { colors } = useTheme();
   const p = post.startsAt ? berlinParts(post.startsAt) : null;
-  const when = post.startsAt ? `${formatTime(post.startsAt)}${post.endsAt ? '–' + formatTime(post.endsAt) : ''} Uhr` : '';
+  const when = post.startsAt ? `${formatTime(post.startsAt)}${post.endsAt ? '–' + formatTime(post.endsAt) : ''} ${tr('Uhr')}`.trim() : '';
   return (
     <Card>
       <CardLabel icon="calendar" label="Veranstaltung" right={relativeTime(post.publishedAt)} />
       <View style={{ flexDirection: 'row', gap: 14, marginTop: space.md }}>
         {p ? (
-          <View style={{ width: 56, borderRadius: radius.md, backgroundColor: colors.dateTile, alignItems: 'center', paddingVertical: 8 }} accessibilityLabel={`${p.day}. ${MONTHS_SHORT[p.month0]}`}>
-            <Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>{MONTHS_SHORT[p.month0]}</Text>
+          <View style={{ width: 56, borderRadius: radius.md, backgroundColor: colors.dateTile, alignItems: 'center', paddingVertical: 8 }} accessibilityLabel={`${p.day}. ${tr(MONTHS_SHORT[p.month0])}`}>
+            <Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>{tr(MONTHS_SHORT[p.month0])}</Text>
             <Text color={colors.brand} style={{ fontSize: 24, fontWeight: '700', lineHeight: 28 }}>{p.day}</Text>
             <Text color={colors.muted} style={{ fontSize: 11 }}>{weekdayShort(p.weekday)}</Text>
           </View>

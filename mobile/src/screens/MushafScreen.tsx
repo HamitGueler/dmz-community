@@ -18,6 +18,7 @@ import {
 import { useNav } from '../navigation/navigation';
 import { radius, space, touch } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { tr as tx } from '../i18n/lang';
 
 const PAGES = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
 const BISMILLAH = SURAHS[0].v[0];
@@ -73,14 +74,14 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <View style={{ backgroundColor: colors.header, paddingTop: insets.top + 4, paddingHorizontal: space.md, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Zurück" onPress={nav.pop} style={{ minWidth: touch, minHeight: touch, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tx('Zurück')} onPress={nav.pop} style={{ minWidth: touch, minHeight: touch, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="back" size={22} color={colors.accent} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text v="h2" color={colors.onHeader} numberOfLines={1}>{title}</Text>
           <Text v="caption" color={colors.onHeaderSoft}>Seite {page} von {PAGE_COUNT}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Leseeinstellungen: Schrift, Größe, Übersetzung, Rezitator" onPress={() => setSheet(true)}
+        <Pressable accessibilityRole="button" accessibilityLabel={tx('Leseeinstellungen: Schrift, Größe, Übersetzung, Rezitator')} onPress={() => setSheet(true)}
           style={{ minWidth: touch, minHeight: touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.headerGlass }}>
           <Text v="h2" color={colors.accent}>Aa</Text>
         </Pressable>
@@ -135,7 +136,7 @@ function MushafPage({ page, settings, active, playing, onVerse }: { page: number
         </View>
         {blocks.map((b, bi) => b.kind === 'header' ? (
           <View key={`h${b.surah}`} style={{ alignItems: 'center', gap: 4, marginVertical: 6 }}>
-            <View accessibilityRole="header" accessibilityLabel={`Sure ${b.surah}, ${SURAHS[b.surah - 1].tr}`}
+            <View accessibilityRole="header" accessibilityLabel={tx('Sure {0}, {1}', b.surah, SURAHS[b.surah - 1].tr)}
               style={{ alignSelf: 'stretch', alignItems: 'center', borderWidth: 1.5, borderColor: colors.gold, borderRadius: radius.lg, backgroundColor: colors.tint, paddingVertical: 6 }}>
               <Text style={{ fontFamily: family, fontSize: Math.round(size * 0.85), lineHeight: Math.round(size * 1.5) }} color={colors.tintInk}>سُورَةُ {SURAHS[b.surah - 1].ar}</Text>
               <Text v="caption" color={colors.tintInk}>{b.surah}. {SURAHS[b.surah - 1].tr} · {SURAHS[b.surah - 1].v.length} Verse</Text>
@@ -145,7 +146,7 @@ function MushafPage({ page, settings, active, playing, onVerse }: { page: number
         ) : withTranslation ? (
           <View key={`v${bi}`} style={{ gap: 2 }}>
             {b.verses.map((v) => (
-              <Pressable key={v.key} accessibilityRole="button" accessibilityLabel={`Vers ${v.key}. Antippen für Wiedergabe und Übersetzung`} onPress={() => onVerse(v.key)}
+              <Pressable key={v.key} accessibilityRole="button" accessibilityLabel={tx('Vers {0}. Antippen für Wiedergabe und Übersetzung', v.key)} onPress={() => onVerse(v.key)}
                 style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: playing === v.key ? colors.tint : 'transparent', borderRadius: radius.sm, paddingHorizontal: 4, gap: 6 }}>
                 <Text style={{ ...arabic, textAlign: 'right' }}>{SURAHS[v.surah - 1].v[v.ayah - 1]}<Text style={{ fontFamily: family, fontSize: size * 0.8 }} color={colors.tintInk}>{marker(v.ayah)}</Text></Text>
                 <Text v="caption" color={colors.muted}>{v.key}</Text>
@@ -157,7 +158,7 @@ function MushafPage({ page, settings, active, playing, onVerse }: { page: number
         ) : (
           <Text key={`v${bi}`} style={{ ...arabic, textAlign: page <= 2 ? 'center' : 'justify' }}>
             {b.verses.map((v) => (
-              <Text key={v.key} onPress={() => onVerse(v.key)} accessibilityLabel={`Vers ${v.key}`}
+              <Text key={v.key} onPress={() => onVerse(v.key)} accessibilityLabel={tx('Vers {0}', v.key)}
                 style={{ fontFamily: family, backgroundColor: playing === v.key ? colors.tint : undefined }}>
                 {SURAHS[v.surah - 1].v[v.ayah - 1]}<Text color={colors.tintInk} style={{ fontFamily: family }}>{marker(v.ayah)}</Text>
               </Text>
@@ -181,7 +182,7 @@ function PlayerBar({ recitation, page, reciter, bottom }: { recitation: Recitati
     <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.md, paddingTop: 6, paddingBottom: bottom + 6, gap: 4 }}>
       {recitation.error ? <Text v="caption" color={colors.error}>{recitation.error}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={active && recitation.playing ? 'Pause' : active ? 'Weiter abspielen' : `Seite ${page} abspielen`}
+        <Pressable accessibilityRole="button" accessibilityLabel={active && recitation.playing ? 'Pause' : active ? 'Weiter abspielen' : tx('Seite {0} abspielen', page)}
           onPress={() => (active ? recitation.toggle() : recitation.start(page))}
           style={{ width: touch, height: touch, borderRadius: touch / 2, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' }}>
           {recitation.loading ? <ActivityIndicator color={colors.onFill} /> : active && recitation.playing ? <PauseIcon color={colors.onFill} /> : <PlayIcon color={colors.onFill} />}
@@ -191,7 +192,7 @@ function PlayerBar({ recitation, page, reciter, bottom }: { recitation: Recitati
           <Text v="caption" color={colors.muted} numberOfLines={1}>{reciter}</Text>
         </View>
         {active ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Wiedergabe beenden" onPress={recitation.stop} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('Wiedergabe beenden')} onPress={recitation.stop} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
             <StopIcon color={colors.muted} />
           </Pressable>
         ) : null}
@@ -206,11 +207,11 @@ function BottomSheet({ visible, title, onClose, children }: { visible: boolean; 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-        <Pressable accessibilityLabel="Schließen" style={{ flex: 1 }} onPress={onClose} />
+        <Pressable accessibilityLabel={tx('Schließen')} style={{ flex: 1 }} onPress={onClose} />
         <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + space.md, maxHeight: '85%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.sm }}>
             <Text v="h3" accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Schließen" onPress={onClose} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tx('Schließen')} onPress={onClose} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="close" size={20} color={colors.muted} />
             </Pressable>
           </View>
@@ -228,7 +229,7 @@ function VerseSheet({ verseKey, settings, onClose, onPlay }: { verseKey: string 
   const tr = usePageTranslation(pageOfVerse, settings.translation, !!verseKey);
   const family = fontFamily(settings.font);
   return (
-    <BottomSheet visible={!!verseKey} title={`Sure ${s} (${SURAHS[s - 1]?.tr ?? ''}), Vers ${a}`} onClose={onClose}>
+    <BottomSheet visible={!!verseKey} title={tx('Sure {0} ({1}), Vers {2}', s, SURAHS[s - 1]?.tr ?? '', a)} onClose={onClose}>
       <Text style={{ fontFamily: family, fontSize: settings.size * 0.85, lineHeight: settings.size * 1.7, textAlign: 'right', writingDirection: 'rtl' }}>{SURAHS[s - 1]?.v[a - 1]}</Text>
       {settings.translation === '0' ? <Text v="small" color={colors.muted}>Keine Übersetzung gewählt. Über „Aa“ lässt sich eine einstellen.</Text>
         : tr.error ? <ErrorState message={tr.error} onRetry={tr.retry} />
@@ -245,7 +246,7 @@ function SettingsSheet({ visible, settings, page, onClose, onGo }: { visible: bo
   const [target, setTarget] = useState('');
   const go = () => {
     const n = Number(target);
-    if (!Number.isInteger(n) || n < 1 || n > PAGE_COUNT) { toast.notify(`Bitte eine Seite von 1 bis ${PAGE_COUNT} eingeben.`); return; }
+    if (!Number.isInteger(n) || n < 1 || n > PAGE_COUNT) { toast.notify(tx('Bitte eine Seite von 1 bis {0} eingeben.', PAGE_COUNT)); return; }
     setTarget(''); onGo(n);
   };
   return (
@@ -256,9 +257,9 @@ function SettingsSheet({ visible, settings, page, onClose, onGo }: { visible: bo
       <View style={{ gap: 6 }}>
         <Text v="small" color={colors.muted} style={{ fontWeight: '600' }}>Schriftgröße</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Button label="A−" kind="outline" accessibilityLabel="Schrift kleiner" disabled={settings.size <= FONT_SIZES[0]} onPress={() => updateQuranSettings({ size: stepSize(settings.size, -1) })} />
+          <Button label="A−" kind="outline" accessibilityLabel={tx('Schrift kleiner')} disabled={settings.size <= FONT_SIZES[0]} onPress={() => updateQuranSettings({ size: stepSize(settings.size, -1) })} />
           <Text style={{ flex: 1, textAlign: 'center', fontFamily: fontFamily(settings.font), fontSize: settings.size, lineHeight: settings.size * 1.7 }}>بِسْمِ ٱللَّهِ</Text>
-          <Button label="A+" kind="outline" accessibilityLabel="Schrift größer" disabled={settings.size >= FONT_SIZES[FONT_SIZES.length - 1]} onPress={() => updateQuranSettings({ size: stepSize(settings.size, 1) })} />
+          <Button label="A+" kind="outline" accessibilityLabel={tx('Schrift größer')} disabled={settings.size >= FONT_SIZES[FONT_SIZES.length - 1]} onPress={() => updateQuranSettings({ size: stepSize(settings.size, 1) })} />
         </View>
       </View>
       <Select label="Übersetzung" value={settings.translation} onChange={(translation) => updateQuranSettings({ translation })}

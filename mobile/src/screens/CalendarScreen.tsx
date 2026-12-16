@@ -10,6 +10,7 @@ import { Day, specialDaysBetween } from '../domain/specialDays';
 import { Post } from '../domain/types';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -68,9 +69,9 @@ export function CalendarScreen() {
 
       <Card style={{ paddingHorizontal: 12, paddingTop: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 10 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Vorheriger Monat" onPress={() => shiftMonth(-1)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }} color={colors.brand}>‹</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Vorheriger Monat')} onPress={() => shiftMonth(-1)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }} color={colors.brand}>‹</Text></Pressable>
           <Text v="h2" accessibilityRole="header" style={{ fontWeight: '700' }}>{monthName(ym.m)} {ym.y}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Nächster Monat" onPress={() => shiftMonth(1)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }} color={colors.brand}>›</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('Nächster Monat')} onPress={() => shiftMonth(1)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }} color={colors.brand}>›</Text></Pressable>
         </View>
         <View style={{ flexDirection: 'row' }}>{WD.map((d) => <Text key={d} v="caption" color={colors.muted} style={{ flex: 1, textAlign: 'center', fontWeight: '600', paddingBottom: 6 }}>{d}</Text>)}</View>
         {Array.from({ length: cells.length / 7 }, (_, row) => (

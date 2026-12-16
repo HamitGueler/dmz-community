@@ -9,6 +9,7 @@ import { EMPTY_RICH, LinkItem, Rich, RichInput } from '../domain/types';
 import { radius } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { Button, Field, InlineError, Select, Text } from './ui';
+import { tr } from '../i18n/lang';
 
 /** Eingabestand der ausführlichen Felder; Zahlen und Zeiten bleiben Text, bis gespeichert wird. */
 export type RichForm = { details: string; imageId: string | null; links: LinkItem[]; youtube: string; repeatDays: string; nextDate: string; nextTime: string };
@@ -30,7 +31,7 @@ export function richFormFrom(r: Rich = EMPTY_RICH): RichForm {
 export function richFormToInput(f: RichForm): RichInput | string {
   if (f.youtube.trim() && !parseYoutube(f.youtube)) return 'Der YouTube-Link ist nicht gültig. Bitte den Link aus der Adressleiste oder „Teilen“ einfügen.';
   const links = f.links.filter((l) => (l.url ?? '').trim() || (l.title ?? '').trim());
-  for (const l of links) if (!isWebUrl(l.url)) return `Der Link „${l.title || l.url || ''}“ muss mit https:// beginnen.`;
+  for (const l of links) if (!isWebUrl(l.url)) return tr('Der Link „{0}“ muss mit https:// beginnen.', l.title || l.url || '');
   let repeatEveryDays: number | null = null; let nextRepeatAt: string | null = null;
   if (f.repeatDays) {
     repeatEveryDays = Number(f.repeatDays);
@@ -82,7 +83,7 @@ export function RichFields({ value, onChange }: { value: RichForm; onChange: (v:
     <View style={{ gap: 16 }}>
       <View style={{ gap: 8 }}>
         <Text v="small" color={colors.muted} style={{ fontWeight: '600' }}>Titelbild</Text>
-        {cover ? <Image source={{ uri: cover }} accessibilityLabel="Titelbild" resizeMode="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }} /> : null}
+        {cover ? <Image source={{ uri: cover }} accessibilityLabel={tr('Titelbild')} resizeMode="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }} /> : null}
         {value.imageId && !cover ? <Text v="small" color={colors.muted}>Bild ausgewählt.</Text> : null}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button label={value.imageId ? 'Anderes Bild' : 'Bild auswählen'} kind="outline" busy={busy === 'cover'} onPress={() => upload('cover')} style={{ flex: 1 }} />

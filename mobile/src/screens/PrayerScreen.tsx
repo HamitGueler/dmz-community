@@ -15,6 +15,7 @@ import { berlinParts, dayKey, formatDayLong, untilText } from '../domain/time';
 import { PrayerDay } from '../domain/types';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 const PRAYER_NAME: Record<AlertPrayer, string> = { fajr: 'Fadschr', dhuhr: 'Zuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' };
 const placeNameOf = (p: AlertPrayer) => PRAYER_NAME[p];
@@ -103,7 +104,7 @@ export function PrayerScreen() {
                 </View>
                 {alertsSupported && isPrayer(t) ? (
                   <View style={{ alignItems: 'center', minWidth: 56 }}>
-                    <Pressable accessibilityRole="switch" accessibilityState={{ checked: settings.alerts[t.id as AlertPrayer] !== 'off' }} accessibilityLabel={`Erinnerung für ${t.name}`}
+                    <Pressable accessibilityRole="switch" accessibilityState={{ checked: settings.alerts[t.id as AlertPrayer] !== 'off' }} accessibilityLabel={tr('Erinnerung für {0}', tr(t.name))}
                       onPress={() => toggleBell(t.id as AlertPrayer)} style={{ width: 48, height: 40, alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name={settings.alerts[t.id as AlertPrayer] === 'off' ? 'bellOff' : 'bell'} size={24} color={settings.alerts[t.id as AlertPrayer] === 'off' ? colors.muted : colors.brand} fill={settings.alerts[t.id as AlertPrayer] === 'off' ? 'none' : colors.accent} />
                     </Pressable>
@@ -126,7 +127,7 @@ export function PrayerScreen() {
           <Text v="caption" color={colors.muted}>Die Erinnerungen laufen auf dem Handy und brauchen keine Verbindung. Auf dem iPhone gibt es nur „mit Ton“ oder „ohne Ton“; die Vibration folgt dort den Systemeinstellungen.</Text>
         </Card>
       ) : <Notice text="Erinnerungen gibt es in der App auf dem Handy, nicht im Browser." />}
-      <OptionSheet visible={sheetFor !== null} title={sheetFor ? `Erinnerung für ${placeNameOf(sheetFor)}` : ''} options={styleOptions}
+      <OptionSheet visible={sheetFor !== null} title={sheetFor ? tr('Erinnerung für {0}', tr(placeNameOf(sheetFor))) : ''} options={styleOptions}
         value={sheetFor && settings.alerts[sheetFor] !== 'off' ? (settings.alerts[sheetFor] as Exclude<AlertMode, 'off'>) : settings.alertStyle}
         onSelect={(m) => { if (sheetFor) setOne(sheetFor, m); setSheetFor(null); }} onClose={() => setSheetFor(null)} />
       <Text v="caption" color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: space.lg }}>

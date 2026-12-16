@@ -21,6 +21,7 @@ import { PrayerScreen } from './screens/PrayerScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { StartScreen } from './screens/StartScreen';
 import { AppearanceProvider, useTheme } from './theme/appearance';
+import { LanguageProvider, rtlStyle, useLang } from './i18n';
 import { installGlobalErrorHandler } from './data/errorReport';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LogoFull } from './components/Logo';
@@ -41,6 +42,7 @@ function Shell() {
   const { settings, ready: settingsReady } = useSettings();
   const nav = useNav();
   const toast = useToast();
+  const lang = useLang();
   // Widgets und Mitteilungen mit Schnellaktion (README, Abschnitt 15).
   useWidgetRefresh(api, [settings.location.lat, settings.location.lon, settings.location.name, profile?.id, profile?.status]);
   useWidgetLinks(nav.switchTab);
@@ -87,7 +89,7 @@ function Shell() {
       </View>
     );
   }
-  return (<View style={{ flex: 1, backgroundColor: colors.page }}><StatusBar style="light" />{body}</View>);
+  return (<View style={[{ flex: 1, backgroundColor: colors.page }, rtlStyle(lang)]}><StatusBar style="light" />{body}</View>);
 }
 
 installGlobalErrorHandler();
@@ -103,7 +105,7 @@ export default function App() {
           <SessionProvider>
             <SettingsProvider>
               <NavigationProvider>
-                <ToastProvider><Shell /></ToastProvider>
+                <LanguageProvider><ToastProvider><Shell /></ToastProvider></LanguageProvider>
               </NavigationProvider>
             </SettingsProvider>
           </SessionProvider>

@@ -6,6 +6,7 @@ import { Button, Card, ErrorState, Loading, Notice, Text } from '../components/u
 import { donationFormUrl } from '../domain/donation';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 /** Formular in der App. Im Browser (Web-Vorschau) gibt es keinen eingebetteten Bereich; dort öffnet ein Knopf die Seite. */
 export function DonationFormScreen({ amount }: { amount?: number }) {
@@ -44,7 +45,7 @@ export function DonationFormScreen({ amount }: { amount?: number }) {
             if (!ok && r.url.startsWith('http')) void Linking.openURL(r.url);
             return ok;
           }}
-          accessibilityLabel="Spendenformular"
+          accessibilityLabel={tr('Spendenformular')}
         />
       )}
       {loading && !error ? <View style={{ position: 'absolute', top: 160, left: 0, right: 0 }}><Loading label="Formular wird geladen …" /></View> : null}

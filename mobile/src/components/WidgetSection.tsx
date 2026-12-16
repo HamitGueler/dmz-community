@@ -7,6 +7,7 @@ import type { WidgetName } from '../widgets/Widgets';
 import { useTheme } from '../theme/appearance';
 import { useToast } from './feedback';
 import { Group, Row, SectionTitle, Text } from './ui';
+import { tr } from '../i18n/lang';
 
 const ITEMS: { name: WidgetName; label: string; hint: string }[] = [
   { name: 'DmzGebet', label: 'Nächstes Gebet', hint: 'Klein (2 × 2), dunkelblau' },
@@ -41,7 +42,7 @@ export function WidgetSection() {
       <SectionTitle>Widgets und Mitteilungen</SectionTitle>
       <Group>
         {widgetsSupported ? ITEMS.map((it) => (
-          <Row key={it.name} label={`Widget „${it.label}“ hinzufügen`} hint={it.hint} icon="plus" onPress={() => { void add(it.name); }} />
+          <Row key={it.name} label={tr('Widget „{0}“ hinzufügen', tr(it.label))} hint={it.hint} icon="plus" onPress={() => { void add(it.name); }} />
         )) : null}
         {actionsSupported ? <Row label="Beispiel-Mitteilung zeigen" hint="Familiennachricht mit „Mabruk senden“" icon="bell" last onPress={() => { void sample(); }} /> : null}
       </Group>

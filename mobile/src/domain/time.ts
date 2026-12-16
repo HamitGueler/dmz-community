@@ -1,12 +1,14 @@
+import { tr } from '../i18n/lang';
+
 /**
  * Zeiten kommen als UTC-ISO vom Server und werden in Berliner Zeit angezeigt, egal wo das Handy steht.
  * Eigene Umrechnung statt Intl, weil Intl mit Zeitzonen auf manchen Android-Geräten fehlt.
  */
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-export const monthName = (m0: number) => MONTHS[m0];
-export const weekdayName = (wd: number) => WEEKDAYS[wd];
-export const weekdayShort = (wd: number) => WEEKDAYS[wd].slice(0, 2);
+export const monthName = (m0: number) => tr(MONTHS[m0]);
+export const weekdayName = (wd: number) => tr(WEEKDAYS[wd]);
+export const weekdayShort = (wd: number) => tr(WEEKDAYS[wd].slice(0, 2));
 
 /** Letzter Sonntag des Monats (Tag im Monat, 1-basiert). */
 function lastSunday(year: number, month0: number): number {
@@ -43,7 +45,7 @@ export function berlinToIso(year: number, month0: number, day: number, hour: num
 const p2 = (n: number) => String(n).padStart(2, '0');
 export const formatTime = (iso: string) => { const p = berlinParts(iso); return `${p2(p.hour)}:${p2(p.minute)}`; };
 export const formatDate = (iso: string) => { const p = berlinParts(iso); return `${p2(p.day)}.${p2(p.month0 + 1)}.${p.year}`; };
-export const formatDayLong = (iso: string) => { const p = berlinParts(iso); return `${WEEKDAYS[p.weekday]}, ${p.day}. ${MONTHS[p.month0]}`; };
+export const formatDayLong = (iso: string) => { const p = berlinParts(iso); return `${tr(WEEKDAYS[p.weekday])}, ${p.day}. ${tr(MONTHS[p.month0])}`; };
 
 /** Kalendertag in Berliner Zeit als Schlüssel JJJJ-MM-TT. */
 export const dayKey = (iso: string) => { const p = berlinParts(iso); return `${p.year}-${p2(p.month0 + 1)}-${p2(p.day)}`; };
@@ -53,8 +55,8 @@ export const todayKey = (now: number = Date.now()) => dayKey(new Date(now).toISO
 export function relativeTime(iso: string, now: number = Date.now()): string {
   const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
   if (min < 1) return 'gerade eben';
-  if (min < 60) return `vor ${min} Min`;
-  if (min < 24 * 60) return `vor ${Math.floor(min / 60)} Std`;
+  if (min < 60) return tr('vor {0} Min', min);
+  if (min < 24 * 60) return tr('vor {0} Std', Math.floor(min / 60));
   if (min < 48 * 60) return 'gestern';
   return formatDate(iso);
 }
@@ -64,7 +66,7 @@ export function untilText(targetIso: string, now: number = Date.now()): string {
   const min = Math.max(0, Math.round((new Date(targetIso).getTime() - now) / 60_000));
   const h = Math.floor(min / 60), m = min % 60;
   if (h === 0) return `in ${m} Min`;
-  return `in ${h} Std ${m} Min`;
+  return tr('in {0} Std {1} Min', h, m);
 }
 
 /** Eingabe „TT.MM.JJJJ“ → [Jahr, Monat0, Tag] oder null. */
@@ -92,7 +94,7 @@ export function firstWeekdayMonday0(year: number, month0: number): number { retu
 export function remainingText(targetIso: string, now: number = Date.now()): string {
   const min = Math.round((new Date(targetIso).getTime() - now) / 60_000);
   if (min <= 0) return 'beendet';
-  if (min >= 2 * 24 * 60) return `noch ${Math.floor(min / 1440)} Tage`;
-  if (min >= 60) return `noch ${Math.floor(min / 60)} Std`;
-  return `noch ${min} Min`;
+  if (min >= 2 * 24 * 60) return tr('noch {0} Tage', Math.floor(min / 1440));
+  if (min >= 60) return tr('noch {0} Std', Math.floor(min / 60));
+  return tr('noch {0} Min', min);
 }

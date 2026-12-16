@@ -20,6 +20,7 @@ import { dayKey, formatDate } from '../domain/time';
 import { SpecialDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 type Section = 'quran' | 'dua' | 'days';
 const marker = (n: number) => `\u00A0﴿${arabicDigits(n)}﴾`;
@@ -53,7 +54,7 @@ function QuranList() {
   const row = { minHeight: 56, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 };
   return (
     <View style={{ gap: 10 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Weiterlesen auf Seite ${lastPage}, ${surahName(last.surah)}`} onPress={() => nav.push({ name: 'surah', n: last.surah, page: lastPage })}
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Weiterlesen auf Seite {0}, {1}', lastPage, surahName(last.surah))} onPress={() => nav.push({ name: 'surah', n: last.surah, page: lastPage })}
         style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.fill, borderRadius: 16, paddingHorizontal: 16 }}>
         <Icon name="book" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
@@ -227,7 +228,7 @@ function Days() {
           ) : null}
         </Card>
       ))}
-      {loadedWindows > 0 ? <Button label={`Weitere Tage anzeigen (bis ${horizon})`} kind="outline" busy={busy} onPress={() => setWindows((w) => w + 1)} /> : null}
+      {loadedWindows > 0 ? <Button label={tr('Weitere Tage anzeigen (bis {0})', horizon)} kind="outline" busy={busy} onPress={() => setWindows((w) => w + 1)} /> : null}
       <Text v="caption" color={colors.muted}>Die Daten folgen dem Umm-al-Qura-Kalender. Beginn von Ramadan und Festen kann je nach Mondsichtung um einen Tag abweichen; maßgeblich ist die Ankündigung der Gemeinde.</Text>
     </View>
   );

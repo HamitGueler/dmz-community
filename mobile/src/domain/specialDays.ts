@@ -1,3 +1,4 @@
+import { tr } from '../i18n/lang';
 import { hijriOf, HIJRI_MONTHS } from './hijri';
 import { SpecialDay } from './types';
 
@@ -25,21 +26,21 @@ export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
     if (!h) continue;
     const { m, d } = h;
     const wd = cur.getDay();
-    const add = (id: string, title: string, hint: string, kind: SpecialDay['kind'], verse: string | null, remind: Remind[] = []) => out.push({ date, id, title, hint, kind, verse, remind });
+    const add = (id: string, title: string, hint: string, kind: SpecialDay['kind'], verse: string | null, remind: Remind[] = []) => out.push({ date, id, title: tr(title), hint: tr(hint), kind, verse, remind: remind.map((r) => ({ ...r, title: tr(r.title), body: tr(r.body) })) });
 
     if ((wd === 1 || wd === 4) && m !== 9 && !noFast(m, d) && !(d >= 13 && d <= 15)) {
       const name = wd === 1 ? 'Montag' : 'Donnerstag';
-      add('mon-thu', `${name}: Fastentag`, 'Der Prophet ﷺ fastete gern montags und donnerstags.', 'fasten', null,
-        [{ slot: 'eve', title: `Morgen ist ${name}`, body: 'Der Prophet ﷺ fastete gern an diesem Tag. Wenn du magst: Niyya fassen und Suhur nicht vergessen.' }]);
+      add('mon-thu', tr('{0}: Fastentag', tr(name)), 'Der Prophet ﷺ fastete gern montags und donnerstags.', 'fasten', null,
+        [{ slot: 'eve', title: tr('Morgen ist {0}', tr(name)), body: 'Der Prophet ﷺ fastete gern an diesem Tag. Wenn du magst: Niyya fassen und Suhur nicht vergessen.' }]);
     }
     if (wd === 5) add('friday', 'Freitag (Dschumua)', 'Freitagsgebet; Sure al-Kahf zu lesen ist empfohlen.', 'info', '18:1');
     if (d >= 13 && d <= 15 && m !== 9 && !noFast(m, d)) {
       const n = d - 12;
-      add('white-days', `Weißer Tag ${n} von 3 (${d}. ${HIJRI_MONTHS[m - 1]})`, 'Der 13., 14. und 15. jedes Monats sind die „weißen Tage“ (Ayyam al-Bid): empfohlene Fastentage.', 'fasten', '2:183',
-        [{ slot: 'eve', title: n === 1 ? 'Morgen beginnen die weißen Tage' : `Morgen ist der ${n}. weiße Tag`, body: 'Drei Tage im Monat zu fasten gilt nach der Überlieferung wie das Fasten des ganzen Jahres. Ein kleiner Schritt mit großer Belohnung.' }]);
+      add('white-days', tr('Weißer Tag {0} von 3 ({1}. {2})', n, d, tr(HIJRI_MONTHS[m - 1])), 'Der 13., 14. und 15. jedes Monats sind die „weißen Tage“ (Ayyam al-Bid): empfohlene Fastentage.', 'fasten', '2:183',
+        [{ slot: 'eve', title: n === 1 ? 'Morgen beginnen die weißen Tage' : tr('Morgen ist der {0}. weiße Tag', n), body: 'Drei Tage im Monat zu fasten gilt nach der Überlieferung wie das Fasten des ganzen Jahres. Ein kleiner Schritt mit großer Belohnung.' }]);
     }
     if (m === 1 && d === 1) add('new-year', 'Islamisches Neujahr', 'Beginn des neuen Hijri-Jahres.', 'info', null,
-      [{ slot: 'morning', title: `Gesegnetes neues Jahr ${h.y}`, body: 'Ein neues Hijri-Jahr beginnt. Möge Allah es zu einem Jahr des Guten, der Gesundheit und der Rechtleitung machen.' }]);
+      [{ slot: 'morning', title: tr('Gesegnetes neues Jahr {0}', h.y), body: 'Ein neues Hijri-Jahr beginnt. Möge Allah es zu einem Jahr des Guten, der Gesundheit und der Rechtleitung machen.' }]);
     if (m === 1 && d === 10) add('ashura', 'Aschura', 'Empfohlen: am 10. Muharram fasten, am besten auch am 9. oder 11.', 'fasten', null,
       [{ slot: 'eve', title: 'Morgen ist Aschura', body: 'Das Fasten am Aschura-Tag sühnt nach der Überlieferung die Sünden des vergangenen Jahres. Am besten einen Tag davor oder danach dazu fasten.' }]);
     if (m === 9 && d === 1) add('ramadan', 'Beginn des Ramadan', 'Der Fastenmonat beginnt.', 'fest', '2:185',
@@ -48,14 +49,14 @@ export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
       const odd = d % 2 === 1;
       add('last-ten', d === 27 ? 'Nacht des 27. Ramadan' : 'Letzte zehn Nächte des Ramadan',
         odd ? 'Eine der ungeraden Nächte: die Nacht der Bestimmung (Lailat al-Qadr) wird hier gesucht.' : 'Die letzten zehn Nächte: viel beten, Koran lesen und Bittgebete sprechen.', 'nacht', '97:1',
-        [{ slot: 'evening', title: d === 21 ? 'Die letzten zehn Nächte beginnen' : odd ? `Heute Nacht: ${d}. Ramadan` : 'Eine der letzten zehn Nächte', body: odd ? 'Eine der ungeraden Nächte, in denen die Nacht der Bestimmung gesucht wird, besser als tausend Monate. Nutze sie mit Gebet und Bittgebeten.' : 'Nutze die Nacht mit Gebet, Koran und Bittgebeten.' }]);
+        [{ slot: 'evening', title: d === 21 ? 'Die letzten zehn Nächte beginnen' : odd ? tr('Heute Nacht: {0}. Ramadan', d) : 'Eine der letzten zehn Nächte', body: odd ? 'Eine der ungeraden Nächte, in denen die Nacht der Bestimmung gesucht wird, besser als tausend Monate. Nutze sie mit Gebet und Bittgebeten.' : 'Nutze die Nacht mit Gebet, Koran und Bittgebeten.' }]);
     }
     if (m === 10 && d === 1) add('eid-fitr', 'Zuckerfest (Eid al-Fitr)', 'Festgebet am Morgen. Das Fasten ist an diesem Tag verboten.', 'fest', '2:185', [
       { slot: 'eve', title: 'Morgen ist Eid', body: 'Vergiss die Fitra nicht, bevor du zum Festgebet gehst. Takbir sprechen: Allahu akbar, Allahu akbar, la ilaha illa llah.' },
       { slot: 'morning', title: 'Eid Mubarak!', body: 'Taqabbala llahu minna wa minkum. Möge Allah unser Fasten und unsere Gebete annehmen.' }]);
     if (m === 10 && d >= 2 && d <= 7) add('shawwal-six', 'Sechs Tage Schawwal', 'Sechs Tage im Schawwal fasten, nach dem Ramadan, ist empfohlen.', 'fasten', null,
       d === 2 ? [{ slot: 'eve', title: 'Die sechs Tage Schawwal', body: 'Wer Ramadan fastet und sechs Tage im Schawwal folgen lässt, dem gilt es wie das Fasten des ganzen Jahres.' }] : []);
-    if (m === 12 && d >= 1 && d <= 9) add('dhul-hijjah', `Dhu l-Hiddscha: Tag ${d}`, 'Die besten Tage des Jahres: viel Gutes tun, Dhikr und Fasten.', 'info', '89:2',
+    if (m === 12 && d >= 1 && d <= 9) add('dhul-hijjah', tr('Dhu l-Hiddscha: Tag {0}', d), 'Die besten Tage des Jahres: viel Gutes tun, Dhikr und Fasten.', 'info', '89:2',
       d === 1 ? [{ slot: 'morning', title: 'Die besten Tage des Jahres beginnen', body: 'Die ersten zehn Tage von Dhu l-Hiddscha: Gutes tun, Dhikr sprechen, fasten und spenden.' }] : []);
     if (m === 12 && d === 9) add('arafah', 'Tag von Arafat', 'Für alle, die nicht auf der Pilgerfahrt sind, ist das Fasten empfohlen.', 'fasten', '5:3',
       [{ slot: 'eve', title: 'Morgen ist der Tag von Arafat', body: 'Das Fasten an diesem Tag sühnt nach der Überlieferung die Sünden des vergangenen und des kommenden Jahres. Und viele Bittgebete nicht vergessen.' }]);

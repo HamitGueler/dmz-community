@@ -17,6 +17,7 @@ import { useNav } from '../navigation/navigation';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { ApiError } from '../data/api';
+import { tr } from '../i18n/lang';
 
 /** Start: Neuigkeiten der Gemeinde, nächstes Gebet im Kopf (README, Abschnitt 3). */
 export function StartScreen() {
@@ -79,7 +80,7 @@ export function StartScreen() {
           )}
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={next ? `Nächstes Gebet ${next.name} um ${next.time} Uhr, ${untilText(next.at, now)}` : 'Gebetszeiten öffnen'} onPress={() => nav.switchTab('prayer')}
+      <Pressable accessibilityRole="button" accessibilityLabel={next ? tr('Nächstes Gebet {0} um {1} Uhr, {2}', tr(next.name), next.time, untilText(next.at, now)) : 'Gebetszeiten öffnen'} onPress={() => nav.switchTab('prayer')}
         style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.headerGlass, borderRadius: 14, padding: 12, minHeight: 56 }}>
         <Icon name="clock" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
@@ -99,8 +100,8 @@ export function StartScreen() {
         </ScrollView>
 
         {specialToday.map((d) => (
-          <Pressable key={`${d.date}-${d.id}`} accessibilityRole="button" accessibilityLabel={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}`} onPress={() => nav.switchTab('read')}>
-            <Notice icon="calendar" text={`${d.date === today ? 'Heute' : 'Morgen'}: ${d.title}. ${d.hint}`} />
+          <Pressable key={`${d.date}-${d.id}`} accessibilityRole="button" accessibilityLabel={`${tr(d.date === today ? 'Heute' : 'Morgen')}: ${d.title}`} onPress={() => nav.switchTab('read')}>
+            <Notice icon="calendar" text={`${tr(d.date === today ? 'Heute' : 'Morgen')}: ${d.title}. ${d.hint}`} />
           </Pressable>
         ))}
         {!profile ? <Notice text="Du siehst die öffentlichen Beiträge. Aktive Mitglieder sehen nach der Anmeldung mehr, zum Beispiel die Gemeindereise und die Unterrichtskreise." /> : null}
@@ -118,7 +119,7 @@ export function StartScreen() {
         <View style={{ height: canEdit(profile) ? 72 : 0 }} />
       </Screen>
       {canEdit(profile) ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Beitrag veröffentlichen" onPress={() => nav.push({ name: 'post' })}
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Beitrag veröffentlichen')} onPress={() => nav.push({ name: 'post' })}
           style={{ position: 'absolute', right: 18, bottom: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
           <Icon name="plus" size={24} color="#2F404C" />
         </Pressable>

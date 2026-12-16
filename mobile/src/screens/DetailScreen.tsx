@@ -16,6 +16,7 @@ import { Campaign, Post, Rich } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { radius } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { tr } from '../i18n/lang';
 
 /** Titelbild, Links und Video eines Eintrags, gemeinsam für Beiträge und Spendenaktionen. */
 function RichExtras({ rich }: { rich: Rich }) {
@@ -24,7 +25,7 @@ function RichExtras({ rich }: { rich: Rich }) {
   return (
     <View style={{ gap: 12 }}>
       {rich.youtubeId ? (
-        <Button label="Video auf YouTube ansehen" kind="outline" onPress={() => open(youtubeUrl(rich.youtubeId!))} accessibilityLabel="Video auf YouTube ansehen" />
+        <Button label="Video auf YouTube ansehen" kind="outline" onPress={() => open(youtubeUrl(rich.youtubeId!))} accessibilityLabel={tr('Video auf YouTube ansehen')} />
       ) : null}
       {rich.links.length ? (
         <Group>
@@ -41,7 +42,7 @@ function Cover({ id }: { id: string | null }) {
   const { colors } = useTheme();
   const uri = id ? api.imageUrl(id) : null;
   if (!uri) return null;
-  return <Image source={{ uri }} accessibilityLabel="Titelbild" resizeMode="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }} />;
+  return <Image source={{ uri }} accessibilityLabel={tr('Titelbild')} resizeMode="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }} />;
 }
 
 /** „Erneut anzeigen“: Eintrag rückt wieder nach oben; nichts wird zurückgesetzt. Nur Redaktion und Admin. */
@@ -78,7 +79,7 @@ export function PostDetailScreen({ id }: { id: string }) {
   const react = async () => {
     try { await api.toggleReaction(id); q.reload(); } catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); }
   };
-  const when = p?.startsAt ? `${formatDate(p.startsAt)}, ${formatTime(p.startsAt)}${p.endsAt ? '–' + formatTime(p.endsAt) : ''} Uhr` : null;
+  const when = p?.startsAt ? `${formatDate(p.startsAt)}, ${formatTime(p.startsAt)}${p.endsAt ? '–' + formatTime(p.endsAt) : ''} ${tr('Uhr')}`.trim() : null;
   return (
     <Screen header={<SubHeader title={p ? kindLabel[p.kind] : 'Beitrag'} onBack={nav.pop} />}>
       {q.loading && !p ? <Loading /> : null}

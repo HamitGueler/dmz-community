@@ -1,3 +1,4 @@
+import { tr } from '../i18n/lang';
 import { EMPTY_RICH, Rich, RichInput } from './types';
 
 /** YouTube-ID aus einem Link (watch, youtu.be, shorts, embed) oder einer nackten ID; sonst null. Spiegelt das Backend. */
@@ -32,9 +33,9 @@ export const inputFromRich = (r: Rich): RichInput => ({
 
 /** Rhythmus in Worten: „jede Woche“, „alle 3 Wochen“, „alle 10 Tage“. */
 export function repeatLabel(days: number | null): string {
-  if (!days) return 'Nicht wiederholen';
-  if (days === 1) return 'Jeden Tag';
-  if (days === 7) return 'Jede Woche';
-  if (days % 7 === 0) return `Alle ${days / 7} Wochen`;
-  return `Alle ${days} Tage`;
+  if (!days) return tr('Nicht wiederholen');
+  if (days === 1) return tr('Jeden Tag');
+  if (days === 7) return tr('Jede Woche');
+  if (days % 7 === 0) return tr('Alle {0} Wochen', days / 7);
+  return tr('Alle {0} Tage', days);
 }

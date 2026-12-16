@@ -195,6 +195,14 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 
 **Nicht auf einem echten Handy geprüft:** Darstellung der Widgets auf verschiedenen Launchern, die 30-Minuten-Aktualisierung, das Anheften aus der App und die Schnellaktion. Geprüft sind die Inhalte (Jest), der Aufbau der Widget-Bäume hell und dunkel mit der Bibliothek selbst (Jest), der Prebuild (Manifest, Provider, Schriften, Vorschaubilder) und der APK-Build in GitHub Actions.
 
+## 16. Sprachen (Deutsch, Türkisch, Arabisch)
+
+- Wahl unter Profil, Sprache: „Wie das Handy“ (Standard, folgt der Systemsprache; Deutsch, wenn sie nicht unterstützt wird), Deutsch, Türkçe, العربية. Beim Wechsel baut sich der Inhalt neu auf, ein Neustart ist nicht nötig.
+- Arabisch läuft von rechts nach links (`direction: 'rtl'` am Wurzelelement, Zeilen und Listen spiegeln sich).
+- Quelltext ist der deutsche Satz selbst (`src/i18n/lang.ts`, Funktion `tr`). `Text`, Schaltflächen, Felder, Auswahlen, Zeilen und Hinweise übersetzen ihre festen Texte selbst; zusammengesetzte Sätze nutzen Platzhalter (`tr('{0} von {1}', a, b)`). Übersetzungen stehen in `catalog.tr.ts` und `catalog.ar.ts`; fehlt ein Eintrag, bleibt der deutsche Text stehen.
+- Übersetzt sind Oberfläche, Monate und Wochentage, Hijri-Monate, Gebetsnamen und die Erinnerungstexte der besonderen Tage. Nicht übersetzt: von der Verwaltung geschriebene Beiträge, Texte vom Server (Fehlermeldungen der Validierung) und Beispielinhalte im Demo-Modus.
+- Die Übersetzungen sind nicht von Muttersprachlern geprüft und sollten vor einer Veröffentlichung gegengelesen werden.
+
 ## 13. Offen
 
 - **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens).
