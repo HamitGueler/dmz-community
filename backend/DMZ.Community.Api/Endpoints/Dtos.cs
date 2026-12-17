@@ -41,3 +41,16 @@ public sealed record PollInput(string? Question, string? Description, Visibility
     bool Closed, List<PollOptionInput>? Options, int? Version, bool Notify = false);
 public sealed record PollOptionInput(Guid? Id, string? Text);
 public sealed record VoteInput(List<Guid>? OptionIds);
+
+/// <summary>
+/// Gemeinde-Challenge für die App (README, Abschnitt 19). Total und Participants sind für alle gleich (keine Namen);
+/// Mine und MyLast nur für das angemeldete Mitglied selbst. State: upcoming, running oder ended.
+/// </summary>
+public sealed record ChallengeDto(Guid Id, string Title, string? Description, string Unit, long Goal, long Total, int Participants,
+    DateTimeOffset StartsAt, DateTimeOffset EndsAt, Visibility Visibility, bool Counter, bool NotifyOnGoal, DateTimeOffset? GoalReachedAt,
+    bool Draft, DateTimeOffset PublishedAt, int Version, string State, long Mine, ChallengeEntryDto? MyLast, bool CanContribute);
+public sealed record ChallengeEntryDto(Guid Id, int Amount, DateTimeOffset At);
+/// <summary>StartsAt leer = jetzt. Notify: Nachricht beim Veröffentlichen (anlegen ohne Entwurf oder Entwurf veröffentlichen).</summary>
+public sealed record ChallengeInput(string? Title, string? Description, string? Unit, long Goal, DateTimeOffset? StartsAt, DateTimeOffset EndsAt,
+    Visibility Visibility, bool Counter, bool NotifyOnGoal, int? Version, bool Notify = false, bool Draft = false);
+public sealed record EntryInput(int Amount);

@@ -4,8 +4,9 @@ import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { berlinToIso, berlinParts, dayKey } from '../domain/time';
 import { richFromInput } from '../domain/rich';
 import { demoImageUrl } from './demoImages';
+import { challengeInputError, challengeView, entryError, StoredChallenge, StoredEntry } from '../domain/challenges';
 import { isPollClosed, pollInputError, pollView, StoredPoll, StoredVote, voteError } from '../domain/polls';
-import { Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PrayerDay, PollInput, Post, Profile, Session, UserRole } from '../domain/types';
+import { ChallengeInput, Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PrayerDay, PollInput, Post, Profile, Session, UserRole } from '../domain/types';
 
 /**
  * Demo-Modus (README, Abschnitt 7): Beispieldaten im Speicher, ohne Server. Gleiche Regeln wie das Backend
@@ -94,6 +95,39 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     Object.assign(poll, { question: i.question.trim(), description: i.description?.trim() || null, visibility: i.visibility, multipleChoice: i.multipleChoice, showResults: i.showResults,
       closesAt: i.closesAt, closedManually: i.closed, options: options.map((o) => ({ id: o.id ?? id(), text: o.text })) });
   };
+  // Gemeinde-Challenges mit Einträgen anderer (erfundener) Mitglieder; eine läuft, eine ist kurz vor dem Ziel.
+  const challenges: StoredChallenge[] = [
+    { id: 'ch1', title: 'Gemeinsam 1.000 Seiten Koran', description: 'Jede gelesene Seite zählt. Trag ein, wie viele Seiten du gelesen hast, so oft du magst.', unit: 'Seiten', goal: 1000,
+      startsAt: iso(-6 * 1440), endsAt: iso(15 * 1440), visibility: 'public', counter: false, notifyOnGoal: true, goalReachedAt: null, draft: false, publishedAt: iso(-6 * 1440), version: 1 },
+    { id: 'ch2', title: 'Gemeinsam 10.000 Dhikr', description: 'SubhanAllah, Alhamdulillah, Allahu akbar: zähle mit dem Tippzähler und trag ein.', unit: 'Dhikr', goal: 10000,
+      startsAt: iso(-10 * 1440), endsAt: iso(4 * 1440), visibility: 'members', counter: true, notifyOnGoal: true, goalReachedAt: null, draft: false, publishedAt: iso(-10 * 1440), version: 1 },
+  ];
+  const entries: StoredEntry[] = [
+    ...Array.from({ length: 23 }, (_, k) => ({ id: `ce${k}`, challengeId: 'ch1', userId: `x${k % 17}`, amount: [5, 10, 20, 30, 40][k % 5], at: iso(-(k + 1) * 300) })),
+    ...Array.from({ length: 31 }, (_, k) => ({ id: `cd${k}`, challengeId: 'ch2', userId: `x${k % 21}`, amount: [100, 300, 33, 500][k % 4], at: iso(-(k + 1) * 200) })),
+  ];
+  const challengeViewer = () => { const v = viewer(); const active = v?.status === 'active'; return { id: active ? v!.id : null, active }; };
+  const visibleChallenges = () => challenges.filter((c) => !c.draft && canSee(c.visibility, viewer()));
+  const runningChallenge = (cid: string) => {
+    const v = challengeViewer();
+    if (!v.id) throw new ApiError('Mitmachen können nur angemeldete, aktive Mitglieder.', 403);
+    const c = visibleChallenges().find((x) => x.id === cid);
+    if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+    const state = challengeView(c, [], v, now()).state;
+    if (state !== 'running') throw new ApiError(state === 'upcoming' ? 'Die Challenge hat noch nicht begonnen.' : 'Die Challenge ist beendet.', 409);
+    return { c, v };
+  };
+  /** Wie im Backend: Ziel einmal als erreicht markieren. */
+  const markGoal = (c: StoredChallenge) => {
+    if (c.goalReachedAt) return;
+    if (entries.filter((e) => e.challengeId === c.id).reduce((n, e) => n + e.amount, 0) >= c.goal) c.goalReachedAt = iso(0);
+  };
+  const applyChallenge = (c: StoredChallenge, i: ChallengeInput, isNew: boolean) => {
+    const err = challengeInputError(i, now());
+    if (err) throw new ApiError(err, 400);
+    Object.assign(c, { title: i.title.trim(), description: i.description?.trim() || null, unit: i.unit.trim(), goal: i.goal, startsAt: i.startsAt ?? (isNew ? iso(0) : c.startsAt),
+      endsAt: i.endsAt, visibility: i.visibility, counter: i.counter, notifyOnGoal: i.notifyOnGoal });
+  };
   const reacted = new Set<string>();
   const errorLog: ErrorEntry[] = [];
   /** Wie im Backend: Stand und Anzahl pflegt die Redaktion in der Aktion (`reported*`), Einzelspenden kommen hinzu. */
@@ -171,6 +205,30 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       chosen.forEach((o) => votes.push({ pollId: pid, optionId: o, userId: v.id! }));
       return pollView(poll, votes, v, now());
     },
+    challenges: async () => visibleChallenges().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((c) => challengeView(c, entries, challengeViewer(), now())),
+    challenge: async (cid) => { const c = visibleChallenges().find((x) => x.id === cid); if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return challengeView(c, entries, challengeViewer(), now()); },
+    addEntry: async (cid, amount) => {
+      const { c, v } = runningChallenge(cid);
+      const err = entryError(amount); if (err) throw new ApiError(err, 400);
+      entries.push({ id: id(), challengeId: cid, userId: v.id!, amount, at: new Date(now() + entries.length).toISOString() });
+      markGoal(c);
+      return challengeView(c, entries, v, now());
+    },
+    updateEntry: async (cid, eid, amount) => {
+      const { c, v } = runningChallenge(cid);
+      const e = entries.find((x) => x.id === eid && x.challengeId === cid && x.userId === v.id);
+      if (!e) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      const err = entryError(amount); if (err) throw new ApiError(err, 400);
+      e.amount = amount; markGoal(c);
+      return challengeView(c, entries, v, now());
+    },
+    deleteEntry: async (cid, eid) => {
+      const { c, v } = runningChallenge(cid);
+      const ix = entries.findIndex((x) => x.id === eid && x.challengeId === cid && x.userId === v.id);
+      if (ix < 0) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      entries.splice(ix, 1);
+      return challengeView(c, entries, v, now());
+    },
     imageUrl: demoImageUrl,
     reportError: async (message, detail, screen) => { errorLog.unshift({ id: id(), at: iso(0), source: 'app', message, detail: detail ?? null, where: screen ?? null }); },
     prayerTimes: async (d, at) => localPrayerTimes(d || dayKey(new Date(now()).toISOString()), at),
@@ -233,6 +291,30 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       deletePoll: async (pid) => {
         requireAdmin(); const ix = polls.findIndex((x) => x.id === pid);
         if (ix >= 0) { polls.splice(ix, 1); for (let k = votes.length - 1; k >= 0; k--) if (votes[k].pollId === pid) votes.splice(k, 1); }
+      },
+      challenges: async () => { requireAdmin(); return [...challenges].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((c) => challengeView(c, entries, challengeViewer(), now())); },
+      createChallenge: async (i) => {
+        requireAdmin();
+        const c: StoredChallenge = { id: id(), title: '', description: null, unit: '', goal: 1, startsAt: iso(0), endsAt: iso(1), visibility: 'public', counter: false, notifyOnGoal: false,
+          goalReachedAt: null, draft: i.draft, publishedAt: iso(0), version: 1 };
+        applyChallenge(c, i, true); challenges.unshift(c);
+        return challengeView(c, entries, challengeViewer(), now());
+      },
+      updateChallenge: async (cid, i) => {
+        requireAdmin(); const c = challenges.find((x) => x.id === cid);
+        if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+        if (i.version !== c.version) throw stale();
+        if (!c.draft && i.draft) throw new ApiError('Eine veröffentlichte Challenge kann kein Entwurf mehr werden.', 409);
+        applyChallenge(c, i, false);
+        if (c.draft && !i.draft) c.publishedAt = iso(0);
+        c.draft = i.draft;
+        if (c.goalReachedAt && entries.filter((e) => e.challengeId === c.id).reduce((n, e) => n + e.amount, 0) < c.goal) c.goalReachedAt = null;
+        c.version++;
+        return challengeView(c, entries, challengeViewer(), now());
+      },
+      deleteChallenge: async (cid) => {
+        requireAdmin(); const ix = challenges.findIndex((x) => x.id === cid);
+        if (ix >= 0) { challenges.splice(ix, 1); for (let k = entries.length - 1; k >= 0; k--) if (entries[k].challengeId === cid) entries.splice(k, 1); }
       },
       errors: async () => { requireAdmin(); return [...errorLog]; },
       clearErrors: async () => { requireAdmin(); errorLog.length = 0; },

@@ -17,6 +17,8 @@ import { DuaScreen } from './screens/DuaScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { MembersScreen } from './screens/MembersScreen';
 import { PollEditor } from './screens/PollEditor';
+import { ChallengeEditor } from './screens/ChallengeEditor';
+import { ChallengeScreen } from './screens/ChallengeScreen';
 import { PostEditor } from './screens/PostEditor';
 import { PrayerScreen } from './screens/PrayerScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -50,7 +52,8 @@ function Shell() {
   useEffect(() => { registerNotificationActions().catch((e) => console.warn('Schnellaktionen konnten nicht angemeldet werden', e)); }, []);
   useNotificationActions(api, ready, {
     onResult: (r) => toast.notify(r === 'sent' ? 'Mabruk gesendet.' : r === 'already' ? 'Du hast schon gratuliert.' : 'Mabruk konnte nicht gesendet werden. Bitte in der App erneut versuchen.'),
-    onOpen: () => nav.switchTab('start'),
+    // Nachricht einer Gemeinde-Challenge öffnet ihre Detailseite, alles andere Start.
+    onOpen: (link) => { nav.switchTab('start'); if (link.kind === 'challenge') nav.push({ name: 'challengeDetail', id: link.postId }); },
   });
   // Erinnerungen bei jedem Start und jeder Änderung neu einplanen (rollierend für die nächsten Tage).
   useEffect(() => {
@@ -68,6 +71,8 @@ function Shell() {
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
       : top.name === 'poll' ? <PollEditor id={top.id} />
+      : top.name === 'challenge' ? <ChallengeEditor id={top.id} />
+      : top.name === 'challengeDetail' ? <ChallengeScreen id={top.id} />
       : top.name === 'postDetail' ? <PostDetailScreen id={top.id} />
       : top.name === 'campaignDetail' ? <CampaignDetailScreen id={top.id} />
       : top.name === 'errors' ? <ErrorsScreen />

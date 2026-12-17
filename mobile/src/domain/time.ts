@@ -54,10 +54,10 @@ export const todayKey = (now: number = Date.now()) => dayKey(new Date(now).toISO
 /** „vor 2 Std“, „gestern“, sonst Datum. */
 export function relativeTime(iso: string, now: number = Date.now()): string {
   const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
-  if (min < 1) return 'gerade eben';
+  if (min < 1) return tr('gerade eben');
   if (min < 60) return tr('vor {0} Min', min);
   if (min < 24 * 60) return tr('vor {0} Std', Math.floor(min / 60));
-  if (min < 48 * 60) return 'gestern';
+  if (min < 48 * 60) return tr('gestern');
   return formatDate(iso);
 }
 
@@ -93,7 +93,7 @@ export function firstWeekdayMonday0(year: number, month0: number): number { retu
 /** „noch 26 Tage“, „noch 9 Std“, „noch 20 Min“ für Fristen. */
 export function remainingText(targetIso: string, now: number = Date.now()): string {
   const min = Math.round((new Date(targetIso).getTime() - now) / 60_000);
-  if (min <= 0) return 'beendet';
+  if (min <= 0) return tr('beendet');
   if (min >= 2 * 24 * 60) return tr('noch {0} Tage', Math.floor(min / 1440));
   if (min >= 60) return tr('noch {0} Std', Math.floor(min / 60));
   return tr('noch {0} Min', min);

@@ -16,6 +16,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Poll> Polls => Set<Poll>();
     public DbSet<PollOption> PollOptions => Set<PollOption>();
     public DbSet<PollVote> PollVotes => Set<PollVote>();
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+    public DbSet<ChallengeEntry> ChallengeEntries => Set<ChallengeEntry>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -77,6 +79,19 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.HasIndex(v => new { v.PollId, v.UserId });
             // Nur ein Löschpfad (über die Antwort), sonst lehnt SQL Server mehrere Cascade-Pfade ab.
             e.HasOne<PollOption>().WithMany().HasForeignKey(v => v.OptionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Challenge>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.Property(x => x.Description).HasMaxLength(1000);
+            e.Property(x => x.Unit).HasMaxLength(30);
+            e.Property(x => x.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.PublishedAt);
+        });
+        b.Entity<ChallengeEntry>(e =>
+        {
+            e.HasIndex(x => new { x.ChallengeId, x.UserId });
+            e.HasOne<Challenge>().WithMany().HasForeignKey(x => x.ChallengeId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<StoredImage>(e => e.Property(i => i.ContentType).HasMaxLength(40));
         b.Entity<ErrorEntry>(e =>

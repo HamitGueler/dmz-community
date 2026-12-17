@@ -8,6 +8,7 @@ import { Badge, Button, Card, Empty, ErrorState, Group, Loading, Row, SectionTit
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
 import { pollStatusText, votersText } from '../components/PollCard';
+import { challengePercent, challengeWhenText, progressText } from '../domain/challenges';
 import { formatCents } from '../domain/format';
 import { canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
@@ -28,6 +29,7 @@ export function AdminScreen() {
   const posts = useLoad(() => (canEdit(profile) ? api.admin.posts() : Promise.resolve([])), [api, profile]);
   const campaigns = useLoad(() => api.admin.campaigns(), [api]);
   const polls = useLoad(() => (canEdit(profile) ? api.admin.polls() : Promise.resolve([])), [api, profile]);
+  const challenges = useLoad(() => (canEdit(profile) ? api.admin.challenges() : Promise.resolve([])), [api, profile]);
   const drafts = (posts.data ?? []).filter((p) => p.draft);
   const published = (posts.data ?? []).filter((p) => !p.draft);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export function AdminScreen() {
       { label: 'Trauer', icon: 'heart' as IconName, run: () => nav.push({ name: 'post', kind: 'condolence' }) },
       { label: 'Spendenaktion', icon: 'heart' as IconName, run: () => nav.push({ name: 'campaign' }) },
       { label: 'Umfrage', icon: 'poll' as IconName, run: () => nav.push({ name: 'poll' }) },
+      { label: 'Challenge', icon: 'target' as IconName, run: () => nav.push({ name: 'challenge' }) },
     ] : []),
     ...(isAdmin(profile) ? [
       { label: 'Mitglieder', icon: 'people' as IconName, run: () => nav.push({ name: 'members' }) },
@@ -140,6 +143,22 @@ export function AdminScreen() {
             {polls.data.slice(0, 15).map((p, i, arr) => (
               <Row key={p.id} label={p.question} hint={[pollStatusText(p), votersText(p.voters ?? 0), tr(p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich')].join(' · ')} last={i === arr.length - 1}
                 onPress={() => nav.push({ name: 'poll', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
+            ))}
+          </Group>
+        ) : null}
+      </View> : null}
+
+      {canEdit(profile) ? <View style={{ gap: 8 }}>
+        <SectionTitle>Challenges</SectionTitle>
+        {challenges.loading && !challenges.data ? <Loading /> : null}
+        {challenges.error && !challenges.data ? <ErrorState message={challenges.error} onRetry={challenges.reload} /> : null}
+        {challenges.data && challenges.data.length === 0 ? <Empty title="Noch keine Challenge." hint="Zum Beispiel 1.000 Seiten Koran in drei Wochen: oben „Challenge“ wählen." /> : null}
+        {challenges.data && challenges.data.length > 0 ? (
+          <Group>
+            {challenges.data.slice(0, 15).map((c, i, arr) => (
+              <Row key={c.id} label={c.title} last={i === arr.length - 1} icon={c.draft ? 'edit' : c.visibility === 'members' ? 'lock' : undefined}
+                hint={c.draft ? `${tr('Entwurf')} · ${tr('angelegt am {0}', formatDate(c.publishedAt))}` : [progressText(c), `${challengePercent(c.total, c.goal)} %`, challengeWhenText(c, Date.now(), formatDate)].join(' · ')}
+                onPress={() => nav.push({ name: 'challenge', id: c.id })} />
             ))}
           </Group>
         ) : null}

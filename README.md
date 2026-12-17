@@ -21,8 +21,8 @@ Die App läuft ohne Server im **Demo-Modus** mit Beispieldaten (Abschnitt 7). Ei
 | --- | --- | --- |
 | Gast | jeder, ohne Konto | öffentliche Beiträge, Termine, Gebetszeiten und Spendenaktionen sehen |
 | Wartend | registriert, noch nicht freigeschaltet | wie Gast |
-| Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge, Termine und Umfragen „nur aktive Mitglieder“ sehen und darauf reagieren; an Umfragen teilnehmen (Abschnitt 18) |
-| Redaktion | aktives Mitglied mit Rolle Redaktion | Beiträge (auch als Entwurf), Termine, Spendenaktionen und Umfragen anlegen, ändern, Ergebnisse sehen |
+| Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge, Termine und Umfragen „nur aktive Mitglieder“ sehen und darauf reagieren; an Umfragen teilnehmen (Abschnitt 18); bei Gemeinde-Challenges den eigenen Teil eintragen (Abschnitt 19) |
+| Redaktion | aktives Mitglied mit Rolle Redaktion | Beiträge (auch als Entwurf), Termine, Spendenaktionen, Umfragen und Gemeinde-Challenges (auch als Entwurf) anlegen, ändern, Ergebnisse sehen |
 | Kasse | aktives Mitglied mit Rolle Kasse | (Rolle vorgesehen für Spendenstand; in der App noch ohne Funktion) |
 | Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6), auch Mitglieder, Rollen, Fehlerprotokoll |
 | Gesperrt | von der Verwaltung gesperrt | wie Gast, Anmeldung nicht mehr möglich |
@@ -36,7 +36,7 @@ Quelle ist die Design-Vorschau (Start, Gebet, Kalender, Spenden, Mehr/Profil, Ve
 - Farben der DMZ-Webseite: Marineblau `#2F404C`, Schiefer `#566670`, Beige `#EFDDB3`, Rahmen `#E9E0CB`, Grund `#FAFBF9`, Text `#222C33`. Schrift Inter, Arabisch Amiri.
 - **Logo:** das DMZ-Zeichen einfarbig weiß auf Marineblau (`mobile/assets/brand/`, Komponente `components/Logo.tsx`), ohne das rote Dreieck und das gelbe Quadrat. Im Kopfbereich als seitliches Wasserzeichen (rechts, Deckkraft 15 %, Höhe 250, in allen Kopfbereichen gleich), im Ladebildschirm mit Schriftzug, als App-Symbol auf Blau. Nutzerentscheidung (HG): schlicht und einfarbig, kein Beige-Hintergrund, keine Zusatzornamente.
 - Hell und Dunkel folgen dem Handy; im Profil unter „Darstellung“ lässt sich das überschreiben (Wie das Handy, Hell, Dunkel). Alle Werte stehen in `mobile/src/theme/index.ts`; Screens benutzen nur diese Tokens.
-- Start: Kopf mit Gruß und nächstem Gebet, Filter (Alle, Neuigkeiten, Veranstaltungen, Familie, Umfragen, Spenden, Trauer), unter dem besonderen Tag die Karte „Bittgebet des Tages“ (nur bei „Alle“), Karten je Art: Veranstaltung mit Datumsfeld und Zusage, Hochzeit und Geburt mit Mabruk, Trauer mit Beileid, Spendenaktion mit Fortschritt, Umfrage mit Abstimmen und Ergebnis (Abschnitt 18).
+- Start: Kopf mit Gruß und nächstem Gebet, Filter (Alle, Neuigkeiten, Veranstaltungen, Familie, Challenges, Umfragen, Spenden, Trauer), unter dem besonderen Tag die Karte „Bittgebet des Tages“ (nur bei „Alle“), Karten je Art: Veranstaltung mit Datumsfeld und Zusage, Hochzeit und Geburt mit Mabruk, Trauer mit Beileid, Spendenaktion mit Fortschritt, Umfrage mit Abstimmen und Ergebnis (Abschnitt 18), Gemeinde-Challenge mit Balken, Prozent und Resttagen (laufende stehen oben, Abschnitt 19).
 - Gebet: kompakter Kopf wie auf Start (nächstes Gebet, Hijri-Datum, Ort), alle Zeiten des Tages mit Glocken-Symbol je Gebet: jedes Tippen schaltet weiter, Ton, Vibration, lautlos, aus (Adhan nur, wenn die Aufnahme enthalten ist). Keine weiteren Einstellungen. Der Qibla-Kompass wurde auf Wunsch entfernt, Hadithe ebenfalls.
 - Lesen: Koran (arabisch, Suche, Sure lesen mit Link zur Übersetzung), Bittgebete aus dem Koran, keine Liste der besonderen Tage (Wunsch: nur zeigen, wenn der Tag da ist). Besondere Tage erscheinen als Karte auf Start und im Kalender; die Erinnerungen schaltet man unter Profil › Benachrichtigungen › Besondere Tage.
 - Kalender: Monatsraster mit Punkten (Marineblau öffentlich, Gold nur Mitglieder), Termine des gewählten Tages, Kategorie-Filter.
@@ -69,10 +69,10 @@ Kompromiss: Das ist bewusst schlicht und austauschbar. Langfristig soll ein zent
 
 Für Admin, Redaktion und Kasse (je nach Rolle sichtbar), in der App unter Profil, Verwaltung öffnen. Gedacht für jemanden, der Nachrichten aus WhatsApp übernimmt:
 
-1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion, Umfrage (Abschnitt 18). Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“. **Spenden:** Die Redaktion legt Aktionen mit Ziel an und pflegt den Stand direkt im Formular der Aktion: „Bisher gesammelt“ und optional „Anzahl Spenden“ (zum Beispiel aus FundraisingBox oder vom Kontoauszug übernommen). Die App zeigt dazu das Datum der letzten Aktualisierung.
+1. **Neu anlegen:** Beitrag, Termin, Familie (Hochzeit, Geburt), Trauer, Spendenaktion, Umfrage (Abschnitt 18), Challenge (Abschnitt 19). Wichtigste Frage im Formular: „Wer darf das sehen?“ (Öffentlich oder Nur aktive Mitglieder). Optional „Nachricht aufs Handy senden“. **Spenden:** Die Redaktion legt Aktionen mit Ziel an und pflegt den Stand direkt im Formular der Aktion: „Bisher gesammelt“ und optional „Anzahl Spenden“ (zum Beispiel aus FundraisingBox oder vom Kontoauszug übernommen). Die App zeigt dazu das Datum der letzten Aktualisierung.
 2. **Neue Mitglieder zur Freigabe:** Freischalten oder Ablehnen mit einem Tipp.
 3. **Entwürfe** (nur wenn es welche gibt): antippen öffnet das Formular zum Weiterschreiben, Veröffentlichen oder Löschen.
-4. **Zuletzt veröffentlicht:** antippen zum Bearbeiten oder Löschen. Darunter **Umfragen** mit Stand („Läuft bis …“, Zahl der Stimmen); antippen öffnet Ergebnis und Formular.
+4. **Zuletzt veröffentlicht:** antippen zum Bearbeiten oder Löschen. Darunter **Umfragen** mit Stand („Läuft bis …“, Zahl der Stimmen); antippen öffnet Ergebnis und Formular. Dann **Challenges** mit Stand (auch Entwürfe); antippen öffnet das Formular mit dem aktuellen Stand oben.
 5. **Mitglieder:** Liste mit Freischalten, Sperren und Rolle (Mitglied, Redaktion, Kasse, Admin). Wartende und gesperrte Nutzer sind „normale Nutzer“ ohne Rolle; eine Rolle gibt es erst für aktive Mitglieder.
 6. **Fehlerprotokoll (nur Admin):** Fehler der App (Darstellung, Abstürze, ohne persönliche Daten) und unbehandelte Fehler des Servers, neueste zuerst, mit Details und Leeren.
 
@@ -93,7 +93,7 @@ Rollen: Mitglied, Admin, Redaktion (Beiträge und Aktionen), Kasse (Spenden). Nu
 
 ## 8. Push-Nachrichten
 
-Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem Konto dem Mitglied zugeordnet. Beim Veröffentlichen mit „Nachricht aufs Handy senden“ geht eine öffentliche Nachricht an alle Geräte, eine Mitglieder-Nachricht nur an Geräte aktiver Mitglieder (Expo-Push-API, `Services/Push.cs`). Voraussetzung in der App: `EXPO_PUBLIC_EAS_PROJECT_ID` und Server-Modus. Auf Android braucht Expo-Push zusätzlich Firebase-(FCM-)Zugangsdaten, die im Expo-Konto hinterlegt werden; ohne sie bleibt der Schalter in der App ohne Wirkung. Jede Nachricht trägt `data` mit `postId` und `kind`; Familiennachrichten (Hochzeit, Geburt) zusätzlich `categoryId: "family"` für die Schnellaktion „Mabruk senden“ (Abschnitt 15, `PushLink`/`PushPayload` in `Services/Push.cs`). Getestet mit einem Fake-Sender; ein echter Versand auf ein Gerät ist noch nicht geprüft.
+Die App registriert ein Expo-Push-Token (`POST /api/devices`), mit angemeldetem Konto dem Mitglied zugeordnet. Beim Veröffentlichen mit „Nachricht aufs Handy senden“ geht eine öffentliche Nachricht an alle Geräte, eine Mitglieder-Nachricht nur an Geräte aktiver Mitglieder (Expo-Push-API, `Services/Push.cs`). Voraussetzung in der App: `EXPO_PUBLIC_EAS_PROJECT_ID` und Server-Modus. Auf Android braucht Expo-Push zusätzlich Firebase-(FCM-)Zugangsdaten, die im Expo-Konto hinterlegt werden; ohne sie bleibt der Schalter in der App ohne Wirkung. Jede Nachricht trägt `data` mit `postId` und `kind`; Gemeinde-Challenges `kind: "challenge"` (Antippen öffnet die Detailseite, Abschnitt 19); Familiennachrichten (Hochzeit, Geburt) zusätzlich `categoryId: "family"` für die Schnellaktion „Mabruk senden“ (Abschnitt 15, `PushLink`/`PushPayload` in `Services/Push.cs`). Getestet mit einem Fake-Sender; ein echter Versand auf ein Gerät ist noch nicht geprüft.
 
 ## 9. Gebetszeiten
 
@@ -130,6 +130,9 @@ Berechnet auf dem Handy mit dem etablierten Paket `adhan` (Batoul Apps, MIT; `mo
 | `GET /api/polls`, `/api/polls/{id}` | alle, gefiltert | Umfragen (Sichtbarkeit wie Beiträge); Stimmen nur, wenn der Betrachter das Ergebnis sehen darf (Abschnitt 18) |
 | `PUT /api/polls/{id}/vote` | aktive Mitglieder | `{ optionIds }` abstimmen oder Stimme ändern, leere Liste nimmt sie zurück; Gäste und Wartende 403, beendete Umfrage 409; 60/min |
 | `GET/POST/PUT/DELETE /api/admin/polls` | Redaktion/Admin | Umfragen mit Ergebnis; anlegen (optional Nachricht), ändern (mit `version`), löschen |
+| `GET /api/challenges`, `/api/challenges/{id}` | alle, gefiltert | Gemeinde-Challenges (Sichtbarkeit wie Beiträge, keine Entwürfe): `total`, `participants`, `state` (`upcoming`, `running`, `ended`); `mine`, `myLast` nur zum eigenen Konto (Abschnitt 19) |
+| `POST /api/challenges/{id}/entries`, `PUT/DELETE /api/challenges/{id}/entries/{entryId}` | aktive Mitglieder | `{ amount }` (1 bis 10.000) eintragen, eigenen Eintrag ändern oder zurücknehmen; Gäste und Wartende 403, fremder Eintrag 404, nicht laufende Challenge 409; 60/min |
+| `GET/POST/PUT/DELETE /api/admin/challenges` | Redaktion/Admin | anlegen (`draft`, `notify`), ändern (mit `version`; `draft: false` veröffentlicht einen Entwurf mit neuem Datum), löschen samt Einträgen |
 | `GET /health` | alle | Lebenszeichen |
 
 Enums sind in JSON klein geschrieben (`public`, `members`, `event`, `active`). Geld ist ganzzahlig in Cent.
@@ -230,7 +233,20 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - Auswahl ohne Server und für alle gleich: Tag seit 1970 mal einer zur Listenlänge teilerfremden Schrittweite, modulo Listenlänge. So wechselt das Gebet jeden Tag (und meist das Thema), und nach 50 Tagen war jedes einmal dran.
 - **Karte auf Start** (nur Filter „Alle“, unter dem besonderen Tag): Titel, arabischer Wortlaut mit Versnummer, Übersetzung nach den Leseeinstellungen (keine Übersetzung gewählt: Umschrift), Quelle, „Ganz lesen“ öffnet das Gebet mit Audio. Ohne Internet: arabischer Text und Umschrift, Hinweis statt Übersetzung.
 - **Widget** „Bittgebet des Tages“ (4 × 2, Abschnitt 15): Übersetzung nach den Leseeinstellungen, ohne gewählte Übersetzung Deutsch (Bubenheim/Elyas); im Hintergrund von Quran.com geladen und zwischengespeichert, ohne Netz der gespeicherte Stand desselben Tages oder die Umschrift. Der arabische Text steht bewusst nicht im Widget: Der Platz reicht in 4 × 2 nur für eines von beiden, und die Übersetzung ist dort lesbarer; das Arabische zeigt die App nach einem Tipp.
-- Bewusst nicht enthalten: Bittgebete aus Hadithen (siehe Abschnitt 14) und eine Koran-Lese-Challenge (Wunsch von HG für später).
+- Bewusst nicht enthalten: Bittgebete aus Hadithen (siehe Abschnitt 14). Gemeinsame Ziele wie „1.000 Seiten Koran“ gibt es als Gemeinde-Challenge (Abschnitt 19).
+
+## 19. Gemeinde-Challenges
+
+Gemeinsame Ziele der Gemeinde in einem Zeitraum, zum Beispiel „1.000 Seiten Koran in drei Wochen“ oder „10.000 Dhikr“ (Wunsch HG, 17.12.2026). Backend `Endpoints/ChallengeEndpoints.cs`, App: `domain/challenges.ts`, `components/ChallengeCard.tsx`, `screens/ChallengeScreen.tsx`, `screens/ChallengeEditor.tsx`, `components/Celebration.tsx`.
+
+- **Anlegen** (Verwaltung › Neu anlegen › Challenge, nur Admin und Redaktion): Vorlage (1.000 Seiten Koran, 10.000 Dhikr, Salawat), Titel, optionale Beschreibung, Einheit (Seiten, Dhikr, Salawat, Verse, Suren, Juz, Rakat, Fastentage oder eigene, höchstens 30 Zeichen), gemeinsames Ziel (1 bis 10.000.000), Tippzähler an oder aus (bei Dhikr und Salawat vorbelegt), Beginn (heute = sofort) und Ende mit Schnellwahl 1, 2, 3 Wochen oder 30 Tage (höchstens ein Jahr), „Wer darf das sehen?“, Nachricht beim Veröffentlichen, „Mabruk-Nachricht beim Ziel“. **Entwurf** wie bei Beiträgen: nur die Verwaltung sieht ihn, „Veröffentlichen“ setzt das Datum auf jetzt und schickt dann die Nachricht. Eine veröffentlichte Challenge wird kein Entwurf mehr (409). Ändern behält alle Einträge.
+- **Mitmachen** dürfen nur angemeldete, aktive Mitglieder, auch bei öffentlichen Challenges (wie bei Umfragen keine Geräte-ID), und nur, solange sie läuft (vorher und nachher 409). Jedes Mitglied trägt eine Zahl ein (1 bis 10.000 je Eintrag), beliebig oft hintereinander („5, dann nochmal 5“). Der **letzte eigene Eintrag** lässt sich ändern oder rückgängig machen. Mit Tippzähler: großer runder Knopf zählt mit, „−1“ und „Zurücksetzen“, dann „n eintragen“; der noch nicht eingetragene Zählerstand bleibt auf dem Gerät gespeichert (`data/challengeLocal.ts`).
+- **Keine automatische Zählung** aus der Koran-Ansicht: Durchblättern ist kein Lesen (Entscheidung HG). Gezählt wird, was jemand selbst einträgt.
+- **Sichtbar** ist nur der Gesamtstand und die Zahl der Teilnehmenden, keine Namen, keine Rangliste. Den eigenen Beitrag („Insgesamt 45 Seiten“) sieht nur das Mitglied selbst; das Backend liefert `mine` und `myLast` nur zum eigenen Konto.
+- **Start:** Karte mit Titel, „noch 12 Tage · 17 machen mit“, Balken, „455 von 1.000 Seiten“ und Prozent (abgerundet, 100 % erst beim Ziel). Laufende Challenges stehen oben, kommende und beendete nach Veröffentlichung; eigener Filter „Challenges“. Antippen öffnet die Detailseite mit Eingabe.
+- **Ziel erreicht:** Das Backend setzt `goalReachedAt` einmal (bedingtes Update, damit bei gleichzeitigen Einträgen nur eine Nachricht rausgeht) und schickt, wenn eingeschaltet, „Mabruk! Ziel erreicht“ an alle, die die Challenge sehen dürfen. Wird das Ziel später erhöht, ist eine neue Feier möglich. In der App spielt einmal je Gerät und Ziel die **Mabruk-Feier** (Funken, „مبروك“, „Ziel erreicht!“, 2,6 s; bei „Bewegung reduzieren“ nur der Text), auf der Karte und auf der Detailseite.
+- Datenmodell: `Challenge`, `ChallengeEntry` (Mitglied, Menge, Zeit), Migration `Challenges`. Getestet in `ChallengeTests.cs` und `challenges.test.ts`. Geprüft im Web-Export mit 130 % Schrift in Deutsch, Türkisch und Arabisch.
+- Noch nicht enthalten: Widget mit Balken (zweitrangig, siehe Abschnitt 13).
 
 ## 16. Sprachen (Deutsch, Türkisch, Arabisch)
 
@@ -252,3 +268,4 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 - Adhan-Aufnahme (frei lizenziert) fehlt; Erinnerungen und 
 - Passwort vergessen und E-Mail-Bestätigung fehlen; Admins können Konten nur sperren oder freischalten.
 - iOS-Build und Store-Veröffentlichung nicht geprüft; iOS-Widgets (WidgetKit) fehlen.
+- Widget für Gemeinde-Challenges (Balken auf dem Homescreen) fehlt noch.

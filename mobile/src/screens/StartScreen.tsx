@@ -4,6 +4,8 @@ import { useSession } from '../auth/session';
 import { SpecialDayCard } from '../components/SpecialDayCard';
 import { CampaignTeaser, PostCard } from '../components/PostCards';
 import { PollCard } from '../components/PollCard';
+import { ChallengeCard } from '../components/ChallengeCard';
+import { challengeFeedAt } from '../domain/challenges';
 import { DuaOfDayCard } from '../components/DuaOfDayCard';
 import { Icon } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
@@ -32,6 +34,7 @@ export function StartScreen() {
   const posts = useLoad(() => api.posts(), [api, epoch]);
   const campaigns = useLoad(() => api.campaigns(), [api, epoch]);
   const polls = useLoad(() => api.polls(), [api, epoch]);
+  const challenges = useLoad(() => api.challenges(), [api, epoch]);
   // Nach dem Abstimmen die Antwort des Servers zeigen, ohne die ganze Liste neu zu laden.
   const [votedPolls, setVotedPolls] = useState<Record<string, Poll>>({});
   useEffect(() => setVotedPolls({}), [polls.data]);
@@ -70,6 +73,9 @@ export function StartScreen() {
   const items = (posts.data ?? []).filter((p) => matchesFilter(p, filter));
   const showCampaigns = filter === 'all' || filter === 'donate';
   const showPolls = filter === 'all' || filter === 'poll';
+  const showChallenges = filter === 'all' || filter === 'challenge';
+  const challengeList = challenges.data ?? [];
+  const nowIso = new Date(now).toISOString();
   const pollList = (polls.data ?? []).map((p) => votedPolls[p.id] ?? p);
   const camp = campaigns.data ?? [];
   // Beiträge und Spendenaktionen in einer Liste nach Veröffentlichung; „Erneut anzeigen“ setzt den Eintrag wieder nach oben.
@@ -77,6 +83,8 @@ export function StartScreen() {
     ...items.map((post) => ({ type: 'post' as const, at: post.publishedAt, post })),
     ...(showCampaigns ? camp.map((campaign) => ({ type: 'campaign' as const, at: campaign.publishedAt, campaign })) : []),
     ...(showPolls ? pollList.map((poll) => ({ type: 'poll' as const, at: poll.publishedAt, poll })) : []),
+    // Laufende Challenges stehen oben (README, Abschnitt 19), beendete und kommende nach Veröffentlichung.
+    ...(showChallenges ? challengeList.map((challenge) => ({ type: 'challenge' as const, at: challengeFeedAt(challenge, nowIso), challenge })) : []),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   const header = (
@@ -107,7 +115,7 @@ export function StartScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen header={header} onRefresh={() => { posts.refresh(); campaigns.refresh(); polls.refresh(); prayer.reload(); }} refreshing={posts.refreshing}>
+      <Screen header={header} onRefresh={() => { posts.refresh(); campaigns.refresh(); polls.refresh(); challenges.refresh(); prayer.reload(); }} refreshing={posts.refreshing}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }}>
           {feedFilters.map((f) => <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
         </ScrollView>
@@ -120,10 +128,13 @@ export function StartScreen() {
         {posts.loading && !posts.data ? <Loading /> : null}
         {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
         {polls.error && !polls.data && showPolls ? <ErrorState message={polls.error} onRetry={polls.reload} /> : null}
-        {posts.data && items.length === 0 && !(showCampaigns && camp.length) && !(showPolls && pollList.length) ? <Empty title="Noch nichts hier" hint="Neue Beiträge der Gemeinde erscheinen an dieser Stelle." /> : null}
+        {challenges.error && !challenges.data && showChallenges ? <ErrorState message={challenges.error} onRetry={challenges.reload} /> : null}
+        {posts.data && items.length === 0 && !(showCampaigns && camp.length) && !(showPolls && pollList.length) && !(showChallenges && challengeList.length) ? <Empty title="Noch nichts hier" hint="Neue Beiträge der Gemeinde erscheinen an dieser Stelle." /> : null}
 
         {feed.map((f) => f.type === 'post' ? (
           <PostCard key={f.post.id} post={f.post} onReact={() => react(f.post)} onOpen={() => nav.push({ name: 'postDetail', id: f.post.id })} />
+        ) : f.type === 'challenge' ? (
+          <ChallengeCard key={f.challenge.id} challenge={f.challenge} now={now} onOpen={() => nav.push({ name: 'challengeDetail', id: f.challenge.id })} />
         ) : f.type === 'poll' ? (
           <PollCard key={f.poll.id} poll={f.poll} onChanged={(p) => setVotedPolls((m) => ({ ...m, [p.id]: p }))} />
         ) : (

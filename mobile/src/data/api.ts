@@ -1,4 +1,4 @@
-import { Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 /** Fehler mit lesbarer deutscher Meldung für die Anzeige; `status` für gezielte Reaktionen (401, 409). */
 export class ApiError extends Error {
@@ -18,6 +18,14 @@ export interface Api {
   poll(id: string): Promise<Poll>;
   /** Abstimmen oder die eigene Stimme ändern (nur aktive Mitglieder); leere Liste nimmt die Stimme zurück. */
   vote(pollId: string, optionIds: string[]): Promise<Poll>;
+  /** Gemeinde-Challenges, die der Betrachter sehen darf, neueste zuerst (README, Abschnitt 19). */
+  challenges(): Promise<Challenge[]>;
+  challenge(id: string): Promise<Challenge>;
+  /** Eigenen Beitrag eintragen (nur aktive Mitglieder, Challenge läuft). */
+  addEntry(challengeId: string, amount: number): Promise<Challenge>;
+  /** Eigenen Eintrag ändern oder zurücknehmen. */
+  updateEntry(challengeId: string, entryId: string, amount: number): Promise<Challenge>;
+  deleteEntry(challengeId: string, entryId: string): Promise<Challenge>;
   /** Adresse eines hochgeladenen Bildes; im Demo-Modus gibt es keine Bilder. */
   imageUrl(id: string): string | null;
   /** Fehler der App an den Server melden; scheitert still, damit die Meldung nie selbst einen Fehler auslöst. */
@@ -46,6 +54,10 @@ export interface Api {
     createPoll(input: PollInput): Promise<Poll>;
     updatePoll(id: string, input: PollInput): Promise<Poll>;
     deletePoll(id: string): Promise<void>;
+    challenges(): Promise<Challenge[]>;
+    createChallenge(input: ChallengeInput): Promise<Challenge>;
+    updateChallenge(id: string, input: ChallengeInput): Promise<Challenge>;
+    deleteChallenge(id: string): Promise<void>;
     errors(): Promise<ErrorEntry[]>;
     clearErrors(): Promise<void>;
     campaigns(): Promise<Campaign[]>;
