@@ -91,6 +91,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(x => x.Description).HasMaxLength(1000);
             e.Property(x => x.Unit).HasMaxLength(30);
             e.Property(x => x.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => x.PublishedAt);
         });
         b.Entity<ChallengeEntry>(e =>
