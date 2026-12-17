@@ -1010,4 +1010,8 @@ export const TR: Record<string, string> = {
   "Mitmachen können immer nur angemeldete, aktive Mitglieder. Sichtbar ist nur der Gesamtstand, keine Namen.": "Yalnızca giriş yapmış aktif üyeler katılabilir. Sadece toplam görünür, isim görünmez.",
   "gerade eben": "az önce",
   "gestern": "dün",
+  // Veröffentlichungszeit an Beiträgen
+  "Heute, {0}": "Bugün, {0}",
+  "Gestern, {0}": "Dün, {0}",
+  "Veröffentlicht am {0} um {1} Uhr": "{0} tarihinde saat {1}'de yayınlandı",
 };

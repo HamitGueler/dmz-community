@@ -3,7 +3,8 @@ import { Pressable, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { ApiError } from '../data/api';
 import { leadingOptions, optionPercent } from '../domain/polls';
-import { formatDate, formatTime, relativeTime } from '../domain/time';
+import { formatDate, formatTime } from '../domain/time';
+import { Posted } from './PostCards';
 import { Poll } from '../domain/types';
 import { tr } from '../i18n/lang';
 import { useNav } from '../navigation/navigation';
@@ -85,7 +86,7 @@ export function PollCard({ poll, onChanged }: { poll: Poll; onChanged: (p: Poll)
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icon name="poll" size={16} color={colors.brand} stroke={2} />
         <Text v="label" color={colors.brand}>{tr('Umfrage')}</Text>
-        <Text v="caption" color={colors.muted} style={{ marginLeft: 'auto', fontSize: 12 }}>{relativeTime(poll.publishedAt)}</Text>
+        <Posted at={poll.publishedAt} style={{ marginLeft: 'auto' }} />
       </View>
       <View style={{ gap: 4 }}>
         <Text v="h2">{poll.question}</Text>

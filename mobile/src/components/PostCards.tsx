@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { formatCents, percent } from '../domain/format';
-import { relativeTime, berlinParts, weekdayShort, formatTime } from '../domain/time';
+import { postedLabel, postedTime, berlinParts, weekdayShort, formatTime } from '../domain/time';
 import { Campaign, Post } from '../domain/types';
 import { tr } from '../i18n/lang';
 import { radius, space } from '../theme';
@@ -13,15 +13,22 @@ import { Badge, Card, Progress, Text } from './ui';
 
 const MONTHS_SHORT = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
 
-function CardLabel({ icon, label, right, color }: { icon?: React.ComponentProps<typeof Icon>['name']; label: string; right?: string; color?: string }) {
+/** Kopfzeile einer Karte: Art links, rechts dezent die Veröffentlichungszeit. */
+function CardLabel({ icon, label, at, color }: { icon?: React.ComponentProps<typeof Icon>['name']; label: string; at?: string; color?: string }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       {icon ? <Icon name={icon} size={16} color={color ?? colors.brand} stroke={2} /> : null}
-      <Text v="label" color={color ?? colors.brand}>{label}</Text>
-      {right ? <Text v="caption" color={colors.muted} style={{ marginLeft: 'auto', fontSize: 12 }}>{right}</Text> : null}
+      <Text v="label" color={color ?? colors.brand} style={{ flexShrink: 1 }}>{label}</Text>
+      {at ? <Posted at={at} style={{ marginLeft: 'auto' }} /> : null}
     </View>
   );
+}
+
+/** Veröffentlichungszeit klein und zurückhaltend; Vorlesen mit ganzem Datum. */
+export function Posted({ at, style }: { at: string; style?: React.ComponentProps<typeof Text>['style'] }) {
+  const { colors } = useTheme();
+  return <Text v="caption" color={colors.muted} style={[{ fontSize: 12 }, style]} accessibilityLabel={postedLabel(at)}>{postedTime(at)}</Text>;
 }
 
 const MembersOnly = () => <Badge label="Nur Mitglieder" icon="lock" />;
@@ -85,7 +92,7 @@ export function EventCard({ post, onReact }: { post: Post; onReact: () => void }
   return (
     <Card>
       <CardCover imageId={post.rich.imageId} height={130} />
-      <CardLabel icon="calendar" label="Veranstaltung" right={relativeTime(post.publishedAt)} />
+      <CardLabel icon="calendar" label="Veranstaltung" at={post.publishedAt} />
       <View style={{ flexDirection: 'row', gap: 14, marginTop: space.md }}>
         {p ? (
           <View style={{ width: 56, borderRadius: radius.md, backgroundColor: colors.dateTile, alignItems: 'center', paddingVertical: 8 }} accessibilityLabel={`${p.day}. ${tr(MONTHS_SHORT[p.month0])}`}>
@@ -122,7 +129,7 @@ export function FamilyCard({ post, onReact }: { post: Post; onReact: () => void 
         </View>
       ) : null}
       <View style={{ padding: space.lg, paddingTop: wedding ? 14 : space.lg, gap: 6 }}>
-        <Text v="label" color={colors.tintInk}>{wedding ? 'Eheschließung' : post.category ?? 'Familie'}</Text>
+        <CardLabel label={wedding ? 'Eheschließung' : post.category ?? 'Familie'} color={colors.tintInk} at={post.publishedAt} />
         <Text v="h2">{post.title}</Text>
         {post.body ? <Text v="body" color={colors.textSoft}>{post.body}</Text> : null}
         {post.visibility === 'members' ? <MembersOnly /> : null}
@@ -139,7 +146,7 @@ export function NewsCard({ post }: { post: Post }) {
   return (
     <Card style={{ gap: 6 }}>
       <CardCover imageId={post.rich.imageId} />
-      <CardLabel label={post.category ?? 'Neuigkeit'} right={relativeTime(post.publishedAt)} />
+      <CardLabel label={post.category ?? 'Neuigkeit'} at={post.publishedAt} />
       <Text v="h2">{post.title}</Text>
       {post.body ? <Text v="body" color={colors.textSoft}>{post.body}</Text> : null}
       {post.visibility === 'members' ? <MembersOnly /> : null}
@@ -157,6 +164,7 @@ export function CondolenceCard({ post, onReact }: { post: Post; onReact: () => v
       <Text arabic style={{ fontSize: 22, textAlign: 'center', lineHeight: 36 }}>إنا لله وإنا إليه راجعون</Text>
       <Text v="caption" color={colors.muted} style={{ textAlign: 'center' }}>Wir gehören Allah, und zu Ihm kehren wir zurück.</Text>
       <Text v="h3" style={{ textAlign: 'center', marginTop: 8 }}>{post.title}</Text>
+      <Posted at={post.publishedAt} style={{ textAlign: 'center' }} />
       {post.body ? (
         <View style={{ backgroundColor: colors.card, borderRadius: radius.md, padding: space.md, marginTop: 8 }}>
           <Text v="body" style={{ lineHeight: 22 }}>{post.body}</Text>

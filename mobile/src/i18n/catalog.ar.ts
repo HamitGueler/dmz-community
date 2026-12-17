@@ -1010,4 +1010,8 @@ export const AR: Record<string, string> = {
   "Mitmachen können immer nur angemeldete, aktive Mitglieder. Sichtbar ist nur der Gesamtstand, keine Namen.": "يمكن فقط للأعضاء النشطين المسجّلين المشاركة. يظهر المجموع فقط، دون أسماء.",
   "gerade eben": "الآن",
   "gestern": "أمس",
+  // Veröffentlichungszeit an Beiträgen
+  "Heute, {0}": "اليوم، {0}",
+  "Gestern, {0}": "أمس، {0}",
+  "Veröffentlicht am {0} um {1} Uhr": "نُشر في {0} الساعة {1}",
 };

@@ -61,6 +61,23 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   return formatDate(iso);
 }
 
+/**
+ * Veröffentlichungszeit, dezent an Beiträgen (Wunsch HG, 17.12.2026): „Heute, 14:30“, „Gestern, 09:12“,
+ * im selben Jahr „14.12., 18:05“, sonst „14.12.2025“. Immer Berliner Zeit.
+ */
+export function postedTime(iso: string, now: number = Date.now()): string {
+  const p = berlinParts(iso);
+  const t = `${p2(p.hour)}:${p2(p.minute)}`;
+  const key = dayKey(iso);
+  if (key === todayKey(now)) return tr('Heute, {0}', t);
+  if (key === todayKey(now - 24 * 3600_000)) return tr('Gestern, {0}', t);
+  if (p.year === berlinParts(new Date(now).toISOString()).year) return `${p2(p.day)}.${p2(p.month0 + 1)}., ${t}`;
+  return formatDate(iso);
+}
+
+/** Vorleselabel zur Veröffentlichungszeit: „Veröffentlicht am 14.12.2026 um 18:05 Uhr“. */
+export const postedLabel = (iso: string) => tr('Veröffentlicht am {0} um {1} Uhr', formatDate(iso), formatTime(iso));
+
 /** „in 1 Std 12 Min“ bis zu einem Zeitpunkt. */
 export function untilText(targetIso: string, now: number = Date.now()): string {
   const min = Math.max(0, Math.round((new Date(targetIso).getTime() - now) / 60_000));
