@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { TabName } from '../components/TabBar';
+import type { DuaCategory } from '../domain/duas';
 
 /** Schlanke Navigation ohne zusätzliche Bibliothek: sechs Reiter plus ein Stapel für Unterseiten. */
 export type Route =
@@ -14,7 +15,7 @@ export type Route =
   | { name: 'errors' }
   | { name: 'donateForm'; amount?: number }
   | { name: 'surah'; n: number; page?: number }
-  | { name: 'dua'; id: string }
+  | { name: 'dua'; id: string; cat?: DuaCategory }
   | { name: 'members' };
 
 /** Rückfrage vor dem Verlassen (z. B. ungespeichertes Formular): gibt true zurück, wenn sie das Zurück selbst übernimmt. */

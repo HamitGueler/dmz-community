@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { PageTitle, Screen, SubHeader } from '../components/Screen';
-import { Chip, Empty, ErrorState, Field, Text } from '../components/ui';
+import { Chip, Empty, ErrorState, Field, Select, Text } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { QuranHistory } from '../components/QuranHistory';
 import { ReadingSettingsButton } from '../components/ReadingSettings';
 import { useQuranSettings } from '../data/quranSettings';
-import { DUAS, segmentArabic } from '../domain/duas';
+import { DUA_CATEGORIES, DuaCategory, DUAS, duasIn, segmentArabic } from '../domain/duas';
 import { SURAHS, parseRef, quranCredits, surahName } from '../domain/quran';
 import { JUZ_START, juzOf, pageOf, versesOnPage } from '../domain/quranPages';
 import { MushafScreen } from './MushafScreen';
@@ -15,10 +15,18 @@ import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 
 type Section = 'quran' | 'dua';
+type QuranBy = 'surah' | 'juz' | 'history';
+
+/**
+ * Zuletzt gewählter Bereich, Koran-Liste und Thema der Bittgebete. Der Reiter Lesen wird beim Öffnen einer Sure oder eines Gebets
+ * abgebaut; beim Zurückkehren steht man so wieder dort, wo man war (z. B. in den Bittgebeten statt in der Koran-Liste).
+ */
+const remembered: { section: Section; by: QuranBy; cat: DuaCategory } = { section: 'quran', by: 'surah', cat: 'bekannt' };
 
 /** Lesen: Koran als Mushaf, Bittgebete aus dem Koran (README, Abschnitt 14). */
 export function ReadScreen() {
-  const [section, setSection] = useState<Section>('quran');
+  const [section, setSectionState] = useState<Section>(remembered.section);
+  const setSection = (s: Section) => { remembered.section = s; setSectionState(s); };
   return (
     <Screen header={<PageTitle title={tr('Lesen')} subtitle={tr('Koran und Bittgebete')} right={<ReadingSettingsButton tone="card" />} />}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -36,7 +44,8 @@ function QuranList() {
   const nav = useNav();
   const { lastPage } = useQuranSettings();
   const [q, setQ] = useState('');
-  const [by, setBy] = useState<'surah' | 'juz' | 'history'>('surah');
+  const [by, setByState] = useState<QuranBy>(remembered.by);
+  const setBy = (b: QuranBy) => { remembered.by = b; setByState(b); };
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return t ? SURAHS.filter((s) => s.tr.toLowerCase().includes(t) || String(s.n) === t || s.ar.includes(t)) : SURAHS;
@@ -99,20 +108,29 @@ export function SurahScreen({ n, page }: { n: number; page?: number }) {
   return <MushafScreen page={page ?? pageOf(n, 1)} />;
 }
 
-/** Bittgebete aus dem Koran als Liste; Antippen öffnet das Gebet (screens/DuaScreen.tsx). Schrift und Übersetzung folgen den Leseeinstellungen („Aa“). */
+/**
+ * Bittgebete aus dem Koran nach Themen (Bekannteste, Umrah, Familie, Rizq …); Antippen öffnet das Gebet (screens/DuaScreen.tsx).
+ * Schrift und Übersetzung folgen den Leseeinstellungen („Aa“).
+ */
 function Duas() {
   const { colors } = useTheme();
   const nav = useNav();
+  const [cat, setCatState] = useState<DuaCategory>(remembered.cat);
+  const setCat = (c: DuaCategory) => { remembered.cat = c; setCatState(c); };
+  const list = useMemo(() => duasIn(cat), [cat]);
   const row = { minHeight: 64, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8 };
   return (
     <View style={{ gap: 10 }}>
-      <Text v="small" color={colors.muted}>{tr('Bittgebete, die im Koran stehen, jeweils nur der Wortlaut der Bitte.')}</Text>
-      {DUAS.map((d, i) => {
+      <Text v="small" color={colors.muted}>{tr('{0} Bittgebete aus dem Koran, jeweils nur der Wortlaut der Bitte.', DUAS.length)}</Text>
+      <Select label={tr('Thema')} value={cat} onChange={setCat}
+        options={DUA_CATEGORIES.map((c) => ({ value: c.id, label: `${tr(c.label)} (${duasIn(c.id).length})` }))} />
+      {list.length === 0 ? <Empty title={tr('Keine Bittgebete in diesem Thema.')} /> : null}
+      {list.map((d, i) => {
         const r = parseRef(d.segments[0].ref)!; const last = parseRef(d.segments[d.segments.length - 1].ref)!;
         const source = r.ayah === last.ayah ? tr('Sure {0}, Vers {1}', r.surah, r.ayah) : tr('Sure {0}, Verse {1}–{2}', r.surah, r.ayah, last.ayah);
         const start = segmentArabic(d.segments[0]).split(' ').slice(0, 3).join(' ');
         return (
-          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${tr(d.title)}, ${source}`} onPress={() => nav.push({ name: 'dua', id: d.id })} style={row}>
+          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${tr(d.title)}, ${source}`} onPress={() => nav.push({ name: 'dua', id: d.id, cat })} style={row}>
             <Text color={colors.muted} style={{ width: 28 }}>{i + 1}</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '600' }}>{tr(d.title)}</Text>
