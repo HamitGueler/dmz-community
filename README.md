@@ -166,7 +166,14 @@ Nach einigen Minuten zeigt EAS einen Download-Link und einen QR-Code für die AP
 
 ## 12. Engineering Guidelines
 
-- Pull Request gegen `main`, Workflow „Validate“ muss grün sein (Backend-Tests, App: Typecheck und Jest).
+- Pull Request gegen `main`, Workflow „Validate“ muss grün sein. Er prüft:
+  - **Backend:** Build ohne Warnungen (`-warnaserror`), Tests mit Zeilen-Coverage mindestens 85 % (ohne EF-Migrationen, `backend/coverage.runsettings`), vergessene Migrationen (`dotnet ef migrations has-pending-model-changes`), NuGet-Pakete mit bekannten Schwachstellen (bricht ab). Ein transitives Paket mit Schwachstelle wird mit einer direkten Referenz auf die behobene Fassung angehoben (z. B. `Microsoft.Bcl.Cryptography` in der csproj).
+  - **App:** Typecheck, ESLint ohne Warnungen (`npm run lint`, `eslint-config-expo` mit React-Hooks-Regeln), Jest mit Coverage-Untergrenzen für `src/domain`, `HttpApi` und `DemoApi` (`jest.config.js`), `npm audit` nur als Hinweis (Funde betreffen derzeit Werkzeuge des Expo-CLI, nicht das App-Bündel).
+  - **Vertrag App ↔ Backend:** `apiRoutes.test.ts` zeichnet jede Route auf, die die `HttpApi` aufruft, und vergleicht sie mit `mobile/src/__tests__/api-routes.json`; `ApiRouteContractTests.cs` prüft, dass das Backend jede dieser Routen mit derselben Methode hat. Neue Route in der App: `UPDATE_API_ROUTES=1 npx jest apiRoutes` und die Datei mit committen.
+- **Konflikte:** `Version` ist bei Beitrag, Aktion, Umfrage und Challenge ein EF-Konflikt-Token. Die Prüfung `r.Version != x.Version` fängt veraltete Formulare ab; zwei gleichzeitige Speicherungen derselben Fassung fängt die Datenbank ab (`DbUpdateConcurrencyException` → 409 im `ErrorLogHandler`).
+- **Fehlerbehandlung im Backend:** `ErrorLogHandler` antwortet bei Konflikten mit 409, bei fehlerhaften Anfragen mit 400 und protokolliert von der App abgebrochene Anfragen nicht; nur echte Serverfehler kommen ins Fehlerprotokoll. Eingaben werden vollständig geprüft (auch Enum-Werte und Längen aller Textfelder), damit nie ein Datenbankfehler als 500 beim Aufrufer ankommt. Zeiten aus der App werden beim Speichern nach UTC umgerechnet.
+- **Anfragen der App** brechen nach 20 s ab (Bild-Upload 60 s) und melden „Der Server antwortet nicht“; ohne Netz „Keine Verbindung“ (`data/httpApi.ts`, getestet in `httpApi.test.ts`).
+- **Anmeldung:** Auch für eine unbekannte E-Mail wird ein Passwort-Hash geprüft, damit die Antwortzeit nicht verrät, ob eine Adresse registriert ist; veraltete Hashes werden beim Anmelden erneuert. `/health` prüft die Datenbankverbindung.
 - Autorisierung und Sichtbarkeit nur im Backend; die App vertraut keinem Flag.
 - Geld in Cent, Zeiten in UTC über die API, Anzeige in Berliner Zeit.
 - Jede Ansicht: Laden, Leer, Fehler. Keine stillen Fehler. Texte Deutsch.
