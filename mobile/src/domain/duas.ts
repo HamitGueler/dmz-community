@@ -199,3 +199,42 @@ export function cutTranslation(html: string, lang: Lang, partialStart: boolean, 
   }
   return { text: trimQuotes(t), exact };
 }
+
+/**
+ * Übersetzung eines ganzen Bittgebets aus den Versübersetzungen der Schnittstelle (Versschlüssel → HTML), zugeschnitten auf die Bitte.
+ * Übersetzungen, die mehrere Verse in einem Text zusammenfassen, erscheinen nur einmal.
+ */
+export function duaTranslation(d: Dua, byVerse: Record<string, string>, lang: Lang): { text: string; exact: boolean } {
+  const parts: { text: string; exact: boolean }[] = [];
+  let prevRaw = '';
+  for (const s of d.segments) {
+    const raw = byVerse[s.ref] ?? '';
+    if (!raw || raw === prevRaw) continue;
+    prevRaw = raw;
+    parts.push(cutTranslation(raw, lang, (s.from ?? 1) > 1, d.end?.[lang], s === d.segments[0] ? d.start?.[lang] : undefined));
+  }
+  return { text: parts.map((p) => p.text).join(' '), exact: parts.every((p) => p.exact) };
+}
+
+// ---------- Bittgebet des Tages ----------
+
+const DAY_MS = 24 * 3600_000;
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+/** Schrittweite durch die Liste: teilerfremd zur Länge, damit jedes Gebet einmal drankommt, und groß genug, dass Themen wechseln. */
+const stride = (n: number) => { let k = 23; while (n > 1 && gcd(k, n) !== 1) k++; return k; };
+
+/** Für das Bittgebet des Tages nur kurze Gebete (bis 20 Wörter), damit Karte und Widget sie ganz zeigen können. */
+export const DAILY_MAX_WORDS = 20;
+export const duaWordCount = (d: Dua) => d.segments.reduce((n, s) => n + segmentArabic(s).split(' ').length, 0);
+export const DAILY_DUAS: Dua[] = DUAS.filter((d) => duaWordCount(d) <= DAILY_MAX_WORDS);
+
+/**
+ * Bittgebet des Tages (README, Abschnitt 18): für einen Kalendertag (`JJJJ-MM-TT`, Berliner Datum) immer dasselbe,
+ * für alle Nutzer gleich, ohne Server. Nach `list.length` Tagen war jedes Gebet der Liste einmal dran.
+ */
+export function duaOfDay(dateKey: string, list: Dua[] = DAILY_DUAS): Dua {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const days = Math.floor(Date.UTC(y, m - 1, d) / DAY_MS);
+  const n = list.length;
+  return list[(((days * stride(n)) % n) + n) % n];
+}

@@ -8,11 +8,11 @@ public sealed record ProfileDto(Guid Id, string Email, string DisplayName, UserR
 public sealed record SessionDto(string Token, ProfileDto Profile);
 
 public sealed record PostDto(Guid Id, PostKind Kind, string Title, string Body, Visibility Visibility, DateTimeOffset PublishedAt,
-    DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, string? Place, string? Category, int Version, int ReactionCount, bool Reacted, RichDto Rich);
+    DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, string? Place, string? Category, int Version, int ReactionCount, bool Reacted, RichDto Rich, bool Draft = false);
 
-/// <summary>Eingabe der Verwaltung. Version nur beim Ändern (Konflikterkennung), Notify nur beim Anlegen.</summary>
+/// <summary>Eingabe der Verwaltung. Version nur beim Ändern (Konflikterkennung). Notify beim Anlegen und beim Veröffentlichen eines Entwurfs. Draft: als Entwurf speichern.</summary>
 public sealed record PostInput(PostKind Kind, string? Title, string? Body, Visibility Visibility, DateTimeOffset? StartsAt,
-    DateTimeOffset? EndsAt, string? Place, string? Category, int? Version, bool Notify, RichInput? Rich = null);
+    DateTimeOffset? EndsAt, string? Place, string? Category, int? Version, bool Notify, RichInput? Rich = null, bool Draft = false);
 
 public sealed record CampaignDto(Guid Id, string Title, string? Description, long GoalCents, long RaisedCents, int DonorCount,
     DateTimeOffset? EndsAt, bool Active, int Version, DateTimeOffset PublishedAt, RichDto Rich, DateTimeOffset? RaisedUpdatedAt = null);
@@ -31,3 +31,13 @@ public sealed record RoleInput(UserRole Role);
 public sealed record MemberDto(Guid Id, string Email, string DisplayName, UserRole Role, MemberStatus Status, DateTimeOffset CreatedAt);
 public sealed record SummaryDto(int Members, int Pending, int Posts, int Campaigns);
 public sealed record InfoDto(string Name, string? Iban, string? AccountHolder, string? Purpose, string? PaypalUrl, string? Address, string? Contact);
+
+/// <summary>Umfrage für die App. Votes/Voters nur, wenn der Betrachter das Ergebnis sehen darf (sonst null). MyVotes: eigene Antworten.</summary>
+public sealed record PollDto(Guid Id, string Question, string? Description, Visibility Visibility, bool MultipleChoice, bool ShowResults,
+    DateTimeOffset? ClosesAt, bool Closed, DateTimeOffset PublishedAt, int Version, List<PollOptionDto> Options, int? Voters, List<Guid> MyVotes, bool CanVote);
+public sealed record PollOptionDto(Guid Id, string Text, int? Votes);
+/// <summary>Antworten: Id gesetzt = bestehende Antwort (Stimmen bleiben), ohne Id = neue Antwort; fehlende Antworten werden samt Stimmen gelöscht.</summary>
+public sealed record PollInput(string? Question, string? Description, Visibility Visibility, bool MultipleChoice, bool ShowResults, DateTimeOffset? ClosesAt,
+    bool Closed, List<PollOptionInput>? Options, int? Version, bool Notify = false);
+public sealed record PollOptionInput(Guid? Id, string? Text);
+public sealed record VoteInput(List<Guid>? OptionIds);

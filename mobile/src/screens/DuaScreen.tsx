@@ -8,7 +8,7 @@ import { Button, Card, ErrorState, Loading, Text } from '../components/ui';
 import { useDuaAudio } from '../data/duaAudio';
 import { verseTranslations } from '../data/quranApi';
 import { useQuranSettings } from '../data/quranSettings';
-import { cutTranslation, Dua, DUA_CATEGORIES, DuaCategory, duaSource, DUAS, duasIn, segmentArabic } from '../domain/duas';
+import { Dua, duaTranslation, DUA_CATEGORIES, DuaCategory, duaSource, DUAS, duasIn, segmentArabic } from '../domain/duas';
 import { parseRef, quranCredits } from '../domain/quran';
 import { arabicDigits } from '../domain/quranPages';
 import { fontFamily, reciterName, translationInfo } from '../domain/quranSettings';
@@ -93,16 +93,7 @@ function DuaDetail({ dua }: { dua: Dua }) {
   }, [keys, settings.translation, none, tick]);
 
   const lang = info.lang || 'de';
-  const parts: { text: string; exact: boolean }[] = [];
-  if (data) {
-    let prevRaw = '';
-    for (const s of dua.segments) {
-      const raw = data[s.ref] ?? '';
-      if (!raw || raw === prevRaw) continue; // manche Übersetzungen fassen mehrere Verse in einem Text zusammen
-      prevRaw = raw;
-      parts.push(cutTranslation(raw, lang, (s.from ?? 1) > 1, dua.end?.[lang], s === dua.segments[0] ? dua.start?.[lang] : undefined));
-    }
-  }
+  const cut = data ? duaTranslation(dua, data, lang) : null;
   const size = settings.size;
   const audio = useDuaAudio(dua.segments, settings.reciter);
   const active = audio.index !== null;
@@ -120,8 +111,8 @@ function DuaDetail({ dua }: { dua: Dua }) {
             : !data ? <Loading />
             : (
               <>
-                <Text v="bodyLg">{parts.map((p) => p.text).join(' ')}</Text>
-                {parts.some((p) => !p.exact) ? <Text v="caption" color={colors.muted}>{tr('Hinweis: Hier steht die Übersetzung des ganzen Verses.')}</Text> : null}
+                <Text v="bodyLg">{cut?.text}</Text>
+                {cut && !cut.exact ? <Text v="caption" color={colors.muted}>{tr('Hinweis: Hier steht die Übersetzung des ganzen Verses.')}</Text> : null}
               </>
             )}
         </View>

@@ -45,6 +45,8 @@ public class Post : IRichContent
     /// <summary>Automatisch erneut anzeigen: alle N Tage ab NextRepeatAt (Beitrag rückt auf Start nach oben, Mitteilung geht erneut raus).</summary>
     public int? RepeatEveryDays { get; set; }
     public DateTimeOffset? NextRepeatAt { get; set; }
+    /// <summary>Entwurf: nur in der Verwaltung sichtbar, nie im Feed, Kalender oder als Nachricht. Beim Veröffentlichen gilt der Zeitpunkt als PublishedAt.</summary>
+    public bool Draft { get; set; }
     /// <summary>Zählt bei jeder Änderung hoch; Grundlage für die Konflikterkennung (409).</summary>
     public int Version { get; set; } = 1;
 }
@@ -122,4 +124,42 @@ public class ErrorEntry
     public string Message { get; set; } = "";
     public string? Detail { get; set; }
     public string? Where { get; set; }
+}
+
+/// <summary>Umfrage der Verwaltung (README, Abschnitt 18), z. B. Terminfindung oder Themenwünsche. Abstimmen dürfen nur aktive Mitglieder.</summary>
+public class Poll
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Question { get; set; } = "";
+    public string? Description { get; set; }
+    public Visibility Visibility { get; set; }
+    /// <summary>Mehrere Antworten erlaubt (z. B. alle passenden Termine), sonst genau eine.</summary>
+    public bool MultipleChoice { get; set; }
+    /// <summary>Teilnehmende sehen das Ergebnis, nachdem sie abgestimmt haben (und alle, sobald die Umfrage beendet ist). Die Verwaltung sieht es immer.</summary>
+    public bool ShowResults { get; set; } = true;
+    public DateTimeOffset? ClosesAt { get; set; }
+    /// <summary>Von Hand beendet.</summary>
+    public bool Closed { get; set; }
+    public DateTimeOffset PublishedAt { get; set; } = DateTimeOffset.UtcNow;
+    public int Version { get; set; } = 1;
+    public List<PollOption> Options { get; set; } = [];
+
+    public bool IsClosed(DateTimeOffset now) => Closed || (ClosesAt is { } c && c <= now);
+}
+
+public class PollOption
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid PollId { get; set; }
+    public string Text { get; set; } = "";
+    public int Position { get; set; }
+}
+
+/// <summary>Eine Stimme: ein Mitglied für eine Antwort. Bei Mehrfachauswahl mehrere Zeilen je Mitglied.</summary>
+public class PollVote
+{
+    public Guid PollId { get; set; }
+    public Guid OptionId { get; set; }
+    public Guid UserId { get; set; }
+    public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
 }

@@ -49,8 +49,10 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
   const [loaded, setLoaded] = useState(!id);
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({ when: true, media: false, details: false, repeat: false });
   const [version, setVersion] = useState<number | null>(null);
+  /** Bearbeitet gerade einen Entwurf (noch nicht veröffentlicht)? */
+  const [isDraft, setIsDraft] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'draft' | 'publish' | 'delete' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [preview, setPreview] = useState(false);
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
@@ -64,7 +66,7 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
       date: p.startsAt ? formatDate(p.startsAt) : quickDates()[0].value, start: p.startsAt ? hhmm(p.startsAt) : '19:00', end: p.endsAt ? hhmm(p.endsAt) : '',
       notify: false, rich: richFormFrom(p.rich),
     };
-    setForm(f); setSaved(JSON.stringify(f)); setVersion(p.version); setLoaded(true);
+    setForm(f); setSaved(JSON.stringify(f)); setVersion(p.version); setIsDraft(!!p.draft); setLoaded(true);
   }, [existing.data, id]);
 
   const dirty = loaded && JSON.stringify(form) !== saved;
@@ -105,25 +107,30 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
     };
   }, [form, kind]);
 
-  const save = async () => {
+  /** Speichern: als Entwurf (nur in der Verwaltung sichtbar) oder veröffentlichen; ein Entwurf wird dabei veröffentlicht. */
+  const save = async (asDraft: boolean) => {
     setError(null);
-    const input = buildInput();
-    if (typeof input === 'string') { setError(input); return; }
-    setBusy(true);
+    const built = buildInput();
+    if (typeof built === 'string') { setError(built); return; }
+    const input: PostInput = { ...built, draft: asDraft, notify: asDraft ? false : built.notify };
+    setBusy(asDraft ? 'draft' : 'publish');
     try {
       if (id) await api.admin.updatePost(id, input); else await api.admin.createPost(input);
-      toast.notify(id ? 'Änderung gespeichert.' : form.visibility === 'members' ? 'Veröffentlicht für aktive Mitglieder.' : 'Veröffentlicht.');
+      toast.notify(asDraft ? 'Als Entwurf gespeichert. Du findest ihn in der Verwaltung unter „Entwürfe“.'
+        : id && !isDraft ? 'Änderung gespeichert.' : form.visibility === 'members' ? 'Veröffentlicht für aktive Mitglieder.' : 'Veröffentlicht.');
       setSaved(JSON.stringify(form)); nav.pop();
-    } catch (e) { setError(e instanceof ApiError ? e.message : 'Das hat nicht geklappt. Bitte erneut versuchen.'); } finally { setBusy(false); }
+    } catch (e) { setError(e instanceof ApiError ? e.message : 'Das hat nicht geklappt. Bitte erneut versuchen.'); } finally { setBusy(null); }
   };
 
   const remove = async () => {
-    setConfirmDelete(false); setBusy(true);
+    setConfirmDelete(false); setBusy('delete');
     try { await api.admin.deletePost(id!); toast.notify('Gelöscht.'); nav.pop(); }
-    catch (e) { setError(e instanceof ApiError ? e.message : 'Löschen hat nicht geklappt.'); } finally { setBusy(false); }
+    catch (e) { setError(e instanceof ApiError ? e.message : 'Löschen hat nicht geklappt.'); } finally { setBusy(null); }
   };
 
-  const heading = id ? 'Eintrag bearbeiten' : kind === 'event' ? 'Neuer Termin' : kind === 'family' ? 'Neue Familiennachricht' : kind === 'condolence' ? 'Neue Trauernachricht' : 'Neuer Beitrag';
+  // Nachricht aufs Handy gibt es beim ersten Veröffentlichen: neu oder aus einem Entwurf.
+  const canNotify = !id || isDraft;
+  const heading = id && isDraft ? 'Entwurf bearbeiten' : id ? 'Eintrag bearbeiten' : kind === 'event' ? 'Neuer Termin' : kind === 'family' ? 'Neue Familiennachricht' : kind === 'condolence' ? 'Neue Trauernachricht' : 'Neuer Beitrag';
   const whenSummary = [form.date, form.start ? tr('{0} Uhr', form.start) : null, form.place.trim() || null].filter(Boolean).join(' · ');
   let step = 0;
 
@@ -131,8 +138,9 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
     <EditorScreen title={heading} dirty={dirty} error={error}
       footer={loaded ? (
         <>
-          <Button label="Vorschau" kind="outline" onPress={() => setPreview(true)} style={{ paddingHorizontal: 16 }} />
-          <Button label={id ? 'Speichern' : 'Veröffentlichen'} busy={busy} onPress={save} style={{ flex: 1 }} />
+          <Button label="Vorschau" kind="outline" onPress={() => setPreview(true)} style={{ paddingHorizontal: 12 }} />
+          {!id || isDraft ? <Button label="Entwurf" kind="outline" busy={busy === 'draft'} disabled={!!busy} accessibilityLabel={tr('Als Entwurf speichern')} onPress={() => save(true)} style={{ paddingHorizontal: 12 }} /> : null}
+          <Button label={id && !isDraft ? 'Speichern' : 'Veröffentlichen'} busy={busy === 'publish'} disabled={!!busy} onPress={() => save(false)} style={{ flex: 1 }} />
         </>
       ) : null}>
       {existing.loading && id ? <Loading /> : null}
@@ -179,13 +187,15 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
             <DetailsEditor value={form.rich} onChange={(r) => set({ rich: r })} />
           </FormSection>
 
-          <FormSection step={++step} title="Erinnerung und Wiederholung" summary={[!id && form.notify ? tr('Nachricht aufs Handy') : null, repeatLabel(form.rich.repeatDays ? Number(form.rich.repeatDays) : null)].filter(Boolean).join(' · ')}
+          {isDraft ? <Notice icon="edit" text="Entwurf: nur die Verwaltung sieht ihn. Mit „Veröffentlichen“ erscheint er für alle, die ihn sehen dürfen." /> : null}
+
+          <FormSection step={++step} title="Erinnerung und Wiederholung" summary={[canNotify && form.notify ? tr('Nachricht aufs Handy') : null, repeatLabel(form.rich.repeatDays ? Number(form.rich.repeatDays) : null)].filter(Boolean).join(' · ')}
             open={open.repeat} onToggle={() => toggle('repeat')}>
-            {!id ? (
+            {canNotify ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Text v="bodyLg" style={{ fontWeight: '500' }}>Nachricht aufs Handy senden</Text>
-                  <Text v="caption" color={colors.muted}>{form.visibility === 'members' ? 'Geht nur an aktive Mitglieder.' : 'Geht an alle, die Nachrichten eingeschaltet haben.'}</Text>
+                  <Text v="caption" color={colors.muted}>{tr(form.visibility === 'members' ? 'Geht nur an aktive Mitglieder.' : 'Geht an alle, die Nachrichten eingeschaltet haben.')} {tr('Erst beim Veröffentlichen, nicht beim Entwurf.')}</Text>
                 </View>
                 <Switch label="Nachricht aufs Handy senden" value={form.notify} onChange={(v) => set({ notify: v })} />
               </View>
@@ -193,7 +203,7 @@ export function PostEditor({ id, kind: initialKind }: { id?: string; kind?: Post
             <RepeatFields value={form.rich} onChange={(r) => set({ rich: r })} />
           </FormSection>
 
-          {id ? <Button label="Eintrag löschen" kind="danger" disabled={busy} onPress={() => setConfirmDelete(true)} /> : null}
+          {id ? <Button label={isDraft ? 'Entwurf löschen' : 'Eintrag löschen'} kind="danger" busy={busy === 'delete'} disabled={!!busy} onPress={() => setConfirmDelete(true)} /> : null}
         </>
       ) : null}
       <ConfirmDialog visible={confirmDelete} title="Eintrag löschen?" message="Der Eintrag verschwindet für alle. Das lässt sich nicht rückgängig machen." confirmLabel="Löschen" onConfirm={remove} onCancel={() => setConfirmDelete(false)} />

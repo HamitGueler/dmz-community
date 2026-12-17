@@ -28,3 +28,6 @@ export const WIDGET_PAD_V = 8;
 
 /** Links in die App (Schema aus app.json); App.tsx wertet sie über useWidgetLinks aus. */
 export const widgetLink = (tab: 'prayer' | 'donate' | 'calendar' | 'start') => ({ clickAction: 'OPEN_URI', clickActionData: { uri: `dmz-community://tab/${tab}` } });
+
+/** Das Widget „Bittgebet des Tages“ öffnet das Gebet direkt (`duaFromWidgetUrl`). */
+export const duaLink = (id: string) => ({ clickAction: 'OPEN_URI', clickActionData: { uri: `dmz-community://dua/${id}` } });

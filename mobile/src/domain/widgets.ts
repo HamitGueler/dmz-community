@@ -2,6 +2,8 @@ import { formatCents, percent } from './format';
 import { isPrayer } from './prayer';
 import { berlinParts, formatTime, monthName, weekdayShort } from './time';
 import { Campaign, PrayerDay, Post } from './types';
+import { Dua } from './duas';
+import { parseRef } from './quran';
 
 /**
  * Inhalte der Homescreen-Widgets (README, Abschnitt 15), ohne UI und ohne Android-Bezug, damit sie testbar sind.
@@ -27,7 +29,12 @@ export type WidgetModel = {
   } | null;
   campaign: { id: string; title: string; percent: number; raisedText: string; goalText: string } | null;
   events: WidgetEvent[];
+  /** Bittgebet des Tages (README, Abschnitt 18); fehlt in alten gespeicherten Ständen. */
+  dua?: WidgetDua | null;
 };
+
+/** `text`: Übersetzung, ohne Netz die Umschrift (`translated: false`). `source`: „Sure 2, Vers 201“. */
+export type WidgetDua = { id: string; date: string; title: string; text: string; translated: boolean; source: string };
 
 export type WidgetInput = {
   now: number;
@@ -84,6 +91,18 @@ function eventsPart(events: Post[] | null, now: number): WidgetEvent[] {
     });
 }
 
+/** Kurze Quelle für das Widget: „Sure 2, Vers 201“ oder „Sure 20, Verse 25–28“. */
+export function shortDuaSource(d: Dua): string {
+  const a = parseRef(d.segments[0].ref)!; const b = parseRef(d.segments[d.segments.length - 1].ref)!;
+  return a.ayah === b.ayah ? `Sure ${a.surah}, Vers ${a.ayah}` : `Sure ${a.surah}, Verse ${a.ayah}–${b.ayah}`;
+}
+
+/** Widget-Text des Tagesgebets: Übersetzung, wenn sie geladen wurde, sonst die Umschrift. */
+export function duaWidgetPart(d: Dua, date: string, translation: string | null): WidgetDua {
+  const t = translation?.trim();
+  return { id: d.id, date, title: d.title, text: t || d.translit, translated: !!t, source: shortDuaSource(d) };
+}
+
 /** Termine eines gespeicherten Stands, die noch nicht vorbei sind. */
 export const upcomingEvents = (events: WidgetEvent[], now: number) => events.filter((e) => new Date(e.until).getTime() > now);
 
@@ -111,6 +130,12 @@ export type WidgetTab = 'prayer' | 'donate' | 'calendar' | 'start';
 export function tabFromWidgetUrl(url: string | null | undefined): WidgetTab | null {
   const m = url?.match(/^dmz-community:\/\/tab\/(prayer|donate|calendar|start)(?:[/?#]|$)/);
   return m ? (m[1] as WidgetTab) : null;
+}
+
+/** Das Widget „Bittgebet des Tages“ öffnet `dmz-community://dua/<id>`; liefert die ID (nur Buchstaben, Ziffern, Bindestrich) oder null. */
+export function duaFromWidgetUrl(url: string | null | undefined): string | null {
+  const m = url?.match(/^dmz-community:\/\/dua\/([a-z0-9-]{1,40})(?:[/?#]|$)/);
+  return m ? m[1] : null;
 }
 
 /** Kategorie der Familiennachrichten (Backend: PushLink.FamilyCategory) mit den Schnellaktionen. */

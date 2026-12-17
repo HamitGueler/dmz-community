@@ -7,6 +7,7 @@ import { HeaderBand, Screen } from '../components/Screen';
 import { Badge, Button, Card, Empty, ErrorState, Group, Loading, Row, SectionTitle, Text } from '../components/ui';
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
+import { pollStatusText, votersText } from '../components/PollCard';
 import { formatCents } from '../domain/format';
 import { canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
@@ -26,6 +27,9 @@ export function AdminScreen() {
   const pending = useLoad(() => (isAdmin(profile) ? api.admin.members('pending') : Promise.resolve([] as Member[])), [api, profile]);
   const posts = useLoad(() => (canEdit(profile) ? api.admin.posts() : Promise.resolve([])), [api, profile]);
   const campaigns = useLoad(() => api.admin.campaigns(), [api]);
+  const polls = useLoad(() => (canEdit(profile) ? api.admin.polls() : Promise.resolve([])), [api, profile]);
+  const drafts = (posts.data ?? []).filter((p) => p.draft);
+  const published = (posts.data ?? []).filter((p) => !p.draft);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const decide = async (m: Member, status: 'active' | 'blocked') => {
@@ -44,6 +48,7 @@ export function AdminScreen() {
       { label: 'Familie', icon: 'rings' as IconName, run: () => nav.push({ name: 'post', kind: 'family' }) },
       { label: 'Trauer', icon: 'heart' as IconName, run: () => nav.push({ name: 'post', kind: 'condolence' }) },
       { label: 'Spendenaktion', icon: 'heart' as IconName, run: () => nav.push({ name: 'campaign' }) },
+      { label: 'Umfrage', icon: 'poll' as IconName, run: () => nav.push({ name: 'poll' }) },
     ] : []),
     ...(isAdmin(profile) ? [
       { label: 'Mitglieder', icon: 'people' as IconName, run: () => nav.push({ name: 'members' }) },
@@ -99,16 +104,42 @@ export function AdminScreen() {
         ))}
       </View> : null}
 
+      {canEdit(profile) && drafts.length > 0 ? <View style={{ gap: 8 }}>
+        <SectionTitle>Entwürfe</SectionTitle>
+        <Group>
+          {drafts.map((p, i, arr) => (
+            <Row key={p.id} label={p.title} hint={`${tr(kindLabel[p.kind])} · ${tr('Entwurf')} · ${tr('angelegt am {0}', formatDate(p.publishedAt))}`} last={i === arr.length - 1}
+              onPress={() => nav.push({ name: 'post', id: p.id })} icon="edit" />
+          ))}
+        </Group>
+        <Text v="caption" color={colors.muted} style={{ marginHorizontal: 4 }}>{tr('Nur die Verwaltung sieht Entwürfe. Antippen zum Bearbeiten und Veröffentlichen.')}</Text>
+      </View> : null}
+
       {canEdit(profile) ? <View style={{ gap: 8 }}>
         <SectionTitle>Zuletzt veröffentlicht</SectionTitle>
         {posts.loading && !posts.data ? <Loading /> : null}
         {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
-        {posts.data && posts.data.length === 0 ? <Empty title="Noch nichts veröffentlicht." hint="Lege oben den ersten Beitrag an." /> : null}
-        {posts.data && posts.data.length > 0 ? (
+        {posts.data && published.length === 0 ? <Empty title="Noch nichts veröffentlicht." hint="Lege oben den ersten Beitrag an." /> : null}
+        {published.length > 0 ? (
           <Group>
-            {posts.data.slice(0, 15).map((p, i, arr) => (
+            {published.slice(0, 15).map((p, i, arr) => (
               <Row key={p.id} label={p.title} hint={`${tr(kindLabel[p.kind])} · ${tr(p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich')} · ${formatDate(p.publishedAt)}`} last={i === arr.length - 1}
                 onPress={() => nav.push({ name: 'postDetail', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
+            ))}
+          </Group>
+        ) : null}
+      </View> : null}
+
+      {canEdit(profile) ? <View style={{ gap: 8 }}>
+        <SectionTitle>Umfragen</SectionTitle>
+        {polls.loading && !polls.data ? <Loading /> : null}
+        {polls.error && !polls.data ? <ErrorState message={polls.error} onRetry={polls.reload} /> : null}
+        {polls.data && polls.data.length === 0 ? <Empty title="Noch keine Umfrage." hint="Zum Beispiel für einen Termin oder Themenwünsche: oben „Umfrage“ wählen." /> : null}
+        {polls.data && polls.data.length > 0 ? (
+          <Group>
+            {polls.data.slice(0, 15).map((p, i, arr) => (
+              <Row key={p.id} label={p.question} hint={[pollStatusText(p), votersText(p.voters ?? 0), tr(p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich')].join(' · ')} last={i === arr.length - 1}
+                onPress={() => nav.push({ name: 'poll', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
             ))}
           </Group>
         ) : null}

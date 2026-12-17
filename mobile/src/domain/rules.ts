@@ -22,9 +22,9 @@ export const EVENT_CATEGORIES = ['Gemeinde', 'Unterricht', 'Gemeindereise', 'Fre
 export const FAMILY_CATEGORIES = ['Hochzeit', 'Geburt'] as const;
 
 /** Filter der Startseite. */
-export type FeedFilter = 'all' | 'news' | 'event' | 'family' | 'donate' | 'condolence';
+export type FeedFilter = 'all' | 'news' | 'event' | 'family' | 'donate' | 'condolence' | 'poll';
 export const feedFilters: { id: FeedFilter; label: string }[] = [
   { id: 'all', label: 'Alle' }, { id: 'news', label: 'Neuigkeiten' }, { id: 'event', label: 'Veranstaltungen' },
-  { id: 'family', label: 'Familie' }, { id: 'donate', label: 'Spenden' }, { id: 'condolence', label: 'Trauer' },
+  { id: 'family', label: 'Familie' }, { id: 'poll', label: 'Umfragen' }, { id: 'donate', label: 'Spenden' }, { id: 'condolence', label: 'Trauer' },
 ];
 export const matchesFilter = (p: Post, f: FeedFilter) => f === 'all' || f === p.kind;
