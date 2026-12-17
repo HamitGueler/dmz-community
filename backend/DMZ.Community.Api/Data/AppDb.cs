@@ -21,6 +21,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        // Version ist Konflikt-Token (README, Abschnitt 12): Zwei gleichzeitige Änderungen derselben Fassung
+        // können nicht beide gespeichert werden; die zweite endet als 409 (ErrorLogHandler).
         b.Entity<User>(e =>
         {
             e.HasIndex(u => u.Email).IsUnique();
@@ -40,6 +42,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(p => p.Category).HasMaxLength(60);
             e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
             e.Property(p => p.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.Property(p => p.Version).IsConcurrencyToken();
             e.HasIndex(p => p.PublishedAt);
             e.HasIndex(p => p.StartsAt);
         });
@@ -62,6 +65,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(c => c.Details).HasMaxLength(8000);
             e.Property(c => c.LinksJson).HasMaxLength(4000);
             e.Property(c => c.YoutubeId).HasMaxLength(11);
+            e.Property(c => c.Version).IsConcurrencyToken();
             e.HasIndex(c => c.PublishedAt);
         });
         b.Entity<Poll>(e =>
@@ -69,6 +73,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(x => x.Question).HasMaxLength(200);
             e.Property(x => x.Description).HasMaxLength(1000);
             e.Property(x => x.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => x.PublishedAt);
             e.HasMany(x => x.Options).WithOne().HasForeignKey(o => o.PollId).OnDelete(DeleteBehavior.Cascade);
         });

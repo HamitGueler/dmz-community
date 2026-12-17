@@ -37,7 +37,7 @@ public static class Repeat
     static async Task SendAsync(AppDb db, IPushSender push, Visibility v, string title, string body, PushLink? link, CancellationToken ct)
     {
         var tokens = await PushAudience.TokensAsync(db, v, ct);
-        if (tokens.Count > 0) await push.SendAsync(tokens, title, body.Length <= 120 ? body : body[..117] + "…", link, ct);
+        if (tokens.Count > 0) await push.SendAsync(tokens, title, Text.Preview(body), link, ct);
     }
 
     /// <summary>Ein Durchlauf: alles, was fällig ist, wird erneut angezeigt. Gibt die Zahl der erneuerten Einträge zurück.</summary>
