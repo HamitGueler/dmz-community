@@ -1,4 +1,4 @@
-import { DEFAULT_LOCATION, Loc, locFromPlace, validCoords } from './places';
+import { DEFAULT_LOCATION, Loc, validCoords } from './places';
 
 import type { LangPref } from '../i18n/lang';
 
@@ -23,10 +23,14 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const MODES: AlertMode[] = ['off', 'silent', 'vibrate', 'sound', 'adhan'];
 
+/**
+ * Gespeicherter Standort. Nur Ortung („gps“) und gesuchte Orte („manual“) bleiben; ein früher gewählter Berliner Bezirk
+ * (alter Stand mit `placeId` oder Quelle „preset“) wird zu Berlin, weil keine Bezirke mehr angeboten werden.
+ */
 function parseLoc(v: Partial<Settings> & { placeId?: string }): Loc {
-  const l = v.location;
-  if (l && validCoords(l.lat, l.lon) && typeof l.name === 'string' && l.name) return { name: l.name.slice(0, 80), lat: l.lat, lon: l.lon, source: l.source === 'gps' || l.source === 'manual' ? l.source : 'preset' };
-  return typeof v.placeId === 'string' ? locFromPlace(v.placeId) : DEFAULT_LOCATION; // Stand vor der Standortabfrage: Berliner Bezirk
+  const l = v.location as (Partial<Loc> & { source?: string }) | undefined;
+  if (l && validCoords(l.lat, l.lon) && typeof l.name === 'string' && l.name && (l.source === 'gps' || l.source === 'manual')) return { name: l.name.slice(0, 80), lat: l.lat as number, lon: l.lon as number, source: l.source };
+  return DEFAULT_LOCATION;
 }
 
 /** Gespeicherte Werte prüfen; Unbekanntes fällt auf den Standard zurück (kein Absturz bei altem oder kaputtem Stand). */

@@ -3,14 +3,18 @@ import {
   ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Switch as RNSwitch, Text as RNText, TextInput, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { tr } from '../i18n/lang';
-import { fonts, fontForWeight, radius, space, touch, type as typo } from '../theme';
+import { getLang, tr } from '../i18n/lang';
+import { arabicUiFonts, fonts, fontForWeight, radius, space, touch, type as typo } from '../theme';
+import { choices } from '../theme/choices';
 import { useTheme } from '../theme/appearance';
 import { Icon, IconName } from './Icon';
 
 type Variant = keyof typeof typo;
 
-/** Text mit der richtigen Inter-Schnittstufe; `arabic` setzt Amiri. */
+/** Schrift der Oberfläche: Inter, auf Arabisch Noto Sans Arabic (Wahlpunkt D in `theme/choices.ts`). */
+const uiFonts = () => (choices.arabicUi === 'noto' && getLang() === 'ar' ? arabicUiFonts : fonts);
+
+/** Text mit der richtigen Schnittstufe; `arabic` setzt Amiri (Koran, Bittgebete, Grußformeln). */
 export function Text({ v = 'body', color, style, arabic, children, ...rest }: React.ComponentProps<typeof RNText> & { v?: Variant; color?: string; arabic?: boolean }) {
   const { colors } = useTheme();
   const base = typo[v] as TextStyle;
@@ -20,15 +24,61 @@ export function Text({ v = 'body', color, style, arabic, children, ...rest }: Re
   const content = typeof children === 'string' ? tr(children) : Array.isArray(children) ? children.map((c) => (typeof c === 'string' ? tr(c) : c)) : children;
   const label = typeof rest.accessibilityLabel === 'string' ? { accessibilityLabel: tr(rest.accessibilityLabel) } : null;
   return (
-    <RNText {...rest} {...label} style={[base, { color: color ?? colors.text, fontFamily: arabic ? fonts.arabic : fontForWeight(weight) }, style, { fontWeight: undefined }]}>{content}</RNText>
+    <RNText {...rest} {...label} style={[base, { color: color ?? colors.text, fontFamily: arabic ? fonts.arabic : fontForWeight(weight, uiFonts()) }, style, { fontWeight: undefined }]}>{content}</RNText>
   );
 }
 
+/** Rand und Schatten einer Karte nach Wahlpunkt C (`theme/choices.ts`): feiner Rand mit leichtem Schatten oder nur Schatten. */
+export function useCardFrame(): ViewStyle {
+  const { colors, mode } = useTheme();
+  const light = mode === 'light';
+  return choices.cards === 'border'
+    ? { borderWidth: 1, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: light ? 0.06 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: light ? 1 : 0 }
+    : { shadowColor: colors.shadow, shadowOpacity: light ? 0.1 : 0, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: light ? 2 : 0, borderWidth: light ? 0 : 1, borderColor: colors.border };
+}
+
 export function Card({ children, style, tone = 'card' }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; tone?: 'card' | 'muted' }) {
+  const { colors } = useTheme();
+  const frame = useCardFrame();
+  return (
+    <View style={[{ backgroundColor: tone === 'muted' ? colors.surfaceMuted : colors.card, borderRadius: radius.xl, padding: space.lg }, tone === 'muted' ? null : frame, style]}>{children}</View>
+  );
+}
+
+/** Umschalter mit zwei oder drei Teilen (Koran | Bittgebete, Monat | Liste). */
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   const { colors, mode } = useTheme();
   return (
-    <View style={[{ backgroundColor: tone === 'muted' ? colors.surfaceMuted : colors.card, borderRadius: radius.xl, padding: space.lg, shadowColor: colors.shadow, shadowOpacity: mode === 'light' ? 0.08 : 0, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: mode === 'light' ? 1 : 0 },
-      tone === 'muted' && { borderWidth: 1, borderColor: colors.surfaceMutedBorder }, style]}>{children}</View>
+    <View accessibilityRole="tablist" accessibilityLabel={tr(label)} style={{ flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: 4, gap: 4 }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={tr(o.label)} onPress={() => onChange(o.value)}
+            style={{ flex: 1, minHeight: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? colors.card : 'transparent',
+              shadowColor: colors.shadow, shadowOpacity: on && mode === 'light' ? 0.1 : 0, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: on && mode === 'light' ? 1 : 0 }}>
+            <Text style={{ fontSize: 15, fontWeight: on ? '600' : '500', textAlign: 'center' }} color={on ? colors.text : colors.muted}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Reiter mit Unterstrich (Suren | Juz | Verlauf). */
+export function UnderlineTabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={tr(label)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={tr(o.label)} onPress={() => onChange(o.value)}
+            style={{ minHeight: touch, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.brand : 'transparent', marginBottom: -1 }}>
+            <Text style={{ fontSize: 15, fontWeight: on ? '600' : '500' }} color={on ? colors.text : colors.muted}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -65,8 +115,8 @@ export function Chip({ label, active, onPress, count, onDark }: { label: string;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={tr(label)} onPress={onPress}
       style={{ minHeight: touch, justifyContent: 'center' }}>
-      <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: 1, borderColor: bd }}>
-        <Text style={{ fontWeight: '500', fontSize: 14 }} color={fg}>{tr(label)}{count ? ` · ${count}` : ''}</Text>
+      <View style={{ minHeight: 40, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: 1, borderColor: bd }}>
+        <Text style={{ fontWeight: active ? '600' : '500', fontSize: 14 }} color={fg}>{tr(label)}{count ? ` · ${count}` : ''}</Text>
       </View>
     </Pressable>
   );
@@ -101,7 +151,7 @@ export function Switch({ value, onChange, label }: { value: boolean; onChange: (
 
 export function Badge({ label, tone = 'tint', icon }: { label: string; tone?: 'tint' | 'muted' | 'ok' | 'error'; icon?: IconName }) {
   const { colors } = useTheme();
-  const c = { tint: [colors.tint, colors.tintInk], muted: [colors.surfaceMuted, colors.textSoft], ok: [colors.surfaceMuted, colors.success], error: [colors.surfaceMuted, colors.error] }[tone];
+  const c = { tint: [colors.tint, colors.tintInk], muted: [colors.surfaceMuted, colors.textSoft], ok: [colors.successTint, colors.success], error: [colors.surfaceMuted, colors.error] }[tone];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: c[0] }}>
       {icon ? <Icon name={icon} size={12} color={c[1]} /> : null}
@@ -144,9 +194,11 @@ export function Notice({ text, icon = 'lock' }: { text: string; icon?: IconName 
   );
 }
 
-export function SectionTitle({ children }: { children: string }) {
+export function SectionTitle({ children, right }: { children: string; right?: React.ReactNode }) {
   const { colors } = useTheme();
-  return <Text v="label" color={colors.muted} style={{ fontSize: 13, marginHorizontal: 4, marginBottom: 8 }} accessibilityRole="header">{children}</Text>;
+  const title = <Text v="label" color={colors.muted} style={{ fontSize: 13, marginHorizontal: 4, marginBottom: right ? 0 : 8, flexShrink: 1 }} accessibilityRole="header">{children}</Text>;
+  if (!right) return title;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>{title}{right}</View>;
 }
 
 export function Field({ label, value, onChangeText, placeholder, multiline, secure, keyboard, autoCapitalize = 'none', error, hint, maxLength, labelColor, returnKeyType, onSubmitEditing, autoCorrect = false }: {
@@ -211,23 +263,27 @@ export function OptionSheet<T extends string>({ visible, title, options, value, 
 }
 
 /** Zeile in einer Liste (Profil, Verwaltung). */
-export function Row({ label, hint, onPress, right, icon, last, danger }: { label: string; hint?: string; onPress?: () => void; right?: React.ReactNode; icon?: IconName; last?: boolean; danger?: boolean }) {
+/** Zeile in einer Liste (Profil, Verwaltung). `value`: aktueller Wert rechts vor dem Pfeil (z. B. „System“, „Deutsch“). */
+export function Row({ label, hint, onPress, right, icon, last, danger, value, badges }: { label: string; hint?: string; onPress?: () => void; right?: React.ReactNode; icon?: IconName; last?: boolean; danger?: boolean; value?: string; badges?: React.ReactNode }) {
   const { colors } = useTheme();
   const inner = (
-    <View style={{ minHeight: 52, paddingHorizontal: space.lg, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.divider }}>
-      {icon ? <Icon name={icon} size={20} color={danger ? colors.error : colors.brand} /> : null}
-      <View style={{ flex: 1 }}>
-        <Text v="bodyLg" color={danger ? colors.error : colors.text} style={{ fontWeight: '500' }}>{label}</Text>
-        {hint ? <Text v="caption" color={colors.muted}>{hint}</Text> : null}
+    <View style={{ minHeight: 60, paddingHorizontal: space.lg, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.divider }}>
+      {icon ? <Icon name={icon} size={20} color={danger ? colors.error : colors.textSoft} /> : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text v="bodyLg" color={danger ? colors.error : colors.text} style={{ fontWeight: '600' }}>{label}</Text>
+        {badges ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>{badges}</View> : null}
+        {hint ? <Text v="small" color={colors.muted}>{hint}</Text> : null}
       </View>
+      {value ? <Text v="small" color={colors.muted} style={{ maxWidth: '45%', textAlign: 'right' }}>{value}</Text> : null}
       {right ?? (onPress ? <Icon name="chevron" size={18} color={colors.muted} /> : null)}
     </View>
   );
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={tr(label)} onPress={onPress}>{inner}</Pressable> : inner;
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={value ? `${tr(label)}: ${value}` : tr(label)} onPress={onPress}>{inner}</Pressable> : inner;
 }
 export function Group({ children }: { children: React.ReactNode }) {
-  const { colors, mode } = useTheme();
-  return <View style={{ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden', shadowColor: colors.shadow, shadowOpacity: mode === 'light' ? 0.08 : 0, shadowRadius: 2, elevation: mode === 'light' ? 1 : 0 }}>{children}</View>;
+  const { colors } = useTheme();
+  const frame = useCardFrame();
+  return <View style={[{ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden' }, frame]}>{children}</View>;
 }
 
 /** Bestätigungsdialog (Löschen). Eigener Dialog, weil Alert.alert im Browser nichts anzeigt. */

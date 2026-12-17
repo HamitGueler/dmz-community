@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { Icon, IconName } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
-import { Badge, Button, Card, Empty, ErrorState, Group, Loading, Row, SectionTitle, Text } from '../components/ui';
+import { Avatar, Badge, Button, Card, Chip, Empty, ErrorState, Group, Loading, Row, SectionTitle, Text } from '../components/ui';
+import { CreateTile, createRoute } from '../components/NewEntry';
+import { ADMIN_STATUS_LABEL, AdminFilter, AdminStatus, adminItems, filterAdminItems } from '../domain/adminList';
+import { initials } from '../domain/format';
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
-import { pollStatusText, votersText } from '../components/PollCard';
-import { challengePercent, challengeWhenText, progressText } from '../domain/challenges';
-import { formatCents } from '../domain/format';
-import { canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
+import { CREATE_KINDS, canEdit, isAdmin, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
 import { Member } from '../domain/types';
 import { useNav } from '../navigation/navigation';
@@ -30,7 +30,6 @@ export function AdminScreen() {
   const polls = useLoad(() => (canEdit(profile) ? api.admin.polls() : Promise.resolve([])), [api, profile]);
   const challenges = useLoad(() => (canEdit(profile) ? api.admin.challenges() : Promise.resolve([])), [api, profile]);
   const drafts = (posts.data ?? []).filter((p) => p.draft);
-  const published = (posts.data ?? []).filter((p) => !p.draft);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const decide = async (m: Member, status: 'active' | 'blocked') => {
@@ -42,62 +41,61 @@ export function AdminScreen() {
     } catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); } finally { setBusyId(null); }
   };
 
-  const actions: { label: string; icon: IconName; run: () => void }[] = [
-    ...(canEdit(profile) ? [
-      { label: 'Beitrag', icon: 'plus' as IconName, run: () => nav.push({ name: 'post', kind: 'news' }) },
-      { label: 'Termin', icon: 'calendar' as IconName, run: () => nav.push({ name: 'post', kind: 'event' }) },
-      { label: 'Familie', icon: 'rings' as IconName, run: () => nav.push({ name: 'post', kind: 'family' }) },
-      { label: 'Trauer', icon: 'heart' as IconName, run: () => nav.push({ name: 'post', kind: 'condolence' }) },
-      { label: 'Spendenaktion', icon: 'heart' as IconName, run: () => nav.push({ name: 'campaign' }) },
-      { label: 'Umfrage', icon: 'poll' as IconName, run: () => nav.push({ name: 'poll' }) },
-      { label: 'Challenge', icon: 'target' as IconName, run: () => nav.push({ name: 'challenge' }) },
-    ] : []),
-    ...(isAdmin(profile) ? [
-      { label: 'Mitglieder', icon: 'people' as IconName, run: () => nav.push({ name: 'members' }) },
-      { label: 'Fehler', icon: 'clock' as IconName, run: () => nav.push({ name: 'errors' }) },
-    ] : []),
+  const [filter, setFilter] = useState<AdminFilter>('all');
+  const items = adminItems({ posts: posts.data ?? [], polls: polls.data ?? [], challenges: challenges.data ?? [], campaigns: campaigns.data ?? [] });
+  const shown = filterAdminItems(items, filter).slice(0, 30);
+  const count = (f: AdminFilter) => filterAdminItems(items, f).length;
+  const runningPolls = (polls.data ?? []).filter((p) => !p.closed).length;
+  const tone = (st: AdminStatus) => (st === 'draft' ? 'tint' : st === 'public' ? 'ok' : 'muted') as 'tint' | 'ok' | 'muted';
+  const filters: { id: AdminFilter; label: string }[] = [
+    { id: 'all', label: 'Alle' }, { id: 'draft', label: 'Entwürfe' }, { id: 'post', label: 'Beiträge' }, { id: 'poll', label: 'Umfragen' },
+    { id: 'challenge', label: 'Challenges' }, { id: 'campaign', label: 'Spenden' },
+  ];
+  const stats: { label: string; value: number | undefined; icon: IconName }[] = [
+    ...(isAdmin(profile) ? [{ label: tr('warten auf Freischaltung'), value: summary.data?.pending, icon: 'people' as IconName }] : []),
+    ...(canEdit(profile) ? [{ label: tr('Entwürfe'), value: posts.data ? drafts.length + (challenges.data ?? []).filter((c) => c.draft).length : undefined, icon: 'edit' as IconName },
+      { label: tr('Umfragen laufen'), value: polls.data ? runningPolls : undefined, icon: 'poll' as IconName }] : []),
   ];
 
   const header = (
-    <HeaderBand onBack={nav.pop}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
-        <Text color="#FFFFFF" style={{ fontSize: 26, fontWeight: '700' }} accessibilityRole="header">Verwaltung</Text>
-        <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.accent }}><Text v="caption" color="#222C33" style={{ fontWeight: '700' }}>{profile ? roleLabel[profile.role] : ''}</Text></View>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-        {[['Mitglieder', summary.data?.members], ['zur Freigabe', summary.data?.pending], ['Beiträge', summary.data?.posts]].map(([l, v]) => (
-          <View key={String(l)} accessible accessibilityLabel={`${l}: ${v ?? 'unbekannt'}`} style={{ flex: 1, backgroundColor: colors.headerGlass, borderRadius: 12, padding: 10 }}>
-            <Text color="#FFFFFF" style={{ fontSize: 20, fontWeight: '700' }}>{v ?? '–'}</Text>
-            <Text v="caption" color={colors.onHeaderSoft}>{l}</Text>
-          </View>
-        ))}
-      </View>
+    <HeaderBand onBack={nav.pop} backLabel={tr('Profil')}>
+      <Text color={colors.onHeader} style={{ fontSize: 28, fontWeight: '700', lineHeight: 34, paddingHorizontal: 4 }} accessibilityRole="header">Verwaltung</Text>
+      {profile ? <Text v="small" color={colors.onHeaderSoft} style={{ paddingHorizontal: 4 }}>{tr('Angemeldet als {0} · {1}', profile.displayName, tr(roleLabel[profile.role]))}</Text> : null}
     </HeaderBand>
   );
 
   return (
     <Screen header={header} gap={18}>
-      <View style={{ paddingTop: 6 }}>
-        <SectionTitle>Neu anlegen</SectionTitle>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {actions.map((a) => (
-            <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.run}
-              style={{ width: '30.8%', minHeight: 80, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 }}>
-              <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name={a.icon} size={16} color="#2F404C" stroke={2.2} /></View>
-              <Text v="caption" style={{ fontWeight: '600', textAlign: 'center' }}>{a.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <View style={{ flexDirection: 'row', gap: 8, paddingTop: 14 }}>
+        {stats.map((st) => (
+          <Card key={st.label} style={{ flex: 1, padding: 12, gap: 4 }}>
+            <Icon name={st.icon} size={18} color={colors.tintInk} />
+            <Text style={{ fontSize: 24, fontWeight: '700', lineHeight: 30, fontVariant: ['tabular-nums'] }} accessibilityLabel={`${st.label}: ${st.value ?? tr('unbekannt')}`}>{st.value ?? '–'}</Text>
+            <Text v="caption" color={colors.muted}>{st.label}</Text>
+          </Card>
+        ))}
       </View>
 
+      {canEdit(profile) ? (
+        <View>
+          <SectionTitle>Neu anlegen</SectionTitle>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {CREATE_KINDS.map((k) => <CreateTile key={k.id} kind={k.id} onPress={() => nav.push(createRoute(k.id))} />)}
+          </View>
+        </View>
+      ) : null}
+
       {isAdmin(profile) ? <View style={{ gap: 8 }}>
-        <SectionTitle>Neue Mitglieder zur Freigabe</SectionTitle>
+        <SectionTitle right={pending.data && pending.data.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel={tr('Alle Mitglieder')} onPress={() => nav.push({ name: 'members' })} style={{ minHeight: 44, justifyContent: 'center' }}><Text v="small" style={{ fontWeight: '600' }}>{tr('Alle {0}', pending.data.length)}</Text></Pressable> : undefined}>Wartet auf Freischaltung</SectionTitle>
         {pending.loading && !pending.data ? <Loading /> : null}
         {pending.error && !pending.data ? <ErrorState message={pending.error} onRetry={pending.reload} /> : null}
         {pending.data && pending.data.length === 0 ? <Empty title="Niemand wartet." hint="Neue Registrierungen erscheinen hier." /> : null}
         {pending.data?.map((m) => (
           <Card key={m.id} style={{ gap: 10 }}>
-            <View><Text v="bodyLg" style={{ fontWeight: '600' }}>{m.displayName}</Text><Text v="small" color={colors.muted}>{m.email} · {tr('registriert am {0}', formatDate(m.createdAt))}</Text></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Avatar text={initials(m.displayName)} size={40} bg={colors.surfaceMuted} fg={colors.text} />
+              <View style={{ flex: 1 }}><Text v="bodyLg" style={{ fontWeight: '600' }}>{m.displayName}</Text><Text v="small" color={colors.muted}>{tr('registriert am {0}', formatDate(m.createdAt))}</Text></View>
+            </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button label="Freischalten" busy={busyId === m.id} onPress={() => decide(m, 'active')} style={{ flex: 1 }} accessibilityLabel={`${m.displayName} freischalten`} />
               <Button label="Ablehnen" kind="danger" disabled={busyId === m.id} onPress={() => decide(m, 'blocked')} accessibilityLabel={`${m.displayName} ablehnen`} />
@@ -106,76 +104,38 @@ export function AdminScreen() {
         ))}
       </View> : null}
 
-      {canEdit(profile) && drafts.length > 0 ? <View style={{ gap: 8 }}>
-        <SectionTitle>Entwürfe</SectionTitle>
-        <Group>
-          {drafts.map((p, i, arr) => (
-            <Row key={p.id} label={p.title} hint={`${tr(kindLabel[p.kind])} · ${tr('Entwurf')} · ${tr('angelegt am {0}', formatDate(p.publishedAt))}`} last={i === arr.length - 1}
-              onPress={() => nav.push({ name: 'post', id: p.id })} icon="edit" />
-          ))}
-        </Group>
-        <Text v="caption" color={colors.muted} style={{ marginHorizontal: 4 }}>{tr('Nur die Verwaltung sieht Entwürfe. Antippen zum Bearbeiten und Veröffentlichen.')}</Text>
-      </View> : null}
-
-      {canEdit(profile) ? <View style={{ gap: 8 }}>
-        <SectionTitle>Zuletzt veröffentlicht</SectionTitle>
-        {posts.loading && !posts.data ? <Loading /> : null}
-        {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
-        {posts.data && published.length === 0 ? <Empty title="Noch nichts veröffentlicht." hint="Lege oben den ersten Beitrag an." /> : null}
-        {published.length > 0 ? (
-          <Group>
-            {published.slice(0, 15).map((p, i, arr) => (
-              <Row key={p.id} label={p.title} hint={`${tr(kindLabel[p.kind])} · ${tr(p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich')} · ${formatDate(p.publishedAt)}`} last={i === arr.length - 1}
-                onPress={() => nav.push({ name: 'postDetail', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
-            ))}
-          </Group>
-        ) : null}
-      </View> : null}
-
-      {canEdit(profile) ? <View style={{ gap: 8 }}>
-        <SectionTitle>Umfragen</SectionTitle>
-        {polls.loading && !polls.data ? <Loading /> : null}
-        {polls.error && !polls.data ? <ErrorState message={polls.error} onRetry={polls.reload} /> : null}
-        {polls.data && polls.data.length === 0 ? <Empty title="Noch keine Umfrage." hint="Zum Beispiel für einen Termin oder Themenwünsche: oben „Umfrage“ wählen." /> : null}
-        {polls.data && polls.data.length > 0 ? (
-          <Group>
-            {polls.data.slice(0, 15).map((p, i, arr) => (
-              <Row key={p.id} label={p.question} hint={[pollStatusText(p), votersText(p.voters ?? 0), tr(p.visibility === 'members' ? 'nur Mitglieder' : 'öffentlich')].join(' · ')} last={i === arr.length - 1}
-                onPress={() => nav.push({ name: 'poll', id: p.id })} icon={p.visibility === 'members' ? 'lock' : undefined} />
-            ))}
-          </Group>
-        ) : null}
-      </View> : null}
-
-      {canEdit(profile) ? <View style={{ gap: 8 }}>
-        <SectionTitle>Challenges</SectionTitle>
-        {challenges.loading && !challenges.data ? <Loading /> : null}
-        {challenges.error && !challenges.data ? <ErrorState message={challenges.error} onRetry={challenges.reload} /> : null}
-        {challenges.data && challenges.data.length === 0 ? <Empty title="Noch keine Challenge." hint="Zum Beispiel 1.000 Seiten Koran in drei Wochen: oben „Challenge“ wählen." /> : null}
-        {challenges.data && challenges.data.length > 0 ? (
-          <Group>
-            {challenges.data.slice(0, 15).map((c, i, arr) => (
-              <Row key={c.id} label={c.title} last={i === arr.length - 1} icon={c.draft ? 'edit' : c.visibility === 'members' ? 'lock' : undefined}
-                hint={c.draft ? `${tr('Entwurf')} · ${tr('angelegt am {0}', formatDate(c.publishedAt))}` : [progressText(c), `${challengePercent(c.total, c.goal)} %`, challengeWhenText(c, Date.now(), formatDate)].join(' · ')}
-                onPress={() => nav.push({ name: 'challenge', id: c.id })} />
-            ))}
-          </Group>
-        ) : null}
-      </View> : null}
-
       <View style={{ gap: 8 }}>
-        <SectionTitle>Spendenaktionen</SectionTitle>
-        {campaigns.data && campaigns.data.length === 0 ? <Empty title="Keine Spendenaktion angelegt." /> : null}
+        <SectionTitle>Inhalte</SectionTitle>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+          {filters.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => <Chip key={f.id} label={f.label} count={f.id === 'draft' ? count('draft') : undefined} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
+        </ScrollView>
+        {(posts.loading && !posts.data) || (campaigns.loading && !campaigns.data) ? <Loading /> : null}
+        {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
+        {polls.error && !polls.data ? <ErrorState message={polls.error} onRetry={polls.reload} /> : null}
+        {challenges.error && !challenges.data ? <ErrorState message={challenges.error} onRetry={challenges.reload} /> : null}
         {campaigns.error && !campaigns.data ? <ErrorState message={campaigns.error} onRetry={campaigns.reload} /> : null}
-        {campaigns.data && campaigns.data.length > 0 ? (
+        {posts.data && campaigns.data && shown.length === 0 ? <Empty title="Noch nichts angelegt." hint="Oben unter „Neu anlegen“ die Art wählen." /> : null}
+        {shown.length > 0 ? (
           <Group>
-            {campaigns.data.map((c, i, arr) => (
-              <Row key={c.id} label={c.title} hint={`${tr('{0} von {1}', formatCents(c.raisedCents), formatCents(c.goalCents))}${c.active ? '' : ` · ${tr('beendet')}`}`} last={i === arr.length - 1}
-                onPress={() => (canEdit(profile) ? nav.push({ name: 'campaignDetail', id: c.id }) : undefined)} />
+            {shown.map((it, i, arr) => (
+              <Row key={it.key} label={it.title} last={i === arr.length - 1}
+                badges={<>{it.status.map((st) => <Badge key={st} label={ADMIN_STATUS_LABEL[st]} tone={tone(st)} icon={st === 'members' ? 'lock' : undefined} />)}<Text v="caption" color={colors.muted}>{[it.type, formatDate(it.at), it.detail].filter(Boolean).join(' · ')}</Text></>}
+                onPress={it.open.name === 'campaignDetail' && !canEdit(profile) ? undefined : () => nav.push(it.open)} />
             ))}
           </Group>
         ) : null}
+        {drafts.length > 0 ? <Text v="caption" color={colors.muted} style={{ marginHorizontal: 4 }}>{tr('Nur die Verwaltung sieht Entwürfe. Antippen zum Bearbeiten und Veröffentlichen.')}</Text> : null}
       </View>
+
+      {isAdmin(profile) ? (
+        <View>
+          <SectionTitle>Werkzeuge</SectionTitle>
+          <Group>
+            <Row icon="people" label="Mitglieder" hint={summary.data ? tr('{0} Mitglieder', summary.data.members) : undefined} onPress={() => nav.push({ name: 'members' })} />
+            <Row icon="info" label="Fehlerprotokoll" hint="Für Rückfragen und zur Fehlersuche" last onPress={() => nav.push({ name: 'errors' })} />
+          </Group>
+        </View>
+      ) : null}
       <Badge label="Beiträge und Termine veröffentlichst du hier; Mitglieder können nichts einreichen." tone="muted" />
     </Screen>
   );

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { BackHandler } from 'react-native';
 import { TabName } from '../components/TabBar';
 import type { DuaCategory } from '../domain/duas';
+import type { SpecialDay } from '../domain/types';
 
 /** Schlanke Navigation ohne zusätzliche Bibliothek: sechs Reiter plus ein Stapel für Unterseiten. */
 export type Route =
@@ -19,7 +20,10 @@ export type Route =
   | { name: 'donateForm'; amount?: number }
   | { name: 'surah'; n: number; page?: number }
   | { name: 'dua'; id: string; cat?: DuaCategory }
-  | { name: 'members' };
+  | { name: 'members' }
+  /** Profil als Unterseite, wenn die untere Leiste ohne Profil-Reiter läuft (Wahlpunkt B). */
+  | { name: 'profile' }
+  | { name: 'specialDay'; day: SpecialDay; when: 'Heute' | 'Morgen' };
 
 /** Rückfrage vor dem Verlassen (z. B. ungespeichertes Formular): gibt true zurück, wenn sie das Zurück selbst übernimmt. */
 type BackGuard = () => boolean;

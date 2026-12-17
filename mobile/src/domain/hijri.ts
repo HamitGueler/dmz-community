@@ -18,3 +18,12 @@ export function hijriText(year: number, month1: number, day: number): string {
   const h = hijriOf(year, month1, day);
   return h ? `${h.d}. ${tr(HIJRI_MONTHS[h.m - 1])} ${h.y}` : '';
 }
+
+/** Hijri-Monate, die ein Monat des gregorianischen Kalenders berührt: „Dschumada II – Radschab 1448“ (Untertitel im Kalender). */
+export function hijriMonthSpan(year: number, month1: number, days: number): string {
+  const a = hijriOf(year, month1, 1), b = hijriOf(year, month1, days);
+  if (!a || !b) return '';
+  const name = (h: HijriDate) => tr(HIJRI_MONTHS[h.m - 1]);
+  if (a.m === b.m) return `${name(a)} ${a.y}`;
+  return a.y === b.y ? `${name(a)} – ${name(b)} ${b.y}` : `${name(a)} ${a.y} – ${name(b)} ${b.y}`;
+}

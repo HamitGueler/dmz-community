@@ -85,6 +85,8 @@ function iftarData(d: unknown): IftarData | null {
 
 /** Tipp auf die Iftar-Mitteilung: öffnet das Bittgebet (mit Audio) oder die Koranseite des Verses. */
 export function useIftarOpen(open: { dua: (id: string) => void; page: (surah: number, page: number) => void }): void {
+  // Die Plattform ändert sich nie zwischen zwei Renderings, die Reihenfolge der Hooks bleibt also gleich.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   const response = Platform.OS !== 'web' ? Notifications.useLastNotificationResponse() : null;
   const handled = useRef<string | null>(null);
   useEffect(() => {

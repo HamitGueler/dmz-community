@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useToast } from '../components/feedback';
 import { Screen, SubHeader } from '../components/Screen';
-import { Button, Card, Chip, Field, InlineError, Notice, SectionTitle, Text } from '../components/ui';
+import { Button, Card, Field, InlineError, Notice, SectionTitle, Text } from '../components/ui';
 import { useSettings } from '../data/settings';
-import { Loc, PLACES, locFromPlace, validCoords } from '../domain/places';
+import { Loc, placeName, validCoords } from '../domain/places';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
@@ -13,10 +13,8 @@ import { tr } from '../i18n/lang';
 async function nameFor(lat: number, lon: number): Promise<string> {
   try {
     const [r] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon });
-    const parts = [r?.district || r?.city || r?.subregion, r?.country].filter(Boolean);
-    if (parts.length) return parts.join(', ');
-  } catch { /* Name ist nur Anzeige; ohne Namen zeigen wir die Koordinaten */ }
-  return `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+    return placeName(r, lat, lon);
+  } catch { return placeName(null, lat, lon); } // Name ist nur Anzeige; ohne Namen zeigen wir die Koordinaten.
 }
 
 /** Standort für Gebetszeiten und besondere Tage: Handy-Standort oder selbst gewählter Ort. Er bleibt auf dem Handy. */
@@ -53,8 +51,8 @@ export function LocationScreen() {
       const list: Loc[] = [];
       for (const f of found.slice(0, 4)) if (validCoords(f.latitude, f.longitude)) list.push({ name: await nameFor(f.latitude, f.longitude), lat: f.latitude, lon: f.longitude, source: 'manual' });
       setResults(list);
-      if (list.length === 0) setError(`Zu „${q}“ wurde kein Ort gefunden. Bitte anders schreiben oder einen Bezirk unten wählen.`);
-    } catch { setError('Die Ortssuche hat nicht geklappt. Bitte die Internetverbindung prüfen oder einen Bezirk wählen.'); } finally { setBusy(null); }
+      if (list.length === 0) setError(tr('Zu „{0}“ wurde kein Ort gefunden. Bitte anders schreiben, zum Beispiel nur die Stadt.', q));
+    } catch { setError('Die Ortssuche hat nicht geklappt. Bitte die Internetverbindung prüfen oder den Handy-Standort verwenden.'); } finally { setBusy(null); }
   };
 
   return (
@@ -62,7 +60,7 @@ export function LocationScreen() {
       <Card style={{ gap: 6 }}>
         <Text v="caption" color={colors.muted}>Aktuell</Text>
         <Text v="h3">{settings.location.name}</Text>
-        <Text v="caption" color={colors.muted}>{settings.location.source === 'gps' ? 'Vom Handy ermittelt' : settings.location.source === 'manual' ? 'Selbst gewählt' : 'Berliner Bezirk'}</Text>
+        <Text v="caption" color={colors.muted}>{settings.location.source === 'gps' ? 'Vom Handy ermittelt' : settings.location.source === 'manual' ? 'Selbst gewählt' : 'Voreinstellung, bis du deinen Standort bestimmst'}</Text>
       </Card>
       <Button label="Aktuellen Standort verwenden" icon="pin" busy={busy === 'gps'} onPress={() => void applyGps()} />
       <InlineError message={error} />
@@ -71,12 +69,6 @@ export function LocationScreen() {
         <Field label="Ort oder Stadt" value={query} onChangeText={setQuery} placeholder="zum Beispiel Köln" autoCapitalize="words" />
         <Button label="Suchen" kind="outline" busy={busy === 'search'} onPress={() => void search()} />
         {results.map((r, i) => <Button key={`${r.lat},${r.lon},${i}`} label={r.name} kind="outline" onPress={() => choose(r)} />)}
-      </View>
-      <View style={{ gap: 10 }}>
-        <SectionTitle>Berliner Bezirke</SectionTitle>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {PLACES.map((p) => <Chip key={p.id} label={p.name} active={settings.location.source === 'preset' && settings.location.name === locFromPlace(p.id).name} onPress={() => choose(locFromPlace(p.id))} />)}
-        </View>
       </View>
       <Notice icon="lock" text="Der Standort bleibt auf deinem Handy und wird nicht an uns gesendet. Gebetszeiten und besondere Tage werden dort berechnet. Die Uhrzeiten richten sich nach der Zeitzone deines Handys." />
     </Screen>

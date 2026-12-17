@@ -1,5 +1,6 @@
 import { Amiri_400Regular } from '@expo-google-fonts/amiri';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold } from '@expo-google-fonts/noto-sans-arabic';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
@@ -34,6 +35,7 @@ import { syncSpecialDayAlerts } from './data/specialDayAlerts';
 import { syncIftarAlerts, useIftarOpen } from './data/iftarAlerts';
 import { CampaignDetailScreen, PostDetailScreen } from './screens/DetailScreen';
 import { ErrorsScreen } from './screens/ErrorsScreen';
+import { SpecialDayScreen } from './screens/SpecialDayScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { DonationFormScreen } from './screens/DonationFormScreen';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
@@ -83,6 +85,8 @@ function Shell() {
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
       : top.name === 'dua' ? <DuaScreen id={top.id} cat={top.cat} />
+      : top.name === 'profile' ? <ProfileScreen onBack={nav.pop} />
+      : top.name === 'specialDay' ? <SpecialDayScreen day={top.day} when={top.when} />
       : <MembersScreen />;
   } else {
     body = (
@@ -105,7 +109,7 @@ function Shell() {
 installGlobalErrorHandler();
 
 export default function App() {
-  const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular });
+  const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular, NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold });
   // Fehlen die Schriften (z. B. offline beim ersten Start im Browser), läuft die App mit der Systemschrift weiter.
   if (!loaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center' }}><LogoFull height={200} /></View>;
   return (

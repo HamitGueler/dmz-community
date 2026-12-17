@@ -146,7 +146,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
               c.endsAt ? tr('Läuft bis {0}', formatDate(c.endsAt)) : null,
               c.raisedUpdatedAt ? tr('Stand vom {0}', formatDate(c.raisedUpdatedAt)) : null,
             ].filter(Boolean).join(' · ')}</Text>
-            <Button label="Jetzt spenden" onPress={() => nav.push({ name: 'donateForm' })} style={{ marginTop: 6 }} />
+            <Button label="Jetzt spenden" kind="accent" icon="heart" onPress={() => nav.push({ name: 'donateForm' })} style={{ marginTop: 6 }} />
           </Card>
           {c.description ? <Text v="bodyLg" color={colors.textSoft}>{c.description}</Text> : null}
           <Markdown source={c.rich.details} />

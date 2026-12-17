@@ -3,14 +3,14 @@ import { Pressable, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { Icon } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
-import { Card, ErrorState, Loading, Notice, Text } from '../components/ui';
+import { Button, Card, ErrorState, Loading, Notice, Text } from '../components/ui';
 import { useToast } from '../components/feedback';
 import { adhanAvailable, alertsSupported, syncPrayerAlerts } from '../data/prayerAlerts';
 import { AlertMode, AlertPrayer } from '../domain/settings';
 import { useSettings } from '../data/settings';
 import { useNav } from '../navigation/navigation';
 import { useLoad } from '../data/useLoad';
-import { isPrayer, nextPrayer } from '../domain/prayer';
+import { isPrayer, nextPrayer, prayerProgress } from '../domain/prayer';
 import { berlinParts, dayKey, formatDayLong, untilText } from '../domain/time';
 import { PrayerDay } from '../domain/types';
 import { space } from '../theme';
@@ -56,65 +56,93 @@ export function PrayerScreen() {
   };
   const bellIcon = (m: AlertMode) => (m === 'off' ? 'bellOff' : m === 'vibrate' ? 'vibrate' : m === 'silent' ? 'bell' : 'bellRing');
 
+  const progress = next && load.data ? prayerProgress([...load.data.day.times, ...(load.data.tomorrow?.times ?? [])], next, now) : 0;
+  // Nächster Freitag (heute, wenn heute Freitag ist), mittags als Bezugszeit für das Datum.
+  const nextFriday = new Date(Date.UTC(p.year, p.month0, p.day + ((5 - p.weekday + 7) % 7), 12)).toISOString();
+
   const header = (
     <HeaderBand>
-      <Text v="small" color={colors.onHeaderSoft} accessibilityRole="header">{formatDayLong(new Date(now).toISOString())} {p.year}{day ? ` · ${day.hijri}` : ''}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-        <View>
-          <Text color={colors.accent} style={{ fontSize: 13 }}>Nächstes Gebet</Text>
-          <Text color="#FFFFFF" style={{ fontSize: 34, fontWeight: '600', lineHeight: 40 }}>{next ? `${tr(next.name)} ${next.time}` : '–'}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text color={colors.onHeader} style={{ fontSize: 15, fontWeight: '600' }} accessibilityRole="header">{formatDayLong(new Date(now).toISOString())}</Text>
+          {day ? <Text v="small" color={colors.onHeaderSoft}>{day.hijri}</Text> : null}
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Standort: {0}. Ändern', place.name)} onPress={() => nav.push({ name: 'location' })}
+          style={{ minHeight: 44, maxWidth: '55%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.headerGlass }}>
+          <Icon name="pin" size={16} color={colors.onHeaderSoft} />
+          <Text v="small" color={colors.onHeader} style={{ fontWeight: '500', flexShrink: 1 }} numberOfLines={1}>{place.name}</Text>
+        </Pressable>
       </View>
-      {next ? <Text color="#FFFFFF" style={{ fontSize: 15, fontWeight: '600', marginTop: 6 }}>{untilText(next.at, now)}</Text> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={`Standort: ${place.name}. Ändern`} onPress={() => nav.push({ name: 'location' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 40 }}>
-        <Icon name="pin" size={14} color={colors.onHeaderSoft} stroke={2} />
-        <Text v="small" color={colors.onHeaderSoft}>{place.name} · {tr('Standort ändern')}</Text>
-      </Pressable>
+      <Text v="small" color={colors.onHeaderSoft} style={{ marginTop: 16 }}>Nächstes Gebet</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+        <Text color={colors.onHeader} style={{ fontSize: 34, fontWeight: '700', lineHeight: 42 }}>{next ? tr(next.name) : '–'}</Text>
+        {next ? <Text color={colors.accent} style={{ fontSize: 34, fontWeight: '400', lineHeight: 42, fontVariant: ['tabular-nums'] }}>{next.time}</Text> : null}
+        {next ? <Text arabic color={colors.onHeaderSoft} style={{ marginStart: 'auto', fontSize: 24, lineHeight: 40 }}>{next.arabic}</Text> : null}
+      </View>
+      {next ? <Text color={colors.accent} style={{ fontSize: 15, fontWeight: '600', marginTop: 2 }}>{untilText(next.at, now)}</Text> : null}
+      {next ? (
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)', marginTop: 12, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={{ width: `${progress}%`, height: '100%', backgroundColor: colors.accent, borderRadius: 2 }} />
+        </View>
+      ) : null}
     </HeaderBand>
   );
 
   return (
-    <Screen header={header} onRefresh={load.refresh} refreshing={load.refreshing}>
-      <View style={{ height: 2 }} />
+    <Screen header={header} onRefresh={load.refresh} refreshing={load.refreshing} gap={12}>
+      <View style={{ height: 4 }} />
       {load.loading && !load.data ? <Loading /> : null}
       {load.error && !load.data ? <ErrorState message={load.error} onRetry={load.reload} /> : null}
       {day ? (
-        <Card style={{ paddingVertical: 6, paddingHorizontal: 0 }}>
+        <Card style={{ padding: 0, overflow: 'hidden' }}>
           {day.times.map((t, i) => {
             const isNext = next?.id === t.id && next.at.slice(0, 10) === t.at.slice(0, 10);
             const past = new Date(t.at).getTime() <= now;
+            const mode = isPrayer(t) ? settings.alerts[t.id as AlertPrayer] : null;
+            const note = isNext ? `${tr('Als Nächstes')} · ${untilText(t.at, now)}` : past ? tr('Vorbei') : mode && alertsSupported ? tr('Erinnerung: {0}', tr(MODE_SHORT[mode])) : '';
             return (
               <View key={t.id}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: space.lg, marginHorizontal: 6, borderRadius: isNext ? 14 : 0, backgroundColor: isNext ? colors.tint : 'transparent', borderTopWidth: i > 0 && !isNext ? 1 : 0, borderTopColor: colors.divider }}>
-                <View style={{ flex: 1 }}>
-                  <Text v="h3" color={isPrayer(t) ? colors.text : colors.textSoft}>{t.name}</Text>
-                  <Text arabic color={colors.muted} style={{ fontSize: 15, lineHeight: 22 }}>{t.arabic}</Text>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8, paddingStart: space.lg, paddingEnd: 8, backgroundColor: isNext ? colors.tint : 'transparent', borderTopWidth: i > 0 ? 1 : 0, borderTopColor: colors.divider }}>
+                <View style={{ flex: 1 }} accessible accessibilityLabel={`${tr(t.name)} ${t.time} ${tr('Uhr')}${isNext ? `, ${tr('als Nächstes')}` : past ? `, ${tr('vergangen')}` : ''}`}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                    <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: isNext ? '700' : '600' }} color={past && !isNext ? colors.muted : colors.text}>{t.name}</Text>
+                    <Text arabic color={colors.muted} style={{ fontSize: 17, lineHeight: 26 }}>{t.arabic}</Text>
+                  </View>
+                  {note ? <Text v="caption" color={isNext ? colors.tintInk : colors.muted} style={{ fontWeight: isNext ? '600' : '400' }}>{note}</Text> : null}
                 </View>
-                <View style={{ alignItems: 'flex-end' }} accessible accessibilityLabel={`${tr(t.name)} ${t.time} ${tr('Uhr')}${isNext ? `, ${tr('als Nächstes')}` : past ? `, ${tr('vergangen')}` : ''}`}>
-                  <Text style={{ fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{t.time}</Text>
-                  <Text v="caption" color={colors.muted} style={{ fontSize: 11 }}>{isNext ? 'als Nächstes' : past ? 'vergangen' : ''}</Text>
-                </View>
-                {alertsSupported && isPrayer(t) ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Erinnerung für {0}', tr(t.name))}: ${tr(MODE_SHORT[settings.alerts[t.id as AlertPrayer]])}. ${tr('Tippen zum Wechseln')}`}
-                    onPress={() => cycleBell(t.id as AlertPrayer)} style={{ minWidth: 64, minHeight: 52, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name={bellIcon(settings.alerts[t.id as AlertPrayer])} size={24} color={settings.alerts[t.id as AlertPrayer] === 'off' ? colors.muted : colors.brand}
-                      fill={settings.alerts[t.id as AlertPrayer] === 'sound' || settings.alerts[t.id as AlertPrayer] === 'adhan' ? colors.accent : 'none'} />
-                    <Text v="caption" color={settings.alerts[t.id as AlertPrayer] === 'off' ? colors.muted : colors.brand} style={{ fontSize: 11, fontWeight: '600' }}>{MODE_SHORT[settings.alerts[t.id as AlertPrayer]]}</Text>
+                <Text style={{ fontSize: 20, lineHeight: 24, fontWeight: isNext ? '700' : '500', fontVariant: ['tabular-nums'] }} color={past && !isNext ? colors.muted : isNext ? colors.brand : colors.text}>{t.time}</Text>
+                {alertsSupported && mode ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Erinnerung für {0}', tr(t.name))}: ${tr(MODE_SHORT[mode])}. ${tr('Tippen zum Wechseln')}`}
+                    onPress={() => cycleBell(t.id as AlertPrayer)} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: mode !== 'off' && !isNext ? colors.surfaceMuted : 'transparent' }}>
+                    <Icon name={bellIcon(mode)} size={22} color={mode === 'off' ? colors.muted : isNext ? colors.tintInk : colors.brand} />
                   </Pressable>
-                ) : null}
+                ) : alertsSupported ? <View style={{ width: 48 }} /> : null}
               </View>
             );
           })}
         </Card>
       ) : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Freitagsgebet am {0}. Im Kalender ansehen', formatDayLong(nextFriday))} onPress={() => nav.switchTab('calendar')}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' }}><Icon name="prayer" size={20} color={colors.tintInk} /></View>
+          <View style={{ flex: 1 }}>
+            <Text v="bodyLg" style={{ fontWeight: '600' }}>Freitagsgebet</Text>
+            <Text v="small" color={colors.muted}>{tr('{0} · zur Zuhr-Zeit, Khutba laut Aushang', formatDayLong(nextFriday))}</Text>
+          </View>
+          <Icon name="chevron" size={18} color={colors.muted} />
+        </Card>
+      </Pressable>
       {alertsSupported ? (
-        <Text v="small" color={colors.textSoft} style={{ paddingHorizontal: space.lg }}>
+        <Text v="small" color={colors.textSoft} style={{ marginHorizontal: 4 }}>
           Tippe auf die Glocke eines Gebets: Ton, Vibration, lautlos, aus. Die Erinnerungen laufen auf dem Handy, auch ohne Internet.
         </Text>
       ) : <Notice text="Erinnerungen gibt es in der App auf dem Handy, nicht im Browser." />}
-      <Text v="caption" color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: space.lg }}>
+      <Text v="small" color={colors.muted} style={{ marginHorizontal: 4 }}>
         Berechnet nach der Methode der Muslimischen Weltliga für deinen Standort. Kleine Abweichungen zum Gebetsplan der Gemeinde sind möglich; maßgeblich ist der Aushang.
       </Text>
+      {settings.location.source === 'default' ? (
+        <Button label="Standort bestimmen" kind="outline" icon="pin" onPress={() => nav.push({ name: 'location' })} />
+      ) : null}
     </Screen>
   );
 }

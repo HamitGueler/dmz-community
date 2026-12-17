@@ -75,6 +75,31 @@ export function postedTime(iso: string, now: number = Date.now()): string {
   return formatDate(iso);
 }
 
+/**
+ * Zeit an Beitragskarten nach Wahlpunkt A (`theme/choices.ts`). „auto“ (Empfehlung des Entwurfs): heute relativ („vor 2 Std“),
+ * gestern mit Uhrzeit („Gestern, 19:40“), sonst Wochentag und Datum („Mo, 14. Dez“, aus älteren Jahren „14.12.2025“).
+ * „relative“: nur relativ, „datetime“: wie `postedTime`, „off“: leer (die Detailseite nennt die Zeit weiterhin).
+ */
+export function cardTime(iso: string, style: 'auto' | 'relative' | 'datetime' | 'off', now: number = Date.now()): string {
+  if (style === 'off') return '';
+  if (style === 'datetime') return postedTime(iso, now);
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  const key = dayKey(iso);
+  if (style === 'relative') {
+    if (min < 1) return tr('gerade eben');
+    if (min < 60) return tr('vor {0} Min', min);
+    if (key === todayKey(now)) return tr('vor {0} Std', Math.floor(min / 60));
+    if (key === todayKey(now - 24 * 3600_000)) return tr('gestern');
+    return tr('vor {0} Tagen', Math.max(2, Math.round(min / (24 * 60))));
+  }
+  if (key === todayKey(now)) return min < 1 ? tr('gerade eben') : min < 60 ? tr('vor {0} Min', Math.max(0, min)) : tr('vor {0} Std', Math.floor(min / 60));
+  const p = berlinParts(iso);
+  if (key === todayKey(now - 24 * 3600_000)) return tr('Gestern, {0}', `${p2(p.hour)}:${p2(p.minute)}`);
+  if (p.year !== berlinParts(new Date(now).toISOString()).year) return formatDate(iso);
+  return tr('{0}, {1}. {2}', weekdayShort(p.weekday), p.day, tr(MONTHS_SHORT_DE[p.month0]));
+}
+const MONTHS_SHORT_DE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+
 /** Vorleselabel zur Veröffentlichungszeit: „Veröffentlicht am 14.12.2026 um 18:05 Uhr“. */
 export const postedLabel = (iso: string) => tr('Veröffentlicht am {0} um {1} Uhr', formatDate(iso), formatTime(iso));
 
