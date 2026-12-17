@@ -900,4 +900,8 @@ export const TR: Record<string, string> = {
   "Noch keine Gebetszeiten": "Henüz namaz vakti yok",
   "Noch kein Bittgebet": "Henüz dua yok",
   "Überschrift mit ##, fett mit **Text**, Liste mit - am Zeilenanfang, Zitat mit &gt;. Die Vorschau zeigt, wie es aussieht.": "Başlık için ##, kalın için **Metin**, liste için satır başında -, alıntı için &gt;. Önizleme nasıl göründüğünü gösterir.",
+  // Veröffentlichungszeit an Beiträgen
+  "Heute, {0}": "Bugün, {0}",
+  "Gestern, {0}": "Dün, {0}",
+  "Veröffentlicht am {0} um {1} Uhr": "{0} tarihinde saat {1}'de yayınlandı",
 };

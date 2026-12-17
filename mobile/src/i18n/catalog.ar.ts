@@ -900,4 +900,8 @@ export const AR: Record<string, string> = {
   "Noch keine Gebetszeiten": "لا توجد مواقيت صلاة بعد",
   "Noch kein Bittgebet": "لا يوجد دعاء بعد",
   "Überschrift mit ##, fett mit **Text**, Liste mit - am Zeilenanfang, Zitat mit &gt;. Die Vorschau zeigt, wie es aussieht.": "عنوان بـ ##، وخط عريض بـ **نص**، وقائمة بـ - في بداية السطر، واقتباس بـ &gt;. تعرض المعاينة الشكل النهائي.",
+  // Veröffentlichungszeit an Beiträgen
+  "Heute, {0}": "اليوم، {0}",
+  "Gestern, {0}": "أمس، {0}",
+  "Veröffentlicht am {0} um {1} Uhr": "نُشر في {0} الساعة {1}",
 };
