@@ -51,12 +51,12 @@ public static class PollEndpoints
     {
         var g = app.MapGroup("/api");
 
-        // Laufende und beendete Umfragen, neueste zuerst (zeitliche Vergleiche im Speicher wie beim Wiederholen: SQLite kann DateTimeOffset nicht vergleichen).
+        // Laufende und beendete Umfragen, neueste zuerst.
         g.MapGet("/polls", async (ClaimsPrincipal p, AppDb db) =>
         {
             var v = await ViewerAsync(p, db);
-            var list = (await db.Polls.AsNoTracking().Include(x => x.Options).VisibleTo(v.Active).ToListAsync())
-                .OrderByDescending(x => x.PublishedAt).Take(30).ToList();
+            var list = await db.Polls.AsNoTracking().Include(x => x.Options).VisibleTo(v.Active)
+                .OrderByDescending(x => x.PublishedAt).Take(30).ToListAsync();
             return Results.Ok(await ToDtosAsync(db, list, v));
         });
 
@@ -92,14 +92,14 @@ public static class PollEndpoints
         admin.MapGet("/polls", async (ClaimsPrincipal p, AppDb db) =>
         {
             var v = await ViewerAsync(p, db);
-            var list = (await db.Polls.AsNoTracking().Include(x => x.Options).ToListAsync()).OrderByDescending(x => x.PublishedAt).Take(100).ToList();
+            var list = await db.Polls.AsNoTracking().Include(x => x.Options).OrderByDescending(x => x.PublishedAt).Take(100).ToListAsync();
             return Results.Ok(await ToDtosAsync(db, list, v, admin: true));
         });
 
         admin.MapPost("/polls", async (PollInput r, ClaimsPrincipal p, AppDb db, IPushSender push, CancellationToken ct) =>
         {
             var poll = new Poll();
-            if (Apply(poll, r, db) is { } err) return Results.ValidationProblem(err);
+            if (await ApplyAsync(poll, r, db) is { } err) return Results.ValidationProblem(err);
             db.Polls.Add(poll);
             await db.SaveChangesAsync(ct);
             if (r.Notify)
@@ -114,8 +114,8 @@ public static class PollEndpoints
         {
             var poll = await db.Polls.Include(x => x.Options).FirstOrDefaultAsync(x => x.Id == id);
             if (poll is null) return Results.NotFound();
-            if (r.Version != poll.Version) return Results.Json(new { title = "Der Eintrag wurde inzwischen geändert. Bitte neu laden." }, statusCode: StatusCodes.Status409Conflict);
-            if (Apply(poll, r, db) is { } err) return Results.ValidationProblem(err);
+            if (r.Version != poll.Version) return AdminEndpoints.Conflict();
+            if (await ApplyAsync(poll, r, db) is { } err) return Results.ValidationProblem(err);
             poll.Version++;
             await db.SaveChangesAsync();
             return Results.Ok((await ToDtosAsync(db, [poll], await ViewerAsync(p, db), admin: true))[0]);
@@ -132,8 +132,9 @@ public static class PollEndpoints
     }
 
     /// <summary>Prüft und übernimmt die Eingabe. Antworten mit bekannter Id behalten ihre Stimmen; entfernte Antworten verlieren sie.</summary>
-    static Dictionary<string, string[]>? Apply(Poll poll, PollInput r, AppDb db)
+    static async Task<Dictionary<string, string[]>?> ApplyAsync(Poll poll, PollInput r, AppDb db)
     {
+        if (!Enum.IsDefined(r.Visibility)) return AuthEndpoints.Err("visibility", "Unbekannte Sichtbarkeit.");
         var question = r.Question?.Trim();
         if (string.IsNullOrEmpty(question) || question.Length > MaxQuestion) return AuthEndpoints.Err("question", "Bitte eine Frage eingeben (höchstens 200 Zeichen).");
         var description = string.IsNullOrWhiteSpace(r.Description) ? null : r.Description.Trim();
@@ -145,14 +146,14 @@ public static class PollEndpoints
         if (options.Any(o => o.Id is { } oid && poll.Options.All(x => x.Id != oid))) return AuthEndpoints.Err("options", "Eine Antwort gehört nicht zu dieser Umfrage. Bitte neu laden.");
 
         poll.Question = question; poll.Description = description; poll.Visibility = r.Visibility; poll.ShowResults = r.ShowResults;
-        poll.ClosesAt = r.ClosesAt; poll.Closed = r.Closed;
+        poll.ClosesAt = r.ClosesAt?.ToUniversalTime(); poll.Closed = r.Closed;
         var keep = options.Where(o => o.Id is not null).Select(o => o.Id!.Value).ToHashSet();
         foreach (var gone in poll.Options.Where(o => !keep.Contains(o.Id)).ToList()) { poll.Options.Remove(gone); db.PollOptions.Remove(gone); }
         // Wechsel auf Einfachauswahl: Mitglieder mit mehreren Stimmen müssen neu abstimmen.
         if (poll.MultipleChoice && !r.MultipleChoice && poll.Options.Count > 0)
         {
-            var multi = db.PollVotes.Where(x => x.PollId == poll.Id).GroupBy(x => x.UserId).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
-            if (multi.Count > 0) db.PollVotes.RemoveRange(db.PollVotes.Where(x => x.PollId == poll.Id && multi.Contains(x.UserId)));
+            var multi = await db.PollVotes.Where(x => x.PollId == poll.Id).GroupBy(x => x.UserId).Where(g => g.Count() > 1).Select(g => g.Key).ToListAsync();
+            if (multi.Count > 0) db.PollVotes.RemoveRange(await db.PollVotes.Where(x => x.PollId == poll.Id && multi.Contains(x.UserId)).ToListAsync());
         }
         poll.MultipleChoice = r.MultipleChoice;
         for (var i = 0; i < options.Count; i++)

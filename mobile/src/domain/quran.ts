@@ -9,7 +9,7 @@ export type Surah = { n: number; ar: string; tr: string; t: 'meccan' | 'medinan'
 const OPEN_TANWIN: Record<string, string> = { '\u0657': '\u08F0', '\u065E': '\u08F1', '\u0656': '\u08F2' };
 export const normalizeTanwin = (t: string): string => t.replace(/[\u0657\u065E\u0656]/g, (c) => OPEN_TANWIN[c]);
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const RAW: Surah[] = require('../../assets/data/quran-ar.json');
 export const SURAHS: Surah[] = RAW.map((s) => ({ ...s, v: s.v.map(normalizeTanwin) }));
 

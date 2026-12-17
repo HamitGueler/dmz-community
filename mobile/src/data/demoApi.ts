@@ -6,7 +6,7 @@ import { richFromInput } from '../domain/rich';
 import { demoImageUrl } from './demoImages';
 import { challengeInputError, challengeView, entryError, StoredChallenge, StoredEntry } from '../domain/challenges';
 import { isPollClosed, pollInputError, pollView, StoredPoll, StoredVote, voteError } from '../domain/polls';
-import { ChallengeInput, Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PrayerDay, PollInput, Post, Profile, Session, UserRole } from '../domain/types';
+import { ChallengeInput, Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PollInput, Post, Profile, Session, UserRole } from '../domain/types';
 
 /**
  * Demo-Modus (README, Abschnitt 7): Beispieldaten im Speicher, ohne Server. Gleiche Regeln wie das Backend

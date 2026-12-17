@@ -29,7 +29,14 @@ public static class AuthEndpoints
             var user = new User { Email = email, DisplayName = name, Role = UserRole.Member, Status = MemberStatus.Pending };
             user.PasswordHash = hasher.HashPassword(user, r.Password);
             db.Users.Add(user);
-            await db.SaveChangesAsync();
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                // Zwei gleichzeitige Registrierungen mit derselben Adresse: der eindeutige Index entscheidet.
+                db.ChangeTracker.Clear();
+                if (await db.Users.AnyAsync(u => u.Email == email)) return Results.Conflict(new { title = "Diese E-Mail-Adresse ist schon registriert." });
+                throw;
+            }
             return Results.Ok(new SessionDto(AuthSetup.IssueToken(key, user), user.ToDto()));
         });
 
@@ -37,11 +44,21 @@ public static class AuthEndpoints
         {
             var email = AuthSetup.NormalizeEmail(r.Email);
             var user = email is null ? null : await db.Users.FirstOrDefaultAsync(u => u.Email == email);
-            // Gleiche Antwort für unbekannte E-Mail und falsches Passwort.
-            if (user is null || r.Password is null || hasher.VerifyHashedPassword(user, user.PasswordHash, r.Password) == PasswordVerificationResult.Failed)
+            // Gleiche Antwort und gleicher Aufwand für unbekannte E-Mail und falsches Passwort: Auch ohne Konto wird ein Hash geprüft,
+            // damit die Antwortzeit nicht verrät, ob eine Adresse registriert ist.
+            var result = PasswordVerificationResult.Failed;
+            if (r.Password is not null && user is not null) result = hasher.VerifyHashedPassword(user, user.PasswordHash, r.Password);
+            else if (r.Password is not null) hasher.VerifyHashedPassword(DummyUser, DummyHash.Value, r.Password);
+            if (user is null || result == PasswordVerificationResult.Failed)
                 return Results.Json(new { title = "E-Mail oder Passwort stimmt nicht." }, statusCode: StatusCodes.Status401Unauthorized);
             if (user.Status == MemberStatus.Blocked)
                 return Results.Json(new { title = "Dieses Konto ist gesperrt." }, statusCode: StatusCodes.Status403Forbidden);
+            if (result == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                // Hash mit veralteten Parametern: beim erfolgreichen Anmelden still erneuern.
+                user.PasswordHash = hasher.HashPassword(user, r.Password!);
+                await db.SaveChangesAsync();
+            }
             return Results.Ok(new SessionDto(AuthSetup.IssueToken(key, user), user.ToDto()));
         });
 
@@ -52,6 +69,9 @@ public static class AuthEndpoints
             return user is null ? Results.Unauthorized() : Results.Ok(user.ToDto());
         }).RequireAuthorization();
     }
+
+    static readonly User DummyUser = new();
+    static readonly Lazy<string> DummyHash = new(() => new PasswordHasher<User>().HashPassword(DummyUser, Guid.NewGuid().ToString()));
 
     internal static Dictionary<string, string[]> Err(string field, string message) => new() { [field] = [message] };
 }

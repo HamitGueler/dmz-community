@@ -1,5 +1,5 @@
 import { tr } from '../i18n/lang';
-import { hijriOf, HIJRI_MONTHS } from './hijri';
+import { hijriOf } from './hijri';
 import { SpecialDay } from './types';
 
 /**

@@ -1,11 +1,11 @@
 import { DEFAULT_LOCATION, Loc, locFromPlace, validCoords } from './places';
 
+import type { LangPref } from '../i18n/lang';
+
 /** Wie ein Gebet gemeldet wird: aus, lautlos (nur Banner), nur Vibration, Ton, oder Adhan (nur, wenn die App mit Adhan-Aufnahme gebaut wurde). */
 export type AlertMode = 'off' | 'silent' | 'vibrate' | 'sound' | 'adhan';
 export const ALERT_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 export type AlertPrayer = (typeof ALERT_PRAYERS)[number];
-
-import type { LangPref } from '../i18n/lang';
 
 export type Settings = { language: LangPref; location: Loc; alerts: Record<AlertPrayer, AlertMode>; specialDayAlerts: boolean; alertStyle: Exclude<AlertMode, 'off'> };
 export const DEFAULT_SETTINGS: Settings = {

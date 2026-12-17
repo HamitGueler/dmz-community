@@ -19,7 +19,6 @@ import { FeedFilter, feedFilters, canEdit, matchesFilter } from '../domain/rules
 import { dayKey, untilText } from '../domain/time';
 import { Poll, Post, PrayerDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
-import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { ApiError } from '../data/api';
 import { tr } from '../i18n/lang';
@@ -68,7 +67,7 @@ export function StartScreen() {
   const react = useCallback(async (post: Post) => {
     try { await api.toggleReaction(post.id); posts.refresh(); }
     catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); }
-  }, [api, profile, nav, toast, posts]);
+  }, [api, toast, posts]);
 
   const items = (posts.data ?? []).filter((p) => matchesFilter(p, filter));
   const showCampaigns = filter === 'all' || filter === 'donate';

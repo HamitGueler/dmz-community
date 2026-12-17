@@ -8,7 +8,7 @@ import { berlinParts, berlinToIso, daysInMonth, dayKey, firstWeekdayMonday0, for
 import { hijriText } from '../domain/hijri';
 import { Day, specialDaysBetween } from '../domain/specialDays';
 import { Post } from '../domain/types';
-import { radius, space } from '../theme';
+import { radius } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 import { VerseSheet, verseSource } from '../components/VerseSheet';

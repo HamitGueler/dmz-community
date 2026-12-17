@@ -47,6 +47,8 @@ export async function sendMabruk(api: Api, postId: string): Promise<MabrukResult
  * `ready`: erst nach dem Laden der Anmeldung, damit Mitglieder-Beiträge gefunden werden.
  */
 export function useNotificationActions(api: Api, ready: boolean, handlers: { onResult: (r: MabrukResult) => void; onOpen: (link: { postId: string; kind: string | null }) => void }): void {
+  // actionsSupported ist eine Konstante des Moduls (Plattform), die Bedingung ändert sich also nie zwischen zwei Renderings.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   const response = actionsSupported ? Notifications.useLastNotificationResponse() : null;
   const handled = useRef<string | null>(null);
   useEffect(() => {

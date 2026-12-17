@@ -63,7 +63,7 @@ public static class ChallengeEndpoints
         g.MapGet("/challenges", async (ClaimsPrincipal p, AppDb db) =>
         {
             var v = await ViewerAsync(p, db);
-            var list = (await db.Challenges.AsNoTracking().VisibleTo(v.Active).ToListAsync()).OrderByDescending(x => x.PublishedAt).Take(30).ToList();
+            var list = await db.Challenges.AsNoTracking().VisibleTo(v.Active).OrderByDescending(x => x.PublishedAt).Take(30).ToListAsync();
             return Results.Ok(await ToDtosAsync(db, list, v));
         });
 
@@ -123,7 +123,7 @@ public static class ChallengeEndpoints
 
         admin.MapGet("/challenges", async (ClaimsPrincipal p, AppDb db) =>
         {
-            var list = (await db.Challenges.AsNoTracking().ToListAsync()).OrderByDescending(x => x.PublishedAt).Take(100).ToList();
+            var list = await db.Challenges.AsNoTracking().OrderByDescending(x => x.PublishedAt).Take(100).ToListAsync();
             return Results.Ok(await ToDtosAsync(db, list, await ViewerAsync(p, db)));
         });
 
@@ -143,7 +143,7 @@ public static class ChallengeEndpoints
         {
             var c = await db.Challenges.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (c is null) return Results.NotFound();
-            if (r.Version != c.Version) return Results.Json(new { title = "Der Eintrag wurde inzwischen geändert. Bitte neu laden." }, statusCode: StatusCodes.Status409Conflict);
+            if (r.Version != c.Version) return AdminEndpoints.Conflict();
             if (!c.Draft && r.Draft) return Results.Conflict(new { title = "Eine veröffentlichte Challenge kann kein Entwurf mehr werden." });
             if (Apply(c, r) is { } err) return Results.ValidationProblem(err);
             var publishing = c.Draft && !r.Draft;
@@ -202,6 +202,7 @@ public static class ChallengeEndpoints
     /// <summary>Prüft und übernimmt die Eingabe. Einträge bleiben bei jeder Änderung erhalten.</summary>
     static Dictionary<string, string[]>? Apply(Challenge c, ChallengeInput r)
     {
+        if (!Enum.IsDefined(r.Visibility)) return AuthEndpoints.Err("visibility", "Unbekannte Sichtbarkeit.");
         var title = r.Title?.Trim();
         if (string.IsNullOrEmpty(title) || title.Length > MaxTitle) return AuthEndpoints.Err("title", "Bitte einen Titel eingeben (höchstens 120 Zeichen).");
         var description = string.IsNullOrWhiteSpace(r.Description) ? null : r.Description.Trim();
@@ -209,10 +210,10 @@ public static class ChallengeEndpoints
         var unit = r.Unit?.Trim();
         if (string.IsNullOrEmpty(unit) || unit.Length > MaxUnit) return AuthEndpoints.Err("unit", "Bitte eine Einheit eingeben, z. B. Seiten (höchstens 30 Zeichen).");
         if (r.Goal is < 1 or > MaxGoal) return AuthEndpoints.Err("goal", "Bitte ein Ziel von 1 bis 10.000.000 eingeben.");
-        var starts = r.StartsAt ?? (c.Title == "" ? DateTimeOffset.UtcNow : c.StartsAt);
+        var starts = r.StartsAt?.ToUniversalTime() ?? (c.Title == "" ? DateTimeOffset.UtcNow : c.StartsAt);
         if (r.EndsAt <= starts) return AuthEndpoints.Err("endsAt", "Das Ende muss nach dem Beginn liegen.");
         if (r.EndsAt - starts > TimeSpan.FromDays(MaxDays)) return AuthEndpoints.Err("endsAt", "Eine Challenge darf höchstens ein Jahr dauern.");
-        c.Title = title; c.Description = description; c.Unit = unit; c.Goal = r.Goal; c.StartsAt = starts; c.EndsAt = r.EndsAt;
+        c.Title = title; c.Description = description; c.Unit = unit; c.Goal = r.Goal; c.StartsAt = starts; c.EndsAt = r.EndsAt.ToUniversalTime();
         c.Visibility = r.Visibility; c.Counter = r.Counter; c.NotifyOnGoal = r.NotifyOnGoal;
         return null;
     }

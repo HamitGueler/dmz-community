@@ -37,10 +37,11 @@ export function EditorScreen({ title, dirty, children, footer, error }: { title:
   const keyboard = useKeyboardOpen();
   const [ask, setAsk] = useState(false);
 
+  const { setBackGuard } = nav;
   useEffect(() => {
-    nav.setBackGuard(dirty ? () => { setAsk(true); return true; } : null);
-    return () => nav.setBackGuard(null);
-  }, [dirty, nav.setBackGuard]);
+    setBackGuard(dirty ? () => { setAsk(true); return true; } : null);
+    return () => setBackGuard(null);
+  }, [dirty, setBackGuard]);
 
   const back = () => (dirty ? setAsk(true) : nav.pop());
 

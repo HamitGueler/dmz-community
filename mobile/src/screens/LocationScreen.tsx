@@ -32,7 +32,7 @@ export function LocationScreen() {
 
   const choose = (loc: Loc) => { update((s) => ({ ...s, location: loc })); toast.notify(tr('Standort: {0}', loc.name)); nav.pop(); };
 
-  const useGps = async () => {
+  const applyGps = async () => {
     setError(null); setBusy('gps');
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
@@ -64,7 +64,7 @@ export function LocationScreen() {
         <Text v="h3">{settings.location.name}</Text>
         <Text v="caption" color={colors.muted}>{settings.location.source === 'gps' ? 'Vom Handy ermittelt' : settings.location.source === 'manual' ? 'Selbst gewählt' : 'Berliner Bezirk'}</Text>
       </Card>
-      <Button label="Aktuellen Standort verwenden" icon="pin" busy={busy === 'gps'} onPress={() => void useGps()} />
+      <Button label="Aktuellen Standort verwenden" icon="pin" busy={busy === 'gps'} onPress={() => void applyGps()} />
       <InlineError message={error} />
       <View style={{ gap: 10 }}>
         <SectionTitle>Oder Ort suchen</SectionTitle>

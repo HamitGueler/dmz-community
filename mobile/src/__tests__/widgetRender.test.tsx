@@ -5,7 +5,7 @@ import { prayerDay } from '../domain/prayerCalc';
 import { EMPTY_RICH } from '../domain/types';
 import { renderWidget, WIDGET_NAMES } from '../widgets/Widgets';
 
-// Nicht öffentlich exportiert; dieselbe Funktion nutzt die Bibliothek vor dem Zeichnen auf dem Handy.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Nicht öffentlich exportiert; dieselbe Funktion nutzt die Bibliothek vor dem Zeichnen auf dem Handy.
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree') as { buildWidgetTree: (el: React.JSX.Element) => unknown };
 
 type Tree = { type: string; props: Record<string, unknown>; children?: Tree[] };

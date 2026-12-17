@@ -19,9 +19,6 @@ export const PLACES: Place[] = [
 
 export const placeById = (id: string | null | undefined): Place => PLACES.find((p) => p.id === id) ?? PLACES[0];
 
-/** Kaaba in Mekka. */
-const KAABA = { lat: 21.4225, lon: 39.8262 };
-
 export type Loc = { name: string; lat: number; lon: number; source: 'gps' | 'manual' | 'preset' };
 export const validCoords = (lat: unknown, lon: unknown): boolean => typeof lat === 'number' && typeof lon === 'number' && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && Number.isFinite(lat) && Number.isFinite(lon);
 export const locFromPlace = (id: string | null | undefined): Loc => { const p = placeById(id); return { name: `${p.name}, Berlin`, lat: p.lat, lon: p.lon, source: 'preset' }; };
