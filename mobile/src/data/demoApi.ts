@@ -4,7 +4,9 @@ import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { berlinToIso, berlinParts, dayKey } from '../domain/time';
 import { richFromInput } from '../domain/rich';
 import { demoImageUrl } from './demoImages';
-import { Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PrayerDay, Post, Profile, Session, UserRole } from '../domain/types';
+import { challengeInputError, challengeView, entryError, StoredChallenge, StoredEntry } from '../domain/challenges';
+import { isPollClosed, pollInputError, pollView, StoredPoll, StoredVote, voteError } from '../domain/polls';
+import { ChallengeInput, Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PrayerDay, PollInput, Post, Profile, Session, UserRole } from '../domain/types';
 
 /**
  * Demo-Modus (README, Abschnitt 7): Beispieldaten im Speicher, ohne Server. Gleiche Regeln wie das Backend
@@ -59,6 +61,73 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     { ...base, id: 'p5', kind: 'event', title: 'Koranunterricht für Kinder', body: '', visibility: 'members', publishedAt: iso(-1500), startsAt: at(1, 10, 0), endsAt: at(1, 12, 0), place: 'Raum 2', category: 'Unterricht' },
     { ...base, id: 'p6', kind: 'condolence', title: 'Unser Gemeindemitglied Mehmet Demir ist verstorben.', body: 'Totengebet (Dschanaza): nach dem Zuhr-Gebet\nOrt: Gemeinde-Moschee, danach Beisetzung', visibility: 'public', publishedAt: iso(-2000), reactionCount: 41 },
   ];
+  // Umfragen mit Stimmen anderer (erfundener) Mitglieder, damit das Ergebnis etwas zeigt.
+  const polls: StoredPoll[] = [
+    { id: 'poll1', question: 'Welcher Abend passt euch für den Tafsir-Kreis?', description: 'Ab Januar treffen wir uns einmal pro Woche nach dem Ischa-Gebet. Mehrere Antworten sind möglich.', visibility: 'members', multipleChoice: true, showResults: true,
+      closesAt: iso(10 * 1440), closedManually: false, publishedAt: iso(-30), version: 1,
+      options: [{ id: 'po1', text: 'Montag' }, { id: 'po2', text: 'Mittwoch' }, { id: 'po3', text: 'Donnerstag' }, { id: 'po4', text: 'Samstag' }] },
+    { id: 'poll2', question: 'Welches Thema wünscht ihr euch für den nächsten Freitagsvortrag?', description: null, visibility: 'public', multipleChoice: false, showResults: true,
+      closesAt: null, closedManually: false, publishedAt: iso(-150), version: 1,
+      options: [{ id: 'po5', text: 'Geduld in schweren Zeiten' }, { id: 'po6', text: 'Rechte der Nachbarn' }, { id: 'po7', text: 'Die Prophetengeschichten für Kinder' }] },
+  ];
+  const votes: StoredVote[] = [
+    ...['x1', 'x2', 'x3', 'x4', 'x5'].map((u) => ({ pollId: 'poll1', optionId: 'po2', userId: u })),
+    ...['x1', 'x3', 'x6'].map((u) => ({ pollId: 'poll1', optionId: 'po3', userId: u })),
+    { pollId: 'poll1', optionId: 'po1', userId: 'x7' },
+    ...['x1', 'x2', 'x3', 'x4'].map((u) => ({ pollId: 'poll2', optionId: 'po5', userId: u })),
+    ...['x5', 'x6', 'x7', 'x8', 'x9', 'x10'].map((u) => ({ pollId: 'poll2', optionId: 'po6', userId: u })),
+    ...['x11', 'x12'].map((u) => ({ pollId: 'poll2', optionId: 'po7', userId: u })),
+  ];
+  const pollViewer = () => { const v = viewer(); const active = v?.status === 'active'; return { id: active ? v!.id : null, active, staff: active && (v!.role === 'admin' || v!.role === 'editor') }; };
+  const visiblePolls = () => polls.filter((x) => canSee(x.visibility, viewer()));
+  const applyPoll = (poll: StoredPoll, i: PollInput) => {
+    const err = pollInputError(i);
+    if (err) throw new ApiError(err, 400);
+    const options = i.options.map((o) => ({ id: o.id, text: o.text.trim() })).filter((o) => o.text);
+    if (options.some((o) => o.id && !poll.options.some((x) => x.id === o.id))) throw new ApiError('Eine Antwort gehört nicht zu dieser Umfrage. Bitte neu laden.', 400);
+    const keep = new Set(options.map((o) => o.id).filter(Boolean));
+    for (let k = votes.length - 1; k >= 0; k--) if (votes[k].pollId === poll.id && !keep.has(votes[k].optionId)) votes.splice(k, 1);
+    if (poll.multipleChoice && !i.multipleChoice) {
+      const counts = new Map<string, number>();
+      votes.filter((v) => v.pollId === poll.id).forEach((v) => counts.set(v.userId, (counts.get(v.userId) ?? 0) + 1));
+      for (let k = votes.length - 1; k >= 0; k--) if (votes[k].pollId === poll.id && (counts.get(votes[k].userId) ?? 0) > 1) votes.splice(k, 1);
+    }
+    Object.assign(poll, { question: i.question.trim(), description: i.description?.trim() || null, visibility: i.visibility, multipleChoice: i.multipleChoice, showResults: i.showResults,
+      closesAt: i.closesAt, closedManually: i.closed, options: options.map((o) => ({ id: o.id ?? id(), text: o.text })) });
+  };
+  // Gemeinde-Challenges mit Einträgen anderer (erfundener) Mitglieder; eine läuft, eine ist kurz vor dem Ziel.
+  const challenges: StoredChallenge[] = [
+    { id: 'ch1', title: 'Gemeinsam 1.000 Seiten Koran', description: 'Jede gelesene Seite zählt. Trag ein, wie viele Seiten du gelesen hast, so oft du magst.', unit: 'Seiten', goal: 1000,
+      startsAt: iso(-6 * 1440), endsAt: iso(15 * 1440), visibility: 'public', counter: false, notifyOnGoal: true, goalReachedAt: null, draft: false, publishedAt: iso(-6 * 1440), version: 1 },
+    { id: 'ch2', title: 'Gemeinsam 10.000 Dhikr', description: 'SubhanAllah, Alhamdulillah, Allahu akbar: zähle mit dem Tippzähler und trag ein.', unit: 'Dhikr', goal: 10000,
+      startsAt: iso(-10 * 1440), endsAt: iso(4 * 1440), visibility: 'members', counter: true, notifyOnGoal: true, goalReachedAt: null, draft: false, publishedAt: iso(-10 * 1440), version: 1 },
+  ];
+  const entries: StoredEntry[] = [
+    ...Array.from({ length: 23 }, (_, k) => ({ id: `ce${k}`, challengeId: 'ch1', userId: `x${k % 17}`, amount: [5, 10, 20, 30, 40][k % 5], at: iso(-(k + 1) * 300) })),
+    ...Array.from({ length: 31 }, (_, k) => ({ id: `cd${k}`, challengeId: 'ch2', userId: `x${k % 21}`, amount: [100, 300, 33, 500][k % 4], at: iso(-(k + 1) * 200) })),
+  ];
+  const challengeViewer = () => { const v = viewer(); const active = v?.status === 'active'; return { id: active ? v!.id : null, active }; };
+  const visibleChallenges = () => challenges.filter((c) => !c.draft && canSee(c.visibility, viewer()));
+  const runningChallenge = (cid: string) => {
+    const v = challengeViewer();
+    if (!v.id) throw new ApiError('Mitmachen können nur angemeldete, aktive Mitglieder.', 403);
+    const c = visibleChallenges().find((x) => x.id === cid);
+    if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+    const state = challengeView(c, [], v, now()).state;
+    if (state !== 'running') throw new ApiError(state === 'upcoming' ? 'Die Challenge hat noch nicht begonnen.' : 'Die Challenge ist beendet.', 409);
+    return { c, v };
+  };
+  /** Wie im Backend: Ziel einmal als erreicht markieren. */
+  const markGoal = (c: StoredChallenge) => {
+    if (c.goalReachedAt) return;
+    if (entries.filter((e) => e.challengeId === c.id).reduce((n, e) => n + e.amount, 0) >= c.goal) c.goalReachedAt = iso(0);
+  };
+  const applyChallenge = (c: StoredChallenge, i: ChallengeInput, isNew: boolean) => {
+    const err = challengeInputError(i, now());
+    if (err) throw new ApiError(err, 400);
+    Object.assign(c, { title: i.title.trim(), description: i.description?.trim() || null, unit: i.unit.trim(), goal: i.goal, startsAt: i.startsAt ?? (isNew ? iso(0) : c.startsAt),
+      endsAt: i.endsAt, visibility: i.visibility, counter: i.counter, notifyOnGoal: i.notifyOnGoal });
+  };
   const reacted = new Set<string>();
   const errorLog: ErrorEntry[] = [];
   /** Wie im Backend: Stand und Anzahl pflegt die Redaktion in der Aktion (`reported*`), Einzelspenden kommen hinzu. */
@@ -102,7 +171,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     if (!(v.role === 'admin' && v.status === 'active')) throw new ApiError('Dafür fehlt die Berechtigung.', 403);
     return v;
   };
-  const visible = () => { const v = viewer(); return posts.filter((x) => canSee(x.visibility, v)).map((x) => ({ ...x, reacted: reacted.has(x.id) })); };
+  const visible = () => { const v = viewer(); return posts.filter((x) => !x.draft && canSee(x.visibility, v)).map((x) => ({ ...x, reacted: reacted.has(x.id) })); };
   const session = (u: DemoUser): Session => ({ token: `demo-token-${u.id}`, profile: strip(u) });
   const stale = () => new ApiError('Der Eintrag wurde inzwischen geändert. Bitte neu laden.', 409);
 
@@ -114,13 +183,52 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       // Wie im Backend: ohne Anmeldung möglich, aber nur bei Beiträgen, die der Betrachter sehen darf.
       const v = viewer();
       const post = posts.find((x) => x.id === pid);
-      if (!post || !canSee(post.visibility, v)) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      if (!post || post.draft || !canSee(post.visibility, v)) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
       if (reacted.delete(pid)) post.reactionCount--; else { reacted.add(pid); post.reactionCount++; }
       return { reacted: reacted.has(pid), count: post.reactionCount };
     },
     campaigns: async () => campaigns.filter((c) => c.active).map(withTotals),
     post: async (pid) => { const x = visible().find((p) => p.id === pid); if (!x) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return x; },
     campaign: async (cid) => { const c = campaigns.find((x) => x.id === cid && x.active); if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return withTotals(c); },
+    polls: async () => visiblePolls().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((x) => pollView(x, votes, pollViewer(), now())),
+    poll: async (pid) => { const x = visiblePolls().find((p) => p.id === pid); if (!x) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return pollView(x, votes, pollViewer(), now()); },
+    vote: async (pid, optionIds) => {
+      const v = pollViewer();
+      if (!v.id) throw new ApiError('Abstimmen können nur angemeldete, aktive Mitglieder.', 403);
+      const poll = visiblePolls().find((p) => p.id === pid);
+      if (!poll) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      if (isPollClosed(poll, now())) throw new ApiError('Die Umfrage ist beendet.', 409);
+      const chosen = Array.from(new Set(optionIds));
+      const err = voteError(poll, chosen);
+      if (err) throw new ApiError(err, 400);
+      for (let k = votes.length - 1; k >= 0; k--) if (votes[k].pollId === pid && votes[k].userId === v.id) votes.splice(k, 1);
+      chosen.forEach((o) => votes.push({ pollId: pid, optionId: o, userId: v.id! }));
+      return pollView(poll, votes, v, now());
+    },
+    challenges: async () => visibleChallenges().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((c) => challengeView(c, entries, challengeViewer(), now())),
+    challenge: async (cid) => { const c = visibleChallenges().find((x) => x.id === cid); if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return challengeView(c, entries, challengeViewer(), now()); },
+    addEntry: async (cid, amount) => {
+      const { c, v } = runningChallenge(cid);
+      const err = entryError(amount); if (err) throw new ApiError(err, 400);
+      entries.push({ id: id(), challengeId: cid, userId: v.id!, amount, at: new Date(now() + entries.length).toISOString() });
+      markGoal(c);
+      return challengeView(c, entries, v, now());
+    },
+    updateEntry: async (cid, eid, amount) => {
+      const { c, v } = runningChallenge(cid);
+      const e = entries.find((x) => x.id === eid && x.challengeId === cid && x.userId === v.id);
+      if (!e) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      const err = entryError(amount); if (err) throw new ApiError(err, 400);
+      e.amount = amount; markGoal(c);
+      return challengeView(c, entries, v, now());
+    },
+    deleteEntry: async (cid, eid) => {
+      const { c, v } = runningChallenge(cid);
+      const ix = entries.findIndex((x) => x.id === eid && x.challengeId === cid && x.userId === v.id);
+      if (ix < 0) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      entries.splice(ix, 1);
+      return challengeView(c, entries, v, now());
+    },
     imageUrl: demoImageUrl,
     reportError: async (message, detail, screen) => { errorLog.unshift({ id: id(), at: iso(0), source: 'app', message, detail: detail ?? null, where: screen ?? null }); },
     prayerTimes: async (d, at) => localPrayerTimes(d || dayKey(new Date(now()).toISOString()), at),
@@ -142,19 +250,22 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     me: async () => { const v = viewer(); if (!v) throw new ApiError('Bitte melde dich an.', 401); return users.map(strip).find((x) => x.id === v.id)!; },
     registerDevice: async () => undefined,
     admin: {
-      summary: async () => { requireAdmin(); return { members: users.filter((u) => u.status === 'active').length, pending: users.filter((u) => u.status === 'pending').length, posts: posts.length, campaigns: campaigns.filter((c) => c.active).length }; },
+      summary: async () => { requireAdmin(); return { members: users.filter((u) => u.status === 'active').length, pending: users.filter((u) => u.status === 'pending').length, posts: posts.filter((x) => !x.draft).length, campaigns: campaigns.filter((c) => c.active).length }; },
       posts: async () => { requireAdmin(); return [...posts].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)); },
-      createPost: async (i) => { requireAdmin(); const post: Post = { ...base, id: id(), kind: i.kind, title: i.title, body: i.body, visibility: i.visibility, publishedAt: iso(0), startsAt: i.kind === 'event' ? i.startsAt : null, endsAt: i.kind === 'event' ? i.endsAt : null, place: i.place, category: i.category, rich: richFromInput(i.rich) }; posts.unshift(post); return post; },
+      createPost: async (i) => { requireAdmin(); const post: Post = { ...base, id: id(), draft: !!i.draft, kind: i.kind, title: i.title, body: i.body, visibility: i.visibility, publishedAt: iso(0), startsAt: i.kind === 'event' ? i.startsAt : null, endsAt: i.kind === 'event' ? i.endsAt : null, place: i.place, category: i.category, rich: richFromInput(i.rich) }; posts.unshift(post); return post; },
       updatePost: async (pid, i) => {
         requireAdmin(); const post = posts.find((x) => x.id === pid);
         if (!post) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
         if (i.version !== post.version) throw stale();
-        Object.assign(post, { kind: i.kind, title: i.title, body: i.body, visibility: i.visibility, place: i.place, category: i.category, startsAt: i.kind === 'event' ? i.startsAt : null, endsAt: i.kind === 'event' ? i.endsAt : null, rich: richFromInput(i.rich), version: post.version + 1 });
+        // Entwurf veröffentlichen: neues Veröffentlichungsdatum (wie das Backend).
+        if (post.draft && !i.draft) post.publishedAt = iso(0);
+        Object.assign(post, { draft: !!i.draft, kind: i.kind, title: i.title, body: i.body, visibility: i.visibility, place: i.place, category: i.category, startsAt: i.kind === 'event' ? i.startsAt : null, endsAt: i.kind === 'event' ? i.endsAt : null, rich: richFromInput(i.rich), version: post.version + 1 });
         return post;
       },
       republishPost: async (pid) => {
         requireAdmin(); const post = posts.find((x) => x.id === pid);
         if (!post) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+        if (post.draft) throw new ApiError('Ein Entwurf ist noch nicht veröffentlicht.', 409);
         post.publishedAt = iso(0); post.version++; return post;
       },
       republishCampaign: async (cid) => {
@@ -163,6 +274,48 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
         c.publishedAt = iso(0); c.version++; return withTotals(c);
       },
       uploadImage: async () => { throw new ApiError('Bilder lassen sich nur mit einem Server hochladen.', 400); },
+      polls: async () => { requireAdmin(); return [...polls].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((x) => pollView(x, votes, pollViewer(), now(), true)); },
+      createPoll: async (i) => {
+        requireAdmin();
+        const poll: StoredPoll = { id: id(), question: '', description: null, visibility: 'public', multipleChoice: false, showResults: true, closesAt: null, closedManually: false, publishedAt: iso(0), version: 1, options: [] };
+        applyPoll(poll, { ...i, options: i.options.map((o) => ({ ...o, id: null })) }); polls.unshift(poll);
+        return pollView(poll, votes, pollViewer(), now(), true);
+      },
+      updatePoll: async (pid, i) => {
+        requireAdmin(); const poll = polls.find((x) => x.id === pid);
+        if (!poll) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+        if (i.version !== poll.version) throw stale();
+        applyPoll(poll, i); poll.version++;
+        return pollView(poll, votes, pollViewer(), now(), true);
+      },
+      deletePoll: async (pid) => {
+        requireAdmin(); const ix = polls.findIndex((x) => x.id === pid);
+        if (ix >= 0) { polls.splice(ix, 1); for (let k = votes.length - 1; k >= 0; k--) if (votes[k].pollId === pid) votes.splice(k, 1); }
+      },
+      challenges: async () => { requireAdmin(); return [...challenges].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((c) => challengeView(c, entries, challengeViewer(), now())); },
+      createChallenge: async (i) => {
+        requireAdmin();
+        const c: StoredChallenge = { id: id(), title: '', description: null, unit: '', goal: 1, startsAt: iso(0), endsAt: iso(1), visibility: 'public', counter: false, notifyOnGoal: false,
+          goalReachedAt: null, draft: i.draft, publishedAt: iso(0), version: 1 };
+        applyChallenge(c, i, true); challenges.unshift(c);
+        return challengeView(c, entries, challengeViewer(), now());
+      },
+      updateChallenge: async (cid, i) => {
+        requireAdmin(); const c = challenges.find((x) => x.id === cid);
+        if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+        if (i.version !== c.version) throw stale();
+        if (!c.draft && i.draft) throw new ApiError('Eine veröffentlichte Challenge kann kein Entwurf mehr werden.', 409);
+        applyChallenge(c, i, false);
+        if (c.draft && !i.draft) c.publishedAt = iso(0);
+        c.draft = i.draft;
+        if (c.goalReachedAt && entries.filter((e) => e.challengeId === c.id).reduce((n, e) => n + e.amount, 0) < c.goal) c.goalReachedAt = null;
+        c.version++;
+        return challengeView(c, entries, challengeViewer(), now());
+      },
+      deleteChallenge: async (cid) => {
+        requireAdmin(); const ix = challenges.findIndex((x) => x.id === cid);
+        if (ix >= 0) { challenges.splice(ix, 1); for (let k = entries.length - 1; k >= 0; k--) if (entries[k].challengeId === cid) entries.splice(k, 1); }
+      },
       errors: async () => { requireAdmin(); return [...errorLog]; },
       clearErrors: async () => { requireAdmin(); errorLog.length = 0; },
       deletePost: async (pid) => { requireAdmin(); const ix = posts.findIndex((x) => x.id === pid); if (ix >= 0) posts.splice(ix, 1); },

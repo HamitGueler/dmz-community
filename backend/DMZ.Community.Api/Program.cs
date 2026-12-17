@@ -50,6 +50,8 @@ app.MapAuthEndpoints();
 app.MapContentEndpoints();
 app.MapAdminEndpoints();
 app.MapMediaEndpoints();
+app.MapPollEndpoints();
+app.MapChallengeEndpoints();
 if (app.Environment.IsEnvironment("Testing")) app.MapGet("/api/_test/boom", () => { throw new InvalidOperationException("Testfehler"); });
 app.Run();
 

@@ -1,7 +1,7 @@
 import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
-import { Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 type Opts = { baseUrl: string; getToken: () => string | null; onUnauthorized?: () => void };
 
@@ -48,6 +48,14 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
     campaigns: () => get<Campaign[]>('/api/campaigns'),
     post: (id) => get<Post>(`/api/posts/${id}`),
     campaign: (id) => get<Campaign>(`/api/campaigns/${id}`),
+    polls: () => get<Poll[]>('/api/polls'),
+    poll: (id) => get<Poll>(`/api/polls/${id}`),
+    vote: (id, optionIds) => send('PUT', `/api/polls/${id}/vote`, { optionIds }),
+    challenges: () => get<Challenge[]>('/api/challenges'),
+    challenge: (id) => get<Challenge>(`/api/challenges/${id}`),
+    addEntry: (id, amount) => send('POST', `/api/challenges/${id}/entries`, { amount }),
+    updateEntry: (id, entryId, amount) => send('PUT', `/api/challenges/${id}/entries/${entryId}`, { amount }),
+    deleteEntry: (id, entryId) => send('DELETE', `/api/challenges/${id}/entries/${entryId}`),
     imageUrl: (id) => `${baseUrl}/api/images/${id}`,
     reportError: async (message, detail, screen) => {
       try { await call<void>('POST', '/api/client-errors', { message, detail, screen }, false); } catch { /* Meldung des Fehlers darf nie selbst stören */ }
@@ -79,6 +87,14 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
         if (!res.ok) throw await toError(res);
         return ((await res.json()) as { id: string }).id;
       },
+      polls: () => get<Poll[]>('/api/admin/polls'),
+      createPoll: (i: PollInput) => send('POST', '/api/admin/polls', i),
+      updatePoll: (id, i: PollInput) => send('PUT', `/api/admin/polls/${id}`, i),
+      deletePoll: (id) => send('DELETE', `/api/admin/polls/${id}`),
+      challenges: () => get<Challenge[]>('/api/admin/challenges'),
+      createChallenge: (i: ChallengeInput) => send('POST', '/api/admin/challenges', i),
+      updateChallenge: (id, i: ChallengeInput) => send('PUT', `/api/admin/challenges/${id}`, i),
+      deleteChallenge: (id) => send('DELETE', `/api/admin/challenges/${id}`),
       errors: () => get<ErrorEntry[]>('/api/admin/errors'),
       clearErrors: () => send('DELETE', '/api/admin/errors'),
       campaigns: () => get<Campaign[]>('/api/admin/campaigns'),

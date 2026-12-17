@@ -8,7 +8,7 @@ import { Button, Card, ErrorState, Loading, Text } from '../components/ui';
 import { useDuaAudio } from '../data/duaAudio';
 import { verseTranslations } from '../data/quranApi';
 import { useQuranSettings } from '../data/quranSettings';
-import { cutTranslation, Dua, duaSource, DUAS, segmentArabic, segmentIsPartial } from '../domain/duas';
+import { Dua, duaTranslation, DUA_CATEGORIES, DuaCategory, duaSource, DUAS, duasIn, segmentArabic } from '../domain/duas';
 import { parseRef, quranCredits } from '../domain/quran';
 import { arabicDigits } from '../domain/quranPages';
 import { fontFamily, reciterName, translationInfo } from '../domain/quranSettings';
@@ -32,19 +32,22 @@ function refRange(d: Dua): string {
 }
 
 /** Ein Bittgebet: Arabisch in Schrift und Größe der Leseeinstellungen, Umschrift, Übersetzung, Quelle, Audio, voriges und nächstes Gebet. */
-export function DuaScreen({ id }: { id: string }) {
+export function DuaScreen({ id, cat }: { id: string; cat?: DuaCategory }) {
   const { colors } = useTheme();
   const nav = useNav();
   const [currentId, setCurrentId] = useState(id);
-  const index = DUAS.findIndex((d) => d.id === currentId);
-  const dua = DUAS[index];
+  // Voriges/Nächstes innerhalb des Themas, aus dem das Gebet geöffnet wurde.
+  const list = useMemo(() => { const l = cat ? duasIn(cat) : DUAS; return l.some((d) => d.id === id) ? l : DUAS; }, [cat, id]);
+  const catLabel = cat && list !== DUAS ? DUA_CATEGORIES.find((c) => c.id === cat)?.label : undefined;
+  const index = list.findIndex((d) => d.id === currentId);
+  const dua = list[index];
   return (
     <Screen header={
-      <HeaderBand onBack={nav.pop} backLabel={tr('Bittgebete')}>
+      <HeaderBand onBack={nav.pop} backLabel={tr('Zurück zu den Bittgebeten')}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <View style={{ flex: 1 }}>
             <Text v="h1" color={colors.onHeader} accessibilityRole="header" style={{ fontWeight: '700' }}>{dua ? tr(dua.title) : tr('Bittgebet')}</Text>
-            {dua ? <Text v="caption" color={colors.onHeaderSoft}>{tr('Bittgebet {0} von {1}', index + 1, DUAS.length)}</Text> : null}
+            {dua ? <Text v="caption" color={colors.onHeaderSoft}>{tr('Bittgebet {0} von {1}', index + 1, list.length)}{catLabel ? ` · ${tr(catLabel)}` : ''}</Text> : null}
           </View>
           <ReadingSettingsButton />
         </View>
@@ -55,12 +58,12 @@ export function DuaScreen({ id }: { id: string }) {
           <DuaDetail key={dua.id} dua={dua} />
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <View style={{ flex: 1 }}>
-              <Button label={tr('Voriges')} kind="outline" disabled={index <= 0} accessibilityLabel={index > 0 ? tr('Voriges Bittgebet: {0}', tr(DUAS[index - 1].title)) : tr('Kein voriges Bittgebet')}
-                onPress={() => setCurrentId(DUAS[index - 1].id)} />
+              <Button label={tr('Voriges')} kind="outline" disabled={index <= 0} accessibilityLabel={index > 0 ? tr('Voriges Bittgebet: {0}', tr(list[index - 1].title)) : tr('Kein voriges Bittgebet')}
+                onPress={() => setCurrentId(list[index - 1].id)} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label={tr('Nächstes')} kind="outline" disabled={index >= DUAS.length - 1} accessibilityLabel={index < DUAS.length - 1 ? tr('Nächstes Bittgebet: {0}', tr(DUAS[index + 1].title)) : tr('Kein nächstes Bittgebet')}
-                onPress={() => setCurrentId(DUAS[index + 1].id)} />
+              <Button label={tr('Nächstes')} kind="outline" disabled={index >= list.length - 1} accessibilityLabel={index < list.length - 1 ? tr('Nächstes Bittgebet: {0}', tr(list[index + 1].title)) : tr('Kein nächstes Bittgebet')}
+                onPress={() => setCurrentId(list[index + 1].id)} />
             </View>
           </View>
         </>
@@ -90,26 +93,16 @@ function DuaDetail({ dua }: { dua: Dua }) {
   }, [keys, settings.translation, none, tick]);
 
   const lang = info.lang || 'de';
-  const parts: { text: string; exact: boolean }[] = [];
-  if (data) {
-    let prevRaw = '';
-    for (const s of dua.segments) {
-      const raw = data[s.ref] ?? '';
-      if (!raw || raw === prevRaw) continue; // manche Übersetzungen fassen mehrere Verse in einem Text zusammen
-      prevRaw = raw;
-      parts.push(cutTranslation(raw, lang, (s.from ?? 1) > 1, dua.end?.[lang]));
-    }
-  }
+  const cut = data ? duaTranslation(dua, data, lang) : null;
   const size = settings.size;
-  const audio = useDuaAudio(keys, settings.reciter);
-  const partial = dua.segments.some(segmentIsPartial);
-  const active = !!audio.current;
+  const audio = useDuaAudio(dua.segments, settings.reciter);
+  const active = audio.index !== null;
 
   return (
     <>
       <Card style={{ gap: 10 }}>
         {fonts.ready ? (
-          <Text style={{ fontFamily: fontFamily(settings.font), fontSize: size, lineHeight: Math.round(size * 1.9), textAlign: 'right', writingDirection: 'rtl' }}>{duaArabic(dua)}</Text>
+          <DuaArabic dua={dua} family={fontFamily(settings.font)} size={size} index={audio.index} word={audio.word} />
         ) : <Loading />}
         <Text v="small" color={colors.muted} style={{ fontStyle: 'italic' }}>{dua.translit}</Text>
         <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 8 }}>
@@ -118,8 +111,8 @@ function DuaDetail({ dua }: { dua: Dua }) {
             : !data ? <Loading />
             : (
               <>
-                <Text v="bodyLg">{parts.map((p) => p.text).join(' ')}</Text>
-                {parts.some((p) => !p.exact) ? <Text v="caption" color={colors.muted}>{tr('Hinweis: Hier steht die Übersetzung des ganzen Verses.')}</Text> : null}
+                <Text v="bodyLg">{cut?.text}</Text>
+                {cut && !cut.exact ? <Text v="caption" color={colors.muted}>{tr('Hinweis: Hier steht die Übersetzung des ganzen Verses.')}</Text> : null}
               </>
             )}
         </View>
@@ -144,7 +137,7 @@ function DuaDetail({ dua }: { dua: Dua }) {
             </Pressable>
           ) : null}
         </View>
-        {partial ? <Text v="caption" color={colors.muted}>{tr('Audio: ganze Verse {0}', refRange(dua))}</Text> : null}
+        {!audio.exact ? <Text v="caption" color={colors.muted}>{tr('Audio: ganze Verse {0}', refRange(dua))}</Text> : null}
         {audio.error ? <ErrorState message={audio.error} onRetry={audio.play} /> : null}
       </Card>
 
@@ -152,5 +145,32 @@ function DuaDetail({ dua }: { dua: Dua }) {
         {quranCredits}{none ? '' : ` ${tr('Übersetzung: {0}, über Quran.com.', info.credit)}`} {tr('Audio: Quran.com.')}
       </Text>
     </>
+  );
+}
+
+/**
+ * Arabischer Wortlaut mit mitlaufender Markierung wie in der Koranansicht: Der laufende Abschnitt ist hinterlegt,
+ * das gerade gesprochene Wort hervorgehoben (sofern Quran.com Wort-Zeitmarken liefert).
+ */
+function DuaArabic({ dua, family, size, index, word }: { dua: Dua; family: string; size: number; index: number | null; word: number | null }) {
+  const { colors } = useTheme();
+  const base = { fontFamily: family, fontSize: size, lineHeight: Math.round(size * 1.9) };
+  return (
+    <Text style={{ ...base, textAlign: 'right', writingDirection: 'rtl' }} accessibilityLabel={duaArabic(dua)}>
+      {dua.segments.map((s, i) => {
+        const from = s.from ?? 1;
+        const words = segmentArabic(s).split(' ');
+        const on = index === i;
+        return (
+          <Text key={i} style={[base, on ? { backgroundColor: colors.tint } : null]}>
+            {words.map((w, j) => (
+              <Text key={j} style={[base, on && word === from + j ? { color: colors.onAccent, backgroundColor: colors.accent } : null]}>{w}{j < words.length - 1 ? ' ' : ''}</Text>
+            ))}
+            <Text style={[base, { color: colors.tintInk }]}>{marker(Number(s.ref.split(':')[1]))}</Text>
+            {i < dua.segments.length - 1 ? ' ' : ''}
+          </Text>
+        );
+      })}
+    </Text>
   );
 }

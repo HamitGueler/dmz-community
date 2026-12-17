@@ -140,7 +140,7 @@ export function ProfileScreen() {
       ) : null}
 
       {profile ? <Button label="Abmelden" kind="danger" onPress={() => { void signOut(); }} /> : null}
-      <Text v="caption" color={colors.muted} style={{ textAlign: 'center' }}>DMZ Gemeinde · Version {APP_VERSION}{isDemo ? ' · Demo' : ''}</Text>
+      <Text v="caption" color={colors.muted} style={{ textAlign: 'center' }}>{tr('DMZ Gemeinde · Version {0}', APP_VERSION)}{isDemo ? ` · ${tr('Demo')}` : ''}</Text>
     </Screen>
   );
 }

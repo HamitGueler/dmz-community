@@ -3,6 +3,10 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { SpecialDayCard } from '../components/SpecialDayCard';
 import { CampaignTeaser, PostCard } from '../components/PostCards';
+import { PollCard } from '../components/PollCard';
+import { ChallengeCard } from '../components/ChallengeCard';
+import { challengeFeedAt } from '../domain/challenges';
+import { DuaOfDayCard } from '../components/DuaOfDayCard';
 import { Icon } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
 import { Avatar, Chip, Empty, ErrorState, Loading, Notice, Text } from '../components/ui';
@@ -13,7 +17,7 @@ import { initials } from '../domain/format';
 import { nextPrayer } from '../domain/prayer';
 import { FeedFilter, feedFilters, canEdit, matchesFilter } from '../domain/rules';
 import { dayKey, untilText } from '../domain/time';
-import { Post, PrayerDay } from '../domain/types';
+import { Poll, Post, PrayerDay } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
@@ -29,6 +33,11 @@ export function StartScreen() {
   const [filter, setFilter] = useState<FeedFilter>('all');
   const posts = useLoad(() => api.posts(), [api, epoch]);
   const campaigns = useLoad(() => api.campaigns(), [api, epoch]);
+  const polls = useLoad(() => api.polls(), [api, epoch]);
+  const challenges = useLoad(() => api.challenges(), [api, epoch]);
+  // Nach dem Abstimmen die Antwort des Servers zeigen, ohne die ganze Liste neu zu laden.
+  const [votedPolls, setVotedPolls] = useState<Record<string, Poll>>({});
+  useEffect(() => setVotedPolls({}), [polls.data]);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
 
@@ -63,11 +72,19 @@ export function StartScreen() {
 
   const items = (posts.data ?? []).filter((p) => matchesFilter(p, filter));
   const showCampaigns = filter === 'all' || filter === 'donate';
+  const showPolls = filter === 'all' || filter === 'poll';
+  const showChallenges = filter === 'all' || filter === 'challenge';
+  const challengeList = challenges.data ?? [];
+  const nowIso = new Date(now).toISOString();
+  const pollList = (polls.data ?? []).map((p) => votedPolls[p.id] ?? p);
   const camp = campaigns.data ?? [];
   // Beiträge und Spendenaktionen in einer Liste nach Veröffentlichung; „Erneut anzeigen“ setzt den Eintrag wieder nach oben.
   const feed = [
     ...items.map((post) => ({ type: 'post' as const, at: post.publishedAt, post })),
     ...(showCampaigns ? camp.map((campaign) => ({ type: 'campaign' as const, at: campaign.publishedAt, campaign })) : []),
+    ...(showPolls ? pollList.map((poll) => ({ type: 'poll' as const, at: poll.publishedAt, poll })) : []),
+    // Laufende Challenges stehen oben (README, Abschnitt 19), beendete und kommende nach Veröffentlichung.
+    ...(showChallenges ? challengeList.map((challenge) => ({ type: 'challenge' as const, at: challengeFeedAt(challenge, nowIso), challenge })) : []),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   const header = (
@@ -84,7 +101,7 @@ export function StartScreen() {
           )}
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={next ? tr('Nächstes Gebet {0} um {1} Uhr, {2}', tr(next.name), next.time, untilText(next.at, now)) : 'Gebetszeiten öffnen'} onPress={() => nav.switchTab('prayer')}
+      <Pressable accessibilityRole="button" accessibilityLabel={next ? tr('Nächstes Gebet {0} um {1} Uhr, {2}', tr(next.name), next.time, untilText(next.at, now)) : tr('Gebetszeiten öffnen')} onPress={() => nav.switchTab('prayer')}
         style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.headerGlass, borderRadius: 14, padding: 12, minHeight: 56 }}>
         <Icon name="clock" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
@@ -98,21 +115,28 @@ export function StartScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen header={header} onRefresh={() => { posts.refresh(); campaigns.refresh(); prayer.reload(); }} refreshing={posts.refreshing}>
+      <Screen header={header} onRefresh={() => { posts.refresh(); campaigns.refresh(); polls.refresh(); challenges.refresh(); prayer.reload(); }} refreshing={posts.refreshing}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }}>
           {feedFilters.map((f) => <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
         </ScrollView>
 
         {specialToday.map((d) => <SpecialDayCard key={`${d.date}-${d.id}`} day={d} when={d.date === today ? 'Heute' : 'Morgen'} />)}
+        {filter === 'all' ? <DuaOfDayCard dateKey={today} /> : null}
         {!profile ? <Notice text="Du siehst die öffentlichen Beiträge. Aktive Mitglieder sehen nach der Anmeldung mehr, zum Beispiel die Gemeindereise und die Unterrichtskreise." /> : null}
         {profile?.status === 'pending' ? <Notice icon="clock" text="Dein Konto wartet auf Freischaltung durch die Verwaltung. Danach siehst du hier auch die Beiträge für aktive Mitglieder." /> : null}
 
         {posts.loading && !posts.data ? <Loading /> : null}
         {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
-        {posts.data && items.length === 0 && !(showCampaigns && camp.length) ? <Empty title="Noch nichts hier" hint="Neue Beiträge der Gemeinde erscheinen an dieser Stelle." /> : null}
+        {polls.error && !polls.data && showPolls ? <ErrorState message={polls.error} onRetry={polls.reload} /> : null}
+        {challenges.error && !challenges.data && showChallenges ? <ErrorState message={challenges.error} onRetry={challenges.reload} /> : null}
+        {posts.data && items.length === 0 && !(showCampaigns && camp.length) && !(showPolls && pollList.length) && !(showChallenges && challengeList.length) ? <Empty title="Noch nichts hier" hint="Neue Beiträge der Gemeinde erscheinen an dieser Stelle." /> : null}
 
         {feed.map((f) => f.type === 'post' ? (
           <PostCard key={f.post.id} post={f.post} onReact={() => react(f.post)} onOpen={() => nav.push({ name: 'postDetail', id: f.post.id })} />
+        ) : f.type === 'challenge' ? (
+          <ChallengeCard key={f.challenge.id} challenge={f.challenge} now={now} onOpen={() => nav.push({ name: 'challengeDetail', id: f.challenge.id })} />
+        ) : f.type === 'poll' ? (
+          <PollCard key={f.poll.id} poll={f.poll} onChanged={(p) => setVotedPolls((m) => ({ ...m, [p.id]: p }))} />
         ) : (
           <CampaignTeaser key={f.campaign.id} campaign={f.campaign} onPress={() => nav.push({ name: 'campaignDetail', id: f.campaign.id })} />
         ))}

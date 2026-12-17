@@ -45,7 +45,7 @@ public static class MediaEndpoints
         app.MapGet("/api/images/{id:guid}", async (Guid id, ClaimsPrincipal p, AppDb db, CancellationToken ct) =>
         {
             var key = id.ToString();
-            var isPublic = await db.Posts.AnyAsync(x => x.Visibility == Visibility.Public && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct)
+            var isPublic = await db.Posts.AnyAsync(x => !x.Draft && x.Visibility == Visibility.Public && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct)
                 || await db.Campaigns.AnyAsync(x => x.Active && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct);
             if (!isPublic && !await ContentEndpoints.SeesMembersContentAsync(p, db)) return Results.NotFound();
             var img = await db.Images.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id, ct);

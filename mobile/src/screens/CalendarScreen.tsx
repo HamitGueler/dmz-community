@@ -83,7 +83,7 @@ export function CalendarScreen() {
               const k = keyFor(d), sel = k === selected, isToday = k === today;
               const evs = byDay.get(k) ?? [];
               return (
-                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${d}. ${monthName(ym.m)}, ${evs.length} Termine${(special.get(k) ?? []).some(isMajor) ? ', besonderer Tag' : ''}`}
+                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${tr('{0}. {1}, {2} Termine', d, monthName(ym.m), evs.length)}${(special.get(k) ?? []).some(isMajor) ? `, ${tr('besonderer Tag')}` : ''}`}
                   onPress={() => setSelected(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: radius.md, backgroundColor: sel ? colors.fill : 'transparent', borderWidth: isToday && !sel ? 2 : 0, borderColor: colors.gold }}>
                   <Text style={{ fontSize: 15, fontWeight: sel || isToday ? '700' : '400', fontVariant: ['tabular-nums'] }} color={sel ? colors.onFill : isToday ? colors.brand : colors.text}>{d}</Text>
                   <View style={{ flexDirection: 'row', gap: 3, height: 5 }}>
@@ -102,7 +102,7 @@ export function CalendarScreen() {
         </View>
       </Card>
 
-      <Text v="h3" style={{ marginHorizontal: 4, marginTop: 4 }} accessibilityRole="header">{formatDayLong(selectedIso)}{selected === today ? ' · Heute' : ''}</Text>
+      <Text v="h3" style={{ marginHorizontal: 4, marginTop: 4 }} accessibilityRole="header">{formatDayLong(selectedIso)}{selected === today ? ` · ${tr('Heute')}` : ''}</Text>
       <Text v="small" color={colors.muted} style={{ marginHorizontal: 4, marginTop: -8 }}>{hijriText(Number(selected.slice(0, 4)), Number(selected.slice(5, 7)), Number(selected.slice(8, 10)))}</Text>
       {daySpecial.map((d) => (
         <Card key={`${d.date}-${d.id}`} tone="muted" style={{ gap: 4, padding: 14 }}>
@@ -122,7 +122,7 @@ export function CalendarScreen() {
         <Card key={e.id} style={{ flexDirection: 'row', gap: 14, padding: 14 }}>
           <View style={{ width: 56 }}>
             <Text style={{ fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatTime(e.startsAt!)}</Text>
-            {e.endsAt ? <Text v="caption" color={colors.muted}>bis {formatTime(e.endsAt)}</Text> : null}
+            {e.endsAt ? <Text v="caption" color={colors.muted}>{tr('bis {0} Uhr', formatTime(e.endsAt))}</Text> : null}
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Text v="bodyLg" style={{ fontWeight: '600' }}>{e.title}</Text>

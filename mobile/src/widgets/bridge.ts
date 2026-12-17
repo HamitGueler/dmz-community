@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import { requestPinWidget, requestWidgetUpdate } from 'react-native-android-widget';
 import { Api } from '../data/api';
-import { tabFromWidgetUrl, WidgetTab } from '../domain/widgets';
+import { duaFromWidgetUrl, tabFromWidgetUrl, WidgetTab } from '../domain/widgets';
 import { computeWidgetModel } from './data';
 import { renderWidget, WIDGET_NAMES, WidgetName } from './Widgets';
 
@@ -37,10 +37,13 @@ export function useWidgetRefresh(api: Api, deps: unknown[]): void {
   }, [api, ...deps]);
 }
 
-/** Ein Tipp auf ein Widget öffnet die App mit einem Link; hier wird der passende Reiter gewählt. */
-export function useWidgetLinks(open: (tab: WidgetTab) => void): void {
+/** Ein Tipp auf ein Widget öffnet die App mit einem Link; hier wird der passende Reiter oder das Bittgebet gewählt. */
+export function useWidgetLinks(open: (tab: WidgetTab) => void, openDua?: (id: string) => void): void {
   useEffect(() => {
-    const go = (url: string | null) => { const t = tabFromWidgetUrl(url); if (t) open(t); };
+    const go = (url: string | null) => {
+      const t = tabFromWidgetUrl(url); if (t) { open(t); return; }
+      const d = duaFromWidgetUrl(url); if (d && openDua) openDua(d);
+    };
     Linking.getInitialURL().then(go).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => go(e.url));
     return () => sub.remove();

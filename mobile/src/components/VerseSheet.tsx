@@ -27,7 +27,7 @@ function Translation({ verseKey, translationId }: { verseKey: string; translatio
   return (
     <View style={{ gap: 4 }}>
       <Text v="bodyLg">{cleanTranslation(q.data[verseKey] ?? '')}</Text>
-      <Text v="caption" color={colors.muted}>{translationInfo(translationId).credit}, über Quran.com</Text>
+      <Text v="caption" color={colors.muted}>{tr('{0}, über Quran.com', translationInfo(translationId).credit)}</Text>
     </View>
   );
 }

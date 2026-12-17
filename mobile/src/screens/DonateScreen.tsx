@@ -1,3 +1,4 @@
+import { tr } from '../i18n/lang';
 import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -52,7 +53,7 @@ export function DonateScreen() {
         </View>
         {preset === 'other' ? <Field labelColor={colors.onHeaderSoft} label="Betrag in Euro" value={other} onChangeText={setOther} keyboard="numeric" placeholder="35" error={other && !amountOk ? 'Bitte einen Betrag wie 35 oder 12,50 eingeben.' : null} /> : null}
         <Select labelColor={colors.onHeaderSoft} label="Wofür?" value={purposeId} options={purposeOptions} onChange={setPurposeId} />
-        <Button label={amountOk ? `${formatCents(cents as number)} online spenden` : 'Online spenden'} kind="accent" icon="heart" disabled={!amountOk} onPress={() => nav.push({ name: 'donateForm', amount: (cents as number) / 100 })} />
+        <Button label={amountOk ? tr('{0} online spenden', formatCents(cents as number)) : 'Online spenden'} kind="accent" icon="heart" disabled={!amountOk} onPress={() => nav.push({ name: 'donateForm', amount: (cents as number) / 100 })} />
         <Text v="label" color={colors.accent} style={{ marginTop: 6 }}>Oder per Überweisung</Text>
         {info.loading && !i ? <Loading /> : null}
         {info.error && !i ? <ErrorState message={info.error} onRetry={info.reload} /> : null}
@@ -82,13 +83,13 @@ export function DonateScreen() {
               <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' }}><Icon name="heart" size={26} color={colors.tintInk} /></View>
               <View style={{ flex: 1 }}>
                 <Text v="h3" accessibilityRole="header">{c.title}</Text>
-                <Text v="small" color={colors.muted}>{[c.endsAt ? remainingText(c.endsAt) : 'Langfristiger Fonds', `${c.donorCount} Spender`].join(' · ')}</Text>
+                <Text v="small" color={colors.muted}>{[c.endsAt ? remainingText(c.endsAt) : tr('Langfristiger Fonds'), tr('{0} Spender', c.donorCount)].join(' · ')}</Text>
               </View>
             </View>
             {c.description ? <Text v="body" color={colors.textSoft}>{c.description}</Text> : null}
             <Progress percent={pct} height={10} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text v="body"><Text style={{ fontWeight: '700' }}>{formatCents(c.raisedCents)}</Text> <Text v="body" color={colors.muted}>von {formatCents(c.goalCents)}</Text></Text>
+              <Text v="body" style={{ flexShrink: 1, textAlign: 'right' }}>{tr('{0} von {1}', formatCents(c.raisedCents), formatCents(c.goalCents))}</Text>
               <Text v="body" color={colors.brand} style={{ fontWeight: '700' }}>{pct} %</Text>
             </View>
           </Card>

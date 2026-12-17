@@ -45,6 +45,8 @@ public class Post : IRichContent
     /// <summary>Automatisch erneut anzeigen: alle N Tage ab NextRepeatAt (Beitrag rückt auf Start nach oben, Mitteilung geht erneut raus).</summary>
     public int? RepeatEveryDays { get; set; }
     public DateTimeOffset? NextRepeatAt { get; set; }
+    /// <summary>Entwurf: nur in der Verwaltung sichtbar, nie im Feed, Kalender oder als Nachricht. Beim Veröffentlichen gilt der Zeitpunkt als PublishedAt.</summary>
+    public bool Draft { get; set; }
     /// <summary>Zählt bei jeder Änderung hoch; Grundlage für die Konflikterkennung (409).</summary>
     public int Version { get; set; } = 1;
 }
@@ -122,4 +124,80 @@ public class ErrorEntry
     public string Message { get; set; } = "";
     public string? Detail { get; set; }
     public string? Where { get; set; }
+}
+
+/// <summary>Umfrage der Verwaltung (README, Abschnitt 18), z. B. Terminfindung oder Themenwünsche. Abstimmen dürfen nur aktive Mitglieder.</summary>
+public class Poll
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Question { get; set; } = "";
+    public string? Description { get; set; }
+    public Visibility Visibility { get; set; }
+    /// <summary>Mehrere Antworten erlaubt (z. B. alle passenden Termine), sonst genau eine.</summary>
+    public bool MultipleChoice { get; set; }
+    /// <summary>Teilnehmende sehen das Ergebnis, nachdem sie abgestimmt haben (und alle, sobald die Umfrage beendet ist). Die Verwaltung sieht es immer.</summary>
+    public bool ShowResults { get; set; } = true;
+    public DateTimeOffset? ClosesAt { get; set; }
+    /// <summary>Von Hand beendet.</summary>
+    public bool Closed { get; set; }
+    public DateTimeOffset PublishedAt { get; set; } = DateTimeOffset.UtcNow;
+    public int Version { get; set; } = 1;
+    public List<PollOption> Options { get; set; } = [];
+
+    public bool IsClosed(DateTimeOffset now) => Closed || (ClosesAt is { } c && c <= now);
+}
+
+public class PollOption
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid PollId { get; set; }
+    public string Text { get; set; } = "";
+    public int Position { get; set; }
+}
+
+/// <summary>Eine Stimme: ein Mitglied für eine Antwort. Bei Mehrfachauswahl mehrere Zeilen je Mitglied.</summary>
+public class PollVote
+{
+    public Guid PollId { get; set; }
+    public Guid OptionId { get; set; }
+    public Guid UserId { get; set; }
+    public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>
+/// Gemeinde-Challenge (README, Abschnitt 19): gemeinsames Ziel in einem Zeitraum, z. B. 1000 Seiten Koran oder 10.000 Dhikr in drei Wochen.
+/// Aktive Mitglieder tragen ihren Teil selbst ein; sichtbar ist nur der Gesamtstand, nie wer wie viel beigetragen hat.
+/// </summary>
+public class Challenge
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    /// <summary>Einheit, z. B. „Seiten“ oder „Dhikr“.</summary>
+    public string Unit { get; set; } = "";
+    public long Goal { get; set; }
+    public DateTimeOffset StartsAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset EndsAt { get; set; }
+    public Visibility Visibility { get; set; }
+    /// <summary>Tippzähler in der App anbieten (z. B. für Dhikr); die Eingabe einer Zahl geht immer.</summary>
+    public bool Counter { get; set; }
+    /// <summary>Beim Erreichen des Ziels eine Nachricht aufs Handy senden (einmal).</summary>
+    public bool NotifyOnGoal { get; set; }
+    /// <summary>Wann das Ziel zum ersten Mal erreicht wurde; bleibt gesetzt, auch wenn später etwas zurückgenommen wird.</summary>
+    public DateTimeOffset? GoalReachedAt { get; set; }
+    public bool Draft { get; set; }
+    public DateTimeOffset PublishedAt { get; set; } = DateTimeOffset.UtcNow;
+    public int Version { get; set; } = 1;
+
+    public bool IsRunning(DateTimeOffset now) => StartsAt <= now && now < EndsAt;
+}
+
+/// <summary>Ein eingetragener Beitrag eines Mitglieds (z. B. 5 Seiten). Mehrere Einträge je Mitglied; nur das Mitglied selbst sieht seine.</summary>
+public class ChallengeEntry
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ChallengeId { get; set; }
+    public Guid UserId { get; set; }
+    public int Amount { get; set; }
+    public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
 }
