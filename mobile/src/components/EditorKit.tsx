@@ -83,7 +83,7 @@ export function FormSection({ title, summary, open, onToggle, children, step }: 
       ) : null}
       <View style={{ flex: 1 }}>
         <Text v="h3" accessibilityRole="header">{title}</Text>
-        {!open && summary ? <Text v="caption" color={colors.muted} numberOfLines={1}>{summary}</Text> : null}
+        {!open && summary ? <Text v="caption" color={colors.muted} numberOfLines={2}>{summary}</Text> : null}
       </View>
       {onToggle ? <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="chevronDown" size={20} color={colors.muted} /></View> : null}
     </View>

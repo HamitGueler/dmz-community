@@ -201,8 +201,8 @@ export function CampaignTeaser({ campaign, onPress }: { campaign: Campaign; onPr
         <Text v="h2">{campaign.title}</Text>
         <View style={{ marginTop: 6 }}><Progress percent={percent(campaign.raisedCents, campaign.goalCents)} /></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
-          <Text v="small" color={colors.muted}><Text v="small" style={{ fontWeight: '700' }}>{formatCents(campaign.raisedCents)}</Text> von {formatCents(campaign.goalCents)}</Text>
-          <Text v="small" color={colors.muted}>{campaign.donorCount} Spender</Text>
+          <Text v="small" color={colors.muted} style={{ flexShrink: 1 }}>{tr('{0} von {1}', formatCents(campaign.raisedCents), formatCents(campaign.goalCents))}</Text>
+          <Text v="small" color={colors.muted}>{tr('{0} Spender', campaign.donorCount)}</Text>
         </View>
       </Card>
     </Pressable>

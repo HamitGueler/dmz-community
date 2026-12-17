@@ -59,7 +59,7 @@ function QuranList() {
         <Icon name="book" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '600' }} color={colors.onFill}>{lastPage > 1 ? 'Weiterlesen' : 'Mushaf öffnen'}</Text>
-          <Text v="caption" color={colors.onHeaderSoft}>Seite {lastPage} · {surahName(last.surah)} · Juz {juzOf(last.surah, last.ayah)}</Text>
+          <Text v="caption" color={colors.onHeaderSoft}>{tr('Seite {0} · {1} · Juz {2}', lastPage, surahName(last.surah), juzOf(last.surah, last.ayah))}</Text>
         </View>
         <Icon name="chevron" size={18} color={colors.accent} />
       </Pressable>
@@ -71,25 +71,25 @@ function QuranList() {
       {by === 'history' ? <QuranHistory onOpen={(page) => nav.push({ name: 'surah', n: versesOnPage(page)[0].surah, page })} /> : by === 'juz' ? JUZ_START.map((k, i) => {
         const r = parseRef(k)!; const p = pageOf(r.surah, r.ayah);
         return (
-          <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Juz ${i + 1}, ab Seite ${p}`} onPress={() => nav.push({ name: 'surah', n: r.surah, page: p })} style={row}>
+          <Pressable key={k} accessibilityRole="button" accessibilityLabel={tr('Juz {0}, ab Seite {1}', i + 1, p)} onPress={() => nav.push({ name: 'surah', n: r.surah, page: p })} style={row}>
             <Text color={colors.muted} style={{ width: 32 }}>{i + 1}</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '600' }}>Juz {i + 1}</Text>
-              <Text v="caption" color={colors.muted}>ab {surahName(r.surah)} {k} · Seite {p}</Text>
+              <Text v="caption" color={colors.muted}>{tr('ab {0} {1} · Seite {2}', surahName(r.surah), k, p)}</Text>
             </View>
             <Icon name="chevron" size={18} color={colors.muted} />
           </Pressable>
         );
       }) : (
         <>
-          <Field label="Sure suchen" value={q} onChangeText={setQ} placeholder="Name oder Nummer, zum Beispiel Yasin oder 36" />
+          <Field label="Sure suchen" value={q} onChangeText={setQ} placeholder="z. B. Yasin oder 36" />
           {list.length === 0 ? <Empty title="Keine Sure gefunden" hint="Bitte die Schreibweise prüfen, zum Beispiel „Fatihah“." /> : null}
           {list.map((s) => (
-            <Pressable key={s.n} accessibilityRole="button" accessibilityLabel={`Sure ${s.n}, ${s.tr}, ${s.v.length} Verse, Seite ${pageOf(s.n, 1)}`} onPress={() => nav.push({ name: 'surah', n: s.n })} style={row}>
+            <Pressable key={s.n} accessibilityRole="button" accessibilityLabel={tr('Sure {0}, {1}, {2} Verse, Seite {3}', s.n, s.tr, s.v.length, pageOf(s.n, 1))} onPress={() => nav.push({ name: 'surah', n: s.n })} style={row}>
               <Text color={colors.muted} style={{ width: 32 }}>{s.n}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '600' }}>{s.tr}</Text>
-                <Text v="caption" color={colors.muted}>{s.v.length} Verse · {s.t === 'meccan' ? 'mekkanisch' : 'medinensisch'} · Seite {pageOf(s.n, 1)}</Text>
+                <Text v="caption" color={colors.muted}>{tr('{0} Verse · {1} · Seite {2}', s.v.length, tr(s.t === 'meccan' ? 'mekkanisch' : 'medinensisch'), pageOf(s.n, 1))}</Text>
               </View>
               <Text arabic style={{ fontSize: 22 }}>{s.ar}</Text>
             </Pressable>
@@ -136,7 +136,7 @@ function Duas() {
               <Text style={{ fontWeight: '600' }}>{tr(d.title)}</Text>
               <Text v="caption" color={colors.muted}>{source}</Text>
             </View>
-            <Text arabic numberOfLines={1} style={{ fontSize: 18, maxWidth: '38%', textAlign: 'right' }}>{start}</Text>
+            <Text arabic numberOfLines={2} style={{ fontSize: 18, lineHeight: 30, maxWidth: '38%', textAlign: 'right' }}>{start}</Text>
           </Pressable>
         );
       })}

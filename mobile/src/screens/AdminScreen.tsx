@@ -95,7 +95,7 @@ export function AdminScreen() {
         {pending.data && pending.data.length === 0 ? <Empty title="Niemand wartet." hint="Neue Registrierungen erscheinen hier." /> : null}
         {pending.data?.map((m) => (
           <Card key={m.id} style={{ gap: 10 }}>
-            <View><Text v="bodyLg" style={{ fontWeight: '600' }}>{m.displayName}</Text><Text v="small" color={colors.muted}>{m.email} · registriert am {formatDate(m.createdAt)}</Text></View>
+            <View><Text v="bodyLg" style={{ fontWeight: '600' }}>{m.displayName}</Text><Text v="small" color={colors.muted}>{m.email} · {tr('registriert am {0}', formatDate(m.createdAt))}</Text></View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button label="Freischalten" busy={busyId === m.id} onPress={() => decide(m, 'active')} style={{ flex: 1 }} accessibilityLabel={`${m.displayName} freischalten`} />
               <Button label="Ablehnen" kind="danger" disabled={busyId === m.id} onPress={() => decide(m, 'blocked')} accessibilityLabel={`${m.displayName} ablehnen`} />

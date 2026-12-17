@@ -38,11 +38,9 @@ function dateAnswer(value: string): string {
   return `${weekdayName(new Date(Date.UTC(d[0], d[1], d[2])).getUTCDay())}, ${value}`;
 }
 
-/** Vorlagen für die häufigsten Fälle (Terminfindung, Themenwunsch); füllen nur die Felder, alles bleibt änderbar. */
+/** Vorlage Themenwunsch; füllt nur die Felder, alles bleibt änderbar. Termine fragt man mit einer normalen Umfrage ab (Datum-Antworten unten). */
 function templates(): { label: string; value: string; apply: (f: Form) => Form }[] {
-  const days = quickDates().filter((d) => d.label !== tr('Heute')).slice(0, 4);
   return [
-    { label: tr('Terminfindung'), value: 'termin', apply: (f) => ({ ...f, question: tr('Welcher Termin passt euch?'), multipleChoice: true, options: days.map((d) => newOption(tr('{0}, 19:00 Uhr', dateAnswer(d.value)))) }) },
     { label: tr('Themenwunsch'), value: 'thema', apply: (f) => ({ ...f, question: tr('Welches Thema wünscht ihr euch?'), multipleChoice: false, options: [newOption(), newOption(), newOption()] }) },
   ];
 }

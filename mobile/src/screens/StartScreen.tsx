@@ -93,7 +93,7 @@ export function StartScreen() {
           )}
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={next ? tr('Nächstes Gebet {0} um {1} Uhr, {2}', tr(next.name), next.time, untilText(next.at, now)) : 'Gebetszeiten öffnen'} onPress={() => nav.switchTab('prayer')}
+      <Pressable accessibilityRole="button" accessibilityLabel={next ? tr('Nächstes Gebet {0} um {1} Uhr, {2}', tr(next.name), next.time, untilText(next.at, now)) : tr('Gebetszeiten öffnen')} onPress={() => nav.switchTab('prayer')}
         style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.headerGlass, borderRadius: 14, padding: 12, minHeight: 56 }}>
         <Icon name="clock" size={22} color={colors.accent} />
         <View style={{ flex: 1 }}>

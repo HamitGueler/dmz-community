@@ -65,7 +65,7 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
 export function untilText(targetIso: string, now: number = Date.now()): string {
   const min = Math.max(0, Math.round((new Date(targetIso).getTime() - now) / 60_000));
   const h = Math.floor(min / 60), m = min % 60;
-  if (h === 0) return `in ${m} Min`;
+  if (h === 0) return tr('in {0} Min', m);
   return tr('in {0} Std {1} Min', h, m);
 }
 
