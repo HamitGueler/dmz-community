@@ -13,9 +13,16 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<PushDevice> Devices => Set<PushDevice>();
     public DbSet<StoredImage> Images => Set<StoredImage>();
     public DbSet<ErrorEntry> Errors => Set<ErrorEntry>();
+    public DbSet<Poll> Polls => Set<Poll>();
+    public DbSet<PollOption> PollOptions => Set<PollOption>();
+    public DbSet<PollVote> PollVotes => Set<PollVote>();
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+    public DbSet<ChallengeEntry> ChallengeEntries => Set<ChallengeEntry>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        // Version ist Konflikt-Token (README, Abschnitt 12): Zwei gleichzeitige Änderungen derselben Fassung
+        // können nicht beide gespeichert werden; die zweite endet als 409 (ErrorLogHandler).
         b.Entity<User>(e =>
         {
             e.HasIndex(u => u.Email).IsUnique();
@@ -35,6 +42,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(p => p.Category).HasMaxLength(60);
             e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
             e.Property(p => p.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.Property(p => p.Version).IsConcurrencyToken();
             e.HasIndex(p => p.PublishedAt);
             e.HasIndex(p => p.StartsAt);
         });
@@ -57,7 +65,39 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(c => c.Details).HasMaxLength(8000);
             e.Property(c => c.LinksJson).HasMaxLength(4000);
             e.Property(c => c.YoutubeId).HasMaxLength(11);
+            e.Property(c => c.Version).IsConcurrencyToken();
             e.HasIndex(c => c.PublishedAt);
+        });
+        b.Entity<Poll>(e =>
+        {
+            e.Property(x => x.Question).HasMaxLength(200);
+            e.Property(x => x.Description).HasMaxLength(1000);
+            e.Property(x => x.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasIndex(x => x.PublishedAt);
+            e.HasMany(x => x.Options).WithOne().HasForeignKey(o => o.PollId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<PollOption>(e => e.Property(o => o.Text).HasMaxLength(120));
+        b.Entity<PollVote>(e =>
+        {
+            e.HasKey(v => new { v.OptionId, v.UserId });
+            e.HasIndex(v => new { v.PollId, v.UserId });
+            // Nur ein Löschpfad (über die Antwort), sonst lehnt SQL Server mehrere Cascade-Pfade ab.
+            e.HasOne<PollOption>().WithMany().HasForeignKey(v => v.OptionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Challenge>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.Property(x => x.Description).HasMaxLength(1000);
+            e.Property(x => x.Unit).HasMaxLength(30);
+            e.Property(x => x.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasIndex(x => x.PublishedAt);
+        });
+        b.Entity<ChallengeEntry>(e =>
+        {
+            e.HasIndex(x => new { x.ChallengeId, x.UserId });
+            e.HasOne<Challenge>().WithMany().HasForeignKey(x => x.ChallengeId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<StoredImage>(e => e.Property(i => i.ContentType).HasMaxLength(40));
         b.Entity<ErrorEntry>(e =>

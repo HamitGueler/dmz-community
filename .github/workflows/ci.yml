@@ -1,4 +1,8 @@
 name: Validate
+# Prüft jeden Pull Request und main (README, Abschnitt 12):
+# Backend: Build ohne Warnungen, Tests mit Coverage-Untergrenze, vergessene EF-Migrationen, bekannte Schwachstellen in NuGet-Paketen.
+# Mobile: Typecheck, ESLint ohne Warnungen, Tests mit Coverage-Untergrenzen, npm-Audit (nur Hinweis).
+# "validate" ist der zusammenfassende Pflicht-Check.
 on:
   workflow_dispatch:
   push:
@@ -14,14 +18,64 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+      # Untergrenze für die Zeilen-Coverage des Backends (ohne Migrationen), in Prozent.
+      MIN_LINE_COVERAGE: '85'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet test backend/DMZ.Community.slnx --configuration Release
+      - name: NuGet-Pakete aus dem Cache
+        uses: actions/cache@v4
+        with:
+          path: .nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Build (Warnungen sind Fehler)
+        run: dotnet build backend/DMZ.Community.slnx --configuration Release -warnaserror
+      - name: Tests mit Coverage
+        run: >-
+          dotnet test backend/DMZ.Community.slnx --configuration Release --no-build
+          --settings backend/coverage.runsettings --results-directory backend/TestResults
+          --logger "trx;LogFileName=backend.trx"
+      - name: Coverage-Bericht und Untergrenze
+        if: always() && hashFiles('backend/TestResults/**/coverage.cobertura.xml') != ''
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.3 >/dev/null
+          reportgenerator -reports:"backend/TestResults/**/coverage.cobertura.xml" -targetdir:backend/coverage -reporttypes:"MarkdownSummaryGithub"
+          cat backend/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import glob, os, sys, xml.etree.ElementTree as ET
+          rate = float(ET.parse(glob.glob('backend/TestResults/**/coverage.cobertura.xml', recursive=True)[0]).getroot().get('line-rate')) * 100
+          need = float(os.environ['MIN_LINE_COVERAGE'])
+          print(f'Zeilen-Coverage Backend: {rate:.1f} % (Untergrenze {need:.0f} %)')
+          sys.exit(0 if rate >= need else 1)
+          PY
+      - name: Testergebnisse aufbewahren
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-testresults
+          path: backend/TestResults
+          retention-days: 7
+      - name: Vergessene EF-Migration?
+        working-directory: backend/DMZ.Community.Api
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.16 >/dev/null
+          dotnet ef migrations has-pending-model-changes --configuration Release
+      - name: NuGet-Pakete mit bekannten Schwachstellen
+        run: |
+          out=$(dotnet list backend/DMZ.Community.slnx package --vulnerable --include-transitive)
+          echo "$out"
+          ! echo "$out" | grep -q "has the following vulnerable packages"
   mobile:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: mobile
@@ -34,7 +88,16 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run lint
+      - name: Tests mit Coverage-Untergrenzen (jest.config.js)
+        run: npm test -- --ci --coverage
+      - name: Coverage-Bericht (Mobile)
+        if: always() && hashFiles('mobile/coverage/coverage-summary.json') != ''
+        run: node scripts/coverage-summary.js >> "$GITHUB_STEP_SUMMARY"
+      - name: npm-Audit der App-Abhängigkeiten (nur Hinweis)
+        # Funde stecken derzeit nur in Werkzeugen des Expo-CLI (z. B. tar), nicht im App-Bündel; daher nicht blockierend.
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
   validate:
     # Zusammenfassender Pflicht-Check.
     needs: [backend, mobile]

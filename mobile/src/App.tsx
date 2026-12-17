@@ -1,5 +1,6 @@
 import { Amiri_400Regular } from '@expo-google-fonts/amiri';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold } from '@expo-google-fonts/noto-sans-arabic';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
@@ -16,6 +17,9 @@ import { DonateScreen } from './screens/DonateScreen';
 import { DuaScreen } from './screens/DuaScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { MembersScreen } from './screens/MembersScreen';
+import { PollEditor } from './screens/PollEditor';
+import { ChallengeEditor } from './screens/ChallengeEditor';
+import { ChallengeScreen } from './screens/ChallengeScreen';
 import { PostEditor } from './screens/PostEditor';
 import { PrayerScreen } from './screens/PrayerScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -28,8 +32,10 @@ import { LogoFull } from './components/Logo';
 import { SettingsProvider, useSettings } from './data/settings';
 import { syncPrayerAlerts } from './data/prayerAlerts';
 import { syncSpecialDayAlerts } from './data/specialDayAlerts';
+import { syncIftarAlerts, useIftarOpen } from './data/iftarAlerts';
 import { CampaignDetailScreen, PostDetailScreen } from './screens/DetailScreen';
 import { ErrorsScreen } from './screens/ErrorsScreen';
+import { SpecialDayScreen } from './screens/SpecialDayScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { DonationFormScreen } from './screens/DonationFormScreen';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
@@ -37,7 +43,7 @@ import { useWidgetLinks, useWidgetRefresh } from './widgets/bridge';
 import { registerNotificationActions, useNotificationActions } from './data/mabruk';
 
 function Shell() {
-  const { colors, mode } = useTheme();
+  const { colors } = useTheme();
   const { ready, profile, api } = useSession();
   const { settings, ready: settingsReady } = useSettings();
   const nav = useNav();
@@ -45,17 +51,20 @@ function Shell() {
   const lang = useLang();
   // Widgets und Mitteilungen mit Schnellaktion (README, Abschnitt 15).
   useWidgetRefresh(api, [settings.location.lat, settings.location.lon, settings.location.name, profile?.id, profile?.status]);
-  useWidgetLinks(nav.switchTab);
+  useWidgetLinks(nav.switchTab, (id) => { nav.switchTab('read'); nav.push({ name: 'dua', id }); });
   useEffect(() => { registerNotificationActions().catch((e) => console.warn('Schnellaktionen konnten nicht angemeldet werden', e)); }, []);
   useNotificationActions(api, ready, {
     onResult: (r) => toast.notify(r === 'sent' ? 'Mabruk gesendet.' : r === 'already' ? 'Du hast schon gratuliert.' : 'Mabruk konnte nicht gesendet werden. Bitte in der App erneut versuchen.'),
-    onOpen: () => nav.switchTab('start'),
+    // Nachricht einer Gemeinde-Challenge öffnet ihre Detailseite, alles andere Start.
+    onOpen: (link) => { nav.switchTab('start'); if (link.kind === 'challenge') nav.push({ name: 'challengeDetail', id: link.postId }); },
   });
+  useIftarOpen({ dua: (id) => { nav.switchTab('read'); nav.push({ name: 'dua', id }); }, page: (n, page) => { nav.switchTab('read'); nav.push({ name: 'surah', n, page }); } });
   // Erinnerungen bei jedem Start und jeder Änderung neu einplanen (rollierend für die nächsten Tage).
   useEffect(() => {
     if (!settingsReady) return;
     syncPrayerAlerts(api, settings, false).catch((e) => console.warn('Gebetserinnerungen konnten nicht eingeplant werden', e));
     syncSpecialDayAlerts(api, settings, false).catch((e) => console.warn('Erinnerungen an besondere Tage konnten nicht eingeplant werden', e));
+    syncIftarAlerts(api, settings, false).catch((e) => console.warn('Iftar-Erinnerungen konnten nicht eingeplant werden', e));
   }, [api, settings, settingsReady]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center', gap: 24 }}><LogoFull height={200} /><ActivityIndicator color="#EFDDB3" /></View>;
 
@@ -66,13 +75,18 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'poll' ? <PollEditor id={top.id} />
+      : top.name === 'challenge' ? <ChallengeEditor id={top.id} />
+      : top.name === 'challengeDetail' ? <ChallengeScreen id={top.id} />
       : top.name === 'postDetail' ? <PostDetailScreen id={top.id} />
       : top.name === 'campaignDetail' ? <CampaignDetailScreen id={top.id} />
       : top.name === 'errors' ? <ErrorsScreen />
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
-      : top.name === 'dua' ? <DuaScreen id={top.id} />
+      : top.name === 'dua' ? <DuaScreen id={top.id} cat={top.cat} />
+      : top.name === 'profile' ? <ProfileScreen onBack={nav.pop} />
+      : top.name === 'specialDay' ? <SpecialDayScreen day={top.day} when={top.when} />
       : <MembersScreen />;
   } else {
     body = (
@@ -95,7 +109,7 @@ function Shell() {
 installGlobalErrorHandler();
 
 export default function App() {
-  const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular });
+  const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Amiri_400Regular, NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold });
   // Fehlen die Schriften (z. B. offline beim ersten Start im Browser), läuft die App mit der Systemschrift weiter.
   if (!loaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center' }}><LogoFull height={200} /></View>;
   return (

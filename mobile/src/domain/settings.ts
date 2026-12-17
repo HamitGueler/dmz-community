@@ -1,27 +1,36 @@
-import { DEFAULT_LOCATION, Loc, locFromPlace, validCoords } from './places';
+import { DEFAULT_LOCATION, Loc, validCoords } from './places';
+
+import type { LangPref } from '../i18n/lang';
 
 /** Wie ein Gebet gemeldet wird: aus, lautlos (nur Banner), nur Vibration, Ton, oder Adhan (nur, wenn die App mit Adhan-Aufnahme gebaut wurde). */
 export type AlertMode = 'off' | 'silent' | 'vibrate' | 'sound' | 'adhan';
 export const ALERT_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 export type AlertPrayer = (typeof ALERT_PRAYERS)[number];
 
-import type { LangPref } from '../i18n/lang';
+/** Iftar-Erinnerung an Fastentagen (README, Abschnitt 19): wie eine Gebetserinnerung, aber ohne Adhan. */
+export type IftarMode = Exclude<AlertMode, 'adhan'>;
+export const IFTAR_MODES: IftarMode[] = ['off', 'sound', 'vibrate', 'silent'];
 
-export type Settings = { language: LangPref; location: Loc; alerts: Record<AlertPrayer, AlertMode>; specialDayAlerts: boolean; alertStyle: Exclude<AlertMode, 'off'> };
+export type Settings = { language: LangPref; location: Loc; alerts: Record<AlertPrayer, AlertMode>; specialDayAlerts: boolean; alertStyle: Exclude<AlertMode, 'off'>; iftar: IftarMode };
 export const DEFAULT_SETTINGS: Settings = {
   language: 'auto',
   location: DEFAULT_LOCATION,
   alerts: { fajr: 'off', dhuhr: 'off', asr: 'off', maghrib: 'off', isha: 'off' },
   specialDayAlerts: false,
   alertStyle: 'sound',
+  iftar: 'off',
 };
 
 const MODES: AlertMode[] = ['off', 'silent', 'vibrate', 'sound', 'adhan'];
 
+/**
+ * Gespeicherter Standort. Nur Ortung („gps“) und gesuchte Orte („manual“) bleiben; ein früher gewählter Berliner Bezirk
+ * (alter Stand mit `placeId` oder Quelle „preset“) wird zu Berlin, weil keine Bezirke mehr angeboten werden.
+ */
 function parseLoc(v: Partial<Settings> & { placeId?: string }): Loc {
-  const l = v.location;
-  if (l && validCoords(l.lat, l.lon) && typeof l.name === 'string' && l.name) return { name: l.name.slice(0, 80), lat: l.lat, lon: l.lon, source: l.source === 'gps' || l.source === 'manual' ? l.source : 'preset' };
-  return typeof v.placeId === 'string' ? locFromPlace(v.placeId) : DEFAULT_LOCATION; // Stand vor der Standortabfrage: Berliner Bezirk
+  const l = v.location as (Partial<Loc> & { source?: string }) | undefined;
+  if (l && validCoords(l.lat, l.lon) && typeof l.name === 'string' && l.name && (l.source === 'gps' || l.source === 'manual')) return { name: l.name.slice(0, 80), lat: l.lat as number, lon: l.lon as number, source: l.source };
+  return DEFAULT_LOCATION;
 }
 
 /** Gespeicherte Werte prüfen; Unbekanntes fällt auf den Standard zurück (kein Absturz bei altem oder kaputtem Stand). */
@@ -32,6 +41,7 @@ export function parseSettings(raw: string | null): Settings {
     const alerts = { ...DEFAULT_SETTINGS.alerts };
     for (const p of ALERT_PRAYERS) { const m = v.alerts?.[p]; if (m && MODES.includes(m)) alerts[p] = m; }
     const language = v.language === 'de' || v.language === 'tr' || v.language === 'ar' ? v.language : 'auto';
-    return { language, location: parseLoc(v), alerts, specialDayAlerts: v.specialDayAlerts === true, alertStyle: v.alertStyle && MODES.includes(v.alertStyle) && (v.alertStyle as string) !== 'off' ? v.alertStyle : 'sound' };
+    return { language, location: parseLoc(v), alerts, specialDayAlerts: v.specialDayAlerts === true, alertStyle: v.alertStyle && MODES.includes(v.alertStyle) && (v.alertStyle as string) !== 'off' ? v.alertStyle : 'sound',
+      iftar: v.iftar && IFTAR_MODES.includes(v.iftar) ? v.iftar : 'off' };
   } catch { return DEFAULT_SETTINGS; }
 }

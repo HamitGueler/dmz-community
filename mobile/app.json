@@ -40,6 +40,19 @@
           ],
           "widgets": [
             {
+              "name": "DmzDua",
+              "label": "Bittgebet des Tages",
+              "description": "Ein Bittgebet aus dem Koran mit Übersetzung, jeden Tag ein anderes",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|keyguard",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/dua.png"
+            },
+            {
               "name": "DmzGebet",
               "label": "Nächstes Gebet",
               "description": "Das nächste Gebet mit Uhrzeit",

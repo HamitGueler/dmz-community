@@ -1,12 +1,12 @@
 import React from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View , Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { Icon } from './Icon';
 import { LogoMark } from './Logo';
 import { Text } from './ui';
-import { Pressable } from 'react-native';
+import { tr } from '../i18n/lang';
 
 /** Scrollbare Seite auf dem Seitenhintergrund, mit Pull-to-Refresh. */
 export function Screen({ children, onRefresh, refreshing, header, gap = 14 }: { children: React.ReactNode; onRefresh?: () => void; refreshing?: boolean; header?: React.ReactNode; gap?: number }) {
@@ -21,15 +21,15 @@ export function Screen({ children, onRefresh, refreshing, header, gap = 14 }: { 
   );
 }
 
-/** Seitentitel im hellen Bereich (Kalender, Spenden, Profil). */
+/** Seitentitel im hellen Bereich (Lesen, Kalender, Spenden, Profil). */
 export function PageTitle({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top + space.lg, paddingHorizontal: space.xl, paddingBottom: space.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+    <View style={{ paddingTop: insets.top + space.xl, paddingHorizontal: space.xl, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
       <View style={{ flex: 1 }}>
         <Text v="title" color={colors.brand} accessibilityRole="header">{title}</Text>
-        {subtitle ? <Text v="body" color={colors.textSoft} style={{ marginTop: 6 }}>{subtitle}</Text> : null}
+        {subtitle ? <Text v="small" color={colors.muted} style={{ marginTop: 2 }}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>
@@ -42,9 +42,9 @@ export function HeaderBand({ children, onBack, backLabel = 'Zurück' }: { childr
   const insets = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: colors.header, paddingTop: insets.top + (onBack ? 4 : 16), paddingHorizontal: space.xl, paddingBottom: 18, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', right: -34, top: -40 }} pointerEvents="none" importantForAccessibility="no-hide-descendants"><LogoMark height={250} opacity={0.15} /></View>
+      <View style={{ position: 'absolute', right: -40, top: -36 }} pointerEvents="none" importantForAccessibility="no-hide-descendants"><LogoMark bold height={280} opacity={0.2} /></View>
       {onBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr(backLabel)} onPress={onBack} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <Icon name="back" size={20} color={colors.accent} /><Text color={colors.accent} style={{ fontWeight: '600' }}>{backLabel}</Text>
         </Pressable>
       ) : null}

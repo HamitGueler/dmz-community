@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { ACTION_MABRUK, ACTION_OPEN, FAMILY_CATEGORY, mabrukPostId } from '../domain/widgets';
 import { Api } from './api';
+import { challengePushId } from '../domain/challenges';
 
 /**
  * Mitteilungen mit Schnellaktion (README, Abschnitt 15): Familiennachrichten (Hochzeit, Geburt) tragen die
@@ -45,7 +46,9 @@ export async function sendMabruk(api: Api, postId: string): Promise<MabrukResult
  * Antworten auf Mitteilungen auswerten, auch wenn die App erst durch den Tipp gestartet wurde.
  * `ready`: erst nach dem Laden der Anmeldung, damit Mitglieder-Beiträge gefunden werden.
  */
-export function useNotificationActions(api: Api, ready: boolean, handlers: { onResult: (r: MabrukResult) => void; onOpen: () => void }): void {
+export function useNotificationActions(api: Api, ready: boolean, handlers: { onResult: (r: MabrukResult) => void; onOpen: (link: { postId: string; kind: string | null }) => void }): void {
+  // actionsSupported ist eine Konstante des Moduls (Plattform), die Bedingung ändert sich also nie zwischen zwei Renderings.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   const response = actionsSupported ? Notifications.useLastNotificationResponse() : null;
   const handled = useRef<string | null>(null);
   useEffect(() => {
@@ -53,13 +56,16 @@ export function useNotificationActions(api: Api, ready: boolean, handlers: { onR
     const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
     if (handled.current === key) return;
     handled.current = key;
+    // Nachricht einer Gemeinde-Challenge (README, Abschnitt 19): Antippen öffnet ihre Detailseite.
+    const challengeId = challengePushId(response.notification.request.content.data);
+    if (challengeId) { handlers.onOpen({ postId: challengeId, kind: 'challenge' }); return; }
     const postId = mabrukPostId(response.notification.request.content.data);
     if (!postId) return;
     Notifications.dismissNotificationAsync(response.notification.request.identifier).catch(() => undefined);
     if (response.actionIdentifier === ACTION_MABRUK) {
       void sendMabruk(api, postId).then(handlers.onResult);
     } else {
-      handlers.onOpen();
+      handlers.onOpen({ postId, kind: 'family' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, ready, response]);

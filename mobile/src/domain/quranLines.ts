@@ -6,19 +6,19 @@ import { SURAHS } from './quran';
  * (v4, `line_v1`, King-Fahd-Druck 1405 H), Wörter aus unserem gebündelten Text. Erzeugt von
  * `scripts/build-quran-lines.mjs` (README, Abschnitt 14).
  *
- * Breiten in em (breiteste Textzeile je Seite, inkl. Wortabstände und 1 em je Versmarke).
+ * Breiten in em je Zeile und Schrift (inkl. Wortabstände und 1 em je Versmarke), aus `scripts/build-quran-line-widths.mjs`.
  * Zeilenhöhe nach hhea (Ober-/Unterlänge in em): Amiri Quran 1,815/0,634; Amiri 1,124/0,634;
  * Scheherazade New 1,343/0,697; Noto Naskh Arabic 1,069/0,634.
  */
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const LINES: RawLine[][] = require('../../assets/data/quran-lines.json');
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const WIDTHS: Record<QuranFont, number[]> = require('../../assets/data/quran-line-widths.json');
+ 
+const WIDTHS: Record<QuranFont, number[][]> = require('../../assets/data/quran-line-widths.json');
 
 type Segment = [number, number, number, number, 0 | 1];
 type RawLine = string | (Segment | 0)[];
 
-export type LineWord = { key: string; surah: number; ayah: number; text: string } | { key: string; surah: number; ayah: number; end: true; n: number };
+export type LineWord = { key: string; surah: number; ayah: number; text: string; /** Wortnummer im Vers, ab 1 */ pos: number } | { key: string; surah: number; ayah: number; end: true; n: number };
 export type MushafLine = { kind: 'header'; surah: number } | { kind: 'bismillah'; surah: number } | { kind: 'text'; words: LineWord[]; short: boolean };
 
 const clamp = (p: number) => Math.min(LINES.length, Math.max(1, Math.round(p) || 1));
@@ -52,7 +52,7 @@ export function pageLines(page: number): MushafLine[] {
       const [surah, ayah, from, to, ends] = seg;
       const key = `${surah}:${ayah}`;
       const ws = wordsOf(surah, ayah, key);
-      for (let w = from; w <= to; w++) words.push({ key, surah, ayah, text: ws[w] });
+      for (let w = from; w <= to; w++) words.push({ key, surah, ayah, text: ws[w], pos: w + 1 });
       if (ends) words.push({ key, surah, ayah, end: true, n: ayah });
     }
     return { kind: 'text', words, short };
@@ -70,10 +70,32 @@ function bismillahSurah(raw: RawLine[], i: number, p: number): number {
   return typeof last === 'string' && last[0] === 'h' ? Number(last.slice(1)) : 1;
 }
 
-/** Breiteste Textzeile der Seite in em für die Schrift (Seitengröße so wählen, dass sie passt). */
+const widthsOf = (font: QuranFont): number[][] => WIDTHS[font] ?? WIDTHS.amiriQuran;
+
+/** Breite einer Zeile (Index ab 0) in em; 0 für Surenkopf und Bismillah. */
+export function lineWidthEm(page: number, line: number, font: QuranFont): number {
+  return widthsOf(font)[clamp(page) - 1]?.[line] ?? 0;
+}
+
+/** Breiteste Textzeile der Seite in em für die Schrift. */
 export function pageWidthEm(page: number, font: QuranFont): number {
-  const arr = WIDTHS[font] ?? WIDTHS.amiriQuran;
-  return arr[clamp(page) - 1];
+  return Math.max(...widthsOf(font)[clamp(page) - 1]);
+}
+
+/** Anteil der Textzeilen (Seite 3–604), die bei der gemeinsamen Schriftgröße ohne Verkleinerung passen. */
+export const FIT_SHARE = 0.9;
+const baseMemo = new Map<QuranFont, number>();
+/**
+ * Bezugsbreite für die gemeinsame Schriftgröße aller Seiten: 90 % der Textzeilen passen in voller Größe,
+ * die übrigen (meist nur wenig breiteren) Zeilen werden einzeln etwas kleiner gesetzt.
+ */
+export function baseWidthEm(font: QuranFont): number {
+  const hit = baseMemo.get(font);
+  if (hit) return hit;
+  const all = widthsOf(font).slice(2).flat().filter((w) => w > 0).sort((a, b) => a - b);
+  const v = all[Math.min(all.length - 1, Math.floor(all.length * FIT_SHARE))];
+  baseMemo.set(font, v);
+  return v;
 }
 
 /** Anzahl der Zeilen (15, außer Seite 1 und 2 mit je 8). */

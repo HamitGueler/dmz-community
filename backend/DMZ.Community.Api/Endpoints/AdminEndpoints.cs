@@ -23,7 +23,7 @@ public static class AdminEndpoints
         staff.MapGet("/summary", async (AppDb db) => Results.Ok(new SummaryDto(
             await db.Users.CountAsync(u => u.Status == MemberStatus.Active),
             await db.Users.CountAsync(u => u.Status == MemberStatus.Pending),
-            await db.Posts.CountAsync(), await db.Campaigns.CountAsync(c => c.Active))));
+            await db.Posts.CountAsync(p => !p.Draft), await db.Campaigns.CountAsync(c => c.Active))));
 
         // --- Beiträge und Termine ---
         g.MapGet("/posts", async (AppDb db) =>
@@ -33,24 +33,26 @@ public static class AdminEndpoints
         {
             var post = new Post();
             if (await Validate(post, r, db) is { } err) return Results.ValidationProblem(err);
+            post.Draft = r.Draft;
             db.Posts.Add(post);
             await db.SaveChangesAsync(ct);
-            if (r.Notify)
-            {
-                var tokens = await PushAudience.TokensAsync(db, post.Visibility, ct);
-                if (tokens.Count > 0) await push.SendAsync(tokens, post.Title, Preview(post.Body), PushLink.For(post), ct);
-            }
+            if (r.Notify && !post.Draft) await NotifyAsync(db, push, post, ct);
             return Results.Created($"/api/admin/posts/{post.Id}", post.ToDto());
         });
 
-        g.MapPut("/posts/{id:guid}", async (Guid id, PostInput r, AppDb db) =>
+        // Ändern; ein Entwurf wird mit Draft=false veröffentlicht (neues Veröffentlichungsdatum, optional Nachricht).
+        g.MapPut("/posts/{id:guid}", async (Guid id, PostInput r, AppDb db, IPushSender push, CancellationToken ct) =>
         {
-            var post = await db.Posts.FindAsync(id);
+            var post = await db.Posts.FindAsync([id], ct);
             if (post is null) return Results.NotFound();
             if (r.Version != post.Version) return Conflict();
             if (await Validate(post, r, db) is { } err) return Results.ValidationProblem(err);
+            var publishing = post.Draft && !r.Draft;
+            post.Draft = r.Draft;
+            if (publishing) post.PublishedAt = DateTimeOffset.UtcNow;
             post.Version++;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(ct);
+            if (publishing && r.Notify) await NotifyAsync(db, push, post, ct);
             return Results.Ok(post.ToDto());
         });
 
@@ -68,6 +70,7 @@ public static class AdminEndpoints
         {
             var post = await db.Posts.FindAsync([id], ct);
             if (post is null) return Results.NotFound();
+            if (post.Draft) return Results.Conflict(new { title = "Ein Entwurf ist noch nicht veröffentlicht." });
             await Repeat.RepublishAsync(db, push, post, r?.Notify ?? true, DateTimeOffset.UtcNow, ct);
             return Results.Ok(post.ToDto());
         });
@@ -126,9 +129,9 @@ public static class AdminEndpoints
         {
             if (r.AmountCents <= 0 || r.AmountCents > 100_000_000_00) return Results.ValidationProblem(AuthEndpoints.Err("amountCents", "Bitte einen Betrag über 0 € eingeben."));
             if (r.CampaignId is { } cid && !await db.Campaigns.AnyAsync(c => c.Id == cid)) return Results.ValidationProblem(AuthEndpoints.Err("campaignId", "Diese Spendenaktion gibt es nicht."));
-            var note = Blank(r.Note);
+            var note = Text.Blank(r.Note);
             if (note is { Length: > 200 }) return Results.ValidationProblem(AuthEndpoints.Err("note", "Die Notiz darf höchstens 200 Zeichen haben."));
-            var d = new Donation { CampaignId = r.CampaignId, AmountCents = r.AmountCents, DonatedAt = r.DonatedAt ?? DateTimeOffset.UtcNow, Note = note };
+            var d = new Donation { CampaignId = r.CampaignId, AmountCents = r.AmountCents, DonatedAt = r.DonatedAt?.ToUniversalTime() ?? DateTimeOffset.UtcNow, Note = note };
             db.Donations.Add(d);
             await db.SaveChangesAsync();
             return Results.Created($"/api/admin/donations/{d.Id}", d.ToDto());
@@ -145,7 +148,8 @@ public static class AdminEndpoints
 
         // --- Fehlerprotokoll (nur Admins) ---
         admin.MapGet("/errors", async (AppDb db) =>
-            Results.Ok((await db.Errors.AsNoTracking().ToListAsync()).OrderByDescending(e => e.At).Take(200).Select(e => new ErrorDto(e.Id, e.At, e.Source, e.Message, e.Detail, e.Where))));
+            Results.Ok(await db.Errors.AsNoTracking().OrderByDescending(e => e.At).Take(200)
+                .Select(e => new ErrorDto(e.Id, e.At, e.Source, e.Message, e.Detail, e.Where)).ToListAsync()));
         admin.MapDelete("/errors", async (AppDb db) => { await db.Errors.ExecuteDeleteAsync(); return Results.NoContent(); });
 
         // --- Mitglieder: Freischalten, Sperren, Rollen ---
@@ -159,6 +163,7 @@ public static class AdminEndpoints
 
         admin.MapPost("/members/{id:guid}/status", async (Guid id, StatusInput r, ClaimsPrincipal p, AppDb db) =>
         {
+            if (!Enum.IsDefined(r.Status)) return Results.ValidationProblem(AuthEndpoints.Err("status", "Unbekannter Status."));
             if (id == p.UserId()) return Results.Conflict(new { title = "Das eigene Konto lässt sich hier nicht ändern." });
             var u = await db.Users.FindAsync(id);
             if (u is null) return Results.NotFound();
@@ -169,6 +174,7 @@ public static class AdminEndpoints
 
         admin.MapPost("/members/{id:guid}/role", async (Guid id, RoleInput r, ClaimsPrincipal p, AppDb db) =>
         {
+            if (!Enum.IsDefined(r.Role)) return Results.ValidationProblem(AuthEndpoints.Err("role", "Unbekannte Rolle."));
             if (id == p.UserId()) return Results.Conflict(new { title = "Das eigene Konto lässt sich hier nicht ändern." });
             var u = await db.Users.FindAsync(id);
             if (u is null) return Results.NotFound();
@@ -180,26 +186,34 @@ public static class AdminEndpoints
         });
     }
 
-    static IResult Conflict() => Results.Json(
-        new { title = "Der Eintrag wurde inzwischen geändert. Bitte neu laden." }, statusCode: StatusCodes.Status409Conflict);
+    internal static IResult Conflict() => Results.Json(new { title = ErrorLogHandler.ConflictTitle }, statusCode: StatusCodes.Status409Conflict);
 
     static async Task<Dictionary<string, string[]>?> Validate(Post p, PostInput r, AppDb db) => Apply(p, r) ?? await Rich.ApplyAsync(p, r.Rich, db);
     static async Task<Dictionary<string, string[]>?> Validate(Campaign c, CampaignInput r, AppDb db) => Apply(c, r) ?? await Rich.ApplyAsync(c, r.Rich, db);
 
-    static string Preview(string body) => body.Length <= 120 ? body : body[..117] + "…";
+    static async Task NotifyAsync(AppDb db, IPushSender push, Post post, CancellationToken ct)
+    {
+        var tokens = await PushAudience.TokensAsync(db, post.Visibility, ct);
+        if (tokens.Count > 0) await push.SendAsync(tokens, post.Title, Text.Preview(post.Body), PushLink.For(post), ct);
+    }
 
     static Dictionary<string, string[]>? Apply(Post post, PostInput r)
     {
         var title = r.Title?.Trim();
         if (string.IsNullOrEmpty(title) || title.Length > 200) return AuthEndpoints.Err("title", "Bitte einen Titel eingeben (höchstens 200 Zeichen).");
         if ((r.Body?.Length ?? 0) > 4000) return AuthEndpoints.Err("body", "Der Text ist zu lang (höchstens 4000 Zeichen).");
+        if (!Enum.IsDefined(r.Kind)) return AuthEndpoints.Err("kind", "Unbekannte Art des Beitrags.");
+        if (!Enum.IsDefined(r.Visibility)) return AuthEndpoints.Err("visibility", "Unbekannte Sichtbarkeit.");
         if (r.Kind == PostKind.Event && r.StartsAt is null) return AuthEndpoints.Err("startsAt", "Ein Termin braucht einen Beginn.");
         if (r.EndsAt is not null && r.StartsAt is not null && r.EndsAt < r.StartsAt) return AuthEndpoints.Err("endsAt", "Das Ende liegt vor dem Beginn.");
+        var place = Text.Blank(r.Place); var category = Text.Blank(r.Category);
+        if (place is { Length: > 200 }) return AuthEndpoints.Err("place", "Der Ort darf höchstens 200 Zeichen haben.");
+        if (category is { Length: > 60 }) return AuthEndpoints.Err("category", "Die Kategorie darf höchstens 60 Zeichen haben.");
         post.Kind = r.Kind; post.Title = title; post.Body = r.Body?.Trim() ?? ""; post.Visibility = r.Visibility;
-        post.Place = Blank(r.Place); post.Category = Blank(r.Category);
-        // Nur Termine tragen Zeiten.
-        post.StartsAt = r.Kind == PostKind.Event ? r.StartsAt : null;
-        post.EndsAt = r.Kind == PostKind.Event ? r.EndsAt : null;
+        post.Place = place; post.Category = category;
+        // Nur Termine tragen Zeiten; gespeichert wird immer UTC.
+        post.StartsAt = r.Kind == PostKind.Event ? r.StartsAt?.ToUniversalTime() : null;
+        post.EndsAt = r.Kind == PostKind.Event ? r.EndsAt?.ToUniversalTime() : null;
         return null;
     }
 
@@ -207,7 +221,8 @@ public static class AdminEndpoints
     {
         var title = r.Title?.Trim();
         if (string.IsNullOrEmpty(title) || title.Length > 200) return AuthEndpoints.Err("title", "Bitte einen Titel eingeben (höchstens 200 Zeichen).");
-        if (r.GoalCents <= 0) return AuthEndpoints.Err("goalCents", "Das Ziel muss größer als 0 sein.");
+        if (r.GoalCents is <= 0 or > 100_000_000_000) return AuthEndpoints.Err("goalCents", "Das Ziel muss größer als 0 sein.");
+        if (r.Description is { } desc && desc.Trim().Length > 2000) return AuthEndpoints.Err("description", "Die Beschreibung darf höchstens 2000 Zeichen haben.");
         if (r.RaisedCents is < 0 or > 100_000_000_000) return AuthEndpoints.Err("raisedCents", "Bitte bei „Bisher gesammelt“ einen Betrag ab 0 € eingeben.");
         if (r.DonorCount is < 0 or > 10_000_000) return AuthEndpoints.Err("donorCount", "Bitte bei „Anzahl Spenden“ eine Zahl ab 0 eingeben.");
         // Eingetragener Stand: null lässt ihn unverändert (beim Anlegen 0); jede echte Änderung setzt das Datum.
@@ -215,9 +230,7 @@ public static class AdminEndpoints
         var donors = r.DonorCount ?? c.ReportedDonorCount;
         if (raised != c.ReportedRaisedCents || donors != c.ReportedDonorCount) c.ReportedAt = DateTimeOffset.UtcNow;
         c.ReportedRaisedCents = raised; c.ReportedDonorCount = donors;
-        c.Title = title; c.Description = Blank(r.Description); c.GoalCents = r.GoalCents; c.EndsAt = r.EndsAt; c.Active = r.Active;
+        c.Title = title; c.Description = Text.Blank(r.Description); c.GoalCents = r.GoalCents; c.EndsAt = r.EndsAt?.ToUniversalTime(); c.Active = r.Active;
         return null;
     }
-
-    static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

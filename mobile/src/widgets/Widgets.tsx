@@ -1,22 +1,22 @@
 import React from 'react';
 import { FlexWidget, ImageWidget, TextWidget } from 'react-native-android-widget';
 import type { WidgetModel } from '../domain/widgets';
-import { looks, WIDGET_PAD_H, WIDGET_PAD_V, WIDGET_RADIUS, wfont, widgetLink, WidgetLook } from './look';
+import { duaLink, looks, WIDGET_PAD_H, WIDGET_PAD_V, WIDGET_RADIUS, wfont, widgetLink, WidgetLook } from './look';
 
 // Keine Fragmente (<>…</>) und keine Hooks: die Bibliothek ruft die Komponenten als reine Funktionen auf.
 
 /**
- * Die vier Homescreen-Widgets nach der UI-Vorschau (README, Abschnitt 15): nächstes Gebet, Spendenziel,
- * nächste Termine, Gebetszeiten heute. Sie zeigen nur Texte aus `buildWidgetModel`; ohne Daten den Leerzustand.
+ * Die Homescreen-Widgets nach der UI-Vorschau (README, Abschnitt 15): nächstes Gebet, Spendenziel,
+ * nächste Termine, Gebetszeiten heute, dazu das Bittgebet des Tages (Abschnitt 18). Sie zeigen nur Texte aus `buildWidgetModel`; ohne Daten den Leerzustand.
  */
-export const WIDGET_NAMES = ['DmzGebet', 'DmzSpende', 'DmzTermine', 'DmzGebetszeiten'] as const;
+export const WIDGET_NAMES = ['DmzGebet', 'DmzSpende', 'DmzTermine', 'DmzGebetszeiten', 'DmzDua'] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
 
 const MARK = require('../../assets/brand/mark-white.png');
 
 type Props = { model: WidgetModel | null; look: WidgetLook };
 
-function Frame({ look, bg, children, link, label, row = false }: { look: WidgetLook; bg?: WidgetLook['card']; children: React.ReactNode; link: ReturnType<typeof widgetLink>; label: string; row?: boolean }) {
+function Frame({ look, bg, children, link, label, row = false }: { look: WidgetLook; bg?: WidgetLook['card']; children: React.ReactNode; link: ReturnType<typeof widgetLink> | ReturnType<typeof duaLink>; label: string; row?: boolean }) {
   return (
     <FlexWidget
       {...link}
@@ -161,8 +161,31 @@ function PrayerTimesWidget({ model, look }: Props) {
   );
 }
 
+/** 4×2, dunkelblau: Bittgebet des Tages mit Übersetzung (ohne Netz Umschrift) und Quelle; Tipp öffnet das ganze Gebet. */
+function DuaWidget({ model, look }: Props) {
+  const d = model?.dua;
+  return (
+    <Frame look={look} bg={look.brand} link={d ? duaLink(d.id) : widgetLink('start')} label={d ? `Bittgebet des Tages: ${d.title}. ${d.text}. ${d.source}` : 'App öffnen'}>
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+        <FlexWidget style={{ flex: 1, flexDirection: 'row' }}>
+          <TextWidget text="Bittgebet des Tages" maxLines={1} style={{ fontSize: 10, fontFamily: wfont.semibold, color: look.accent }} />
+        </FlexWidget>
+        <ImageWidget image={MARK} imageWidth={12} imageHeight={14} />
+      </FlexWidget>
+      {d ? (
+        <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>
+          <TextWidget text={d.text} maxLines={5} truncate="END" style={{ fontSize: 13, fontFamily: wfont.regular, color: look.onBrand }} />
+          <TextWidget text={d.source} maxLines={1} truncate="END" style={{ fontSize: 10, fontFamily: wfont.semibold, color: look.onBrandSoft, marginTop: 4 }} />
+        </FlexWidget>
+      ) : (
+        <Hint look={look} onBrand title="Noch kein Bittgebet" text="Tippe, um die App zu öffnen." />
+      )}
+    </Frame>
+  );
+}
+
 const BY_NAME: Record<WidgetName, (p: Props) => React.JSX.Element> = {
-  DmzGebet: PrayerWidget, DmzSpende: DonationWidget, DmzTermine: EventsWidget, DmzGebetszeiten: PrayerTimesWidget,
+  DmzGebet: PrayerWidget, DmzSpende: DonationWidget, DmzTermine: EventsWidget, DmzGebetszeiten: PrayerTimesWidget, DmzDua: DuaWidget,
 };
 
 export const isWidgetName = (n: string): n is WidgetName => (WIDGET_NAMES as readonly string[]).includes(n);

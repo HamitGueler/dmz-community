@@ -1,5 +1,5 @@
 import { tr } from '../i18n/lang';
-import { hijriOf, HIJRI_MONTHS } from './hijri';
+import { hijriOf } from './hijri';
 import { SpecialDay } from './types';
 
 /**
@@ -10,6 +10,9 @@ import { SpecialDay } from './types';
 export type Slot = 'eve' | 'morning' | 'evening';
 export type Remind = { slot: Slot; title: string; body: string };
 export type Day = SpecialDay & { remind: Remind[] };
+
+/** Vers zu Fastentagen ohne eigenen Vers (Montag/Donnerstag, Aschura, Schawwal): der Vers über das Fasten, ganz (Auswahl der App). */
+export const FASTING_VERSE = '2:183';
 
 /** An Festtagen und den Tagen des Taschrik ist Fasten verboten. */
 const noFast = (m: number, d: number) => (m === 10 && d === 1) || (m === 12 && d >= 10 && d <= 13);
@@ -32,7 +35,7 @@ export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
 
     if ((wd === 1 || wd === 4) && m !== 9 && !noFast(m, d) && !(d >= 13 && d <= 15)) {
       const name = wd === 1 ? 'Montag' : 'Donnerstag';
-      add('mon-thu', tr('{0}: Fastentag', tr(name)), 'Freiwilliges Fasten: Montags und donnerstags werden die Taten vorgelegt, und der Prophet ﷺ wollte dabei fasten (Tirmidhi).', 'fasten', null,
+      add('mon-thu', tr('{0}: Fastentag', tr(name)), 'Freiwilliges Fasten: Montags und donnerstags werden die Taten vorgelegt, und der Prophet ﷺ wollte dabei fasten (Tirmidhi).', 'fasten', FASTING_VERSE,
         [{ slot: 'eve', title: tr('Morgen ist {0}', tr(name)), body: 'Der Prophet ﷺ fastete gern an diesem Tag. Wenn du magst: Niyya fassen und Suhur nicht vergessen.' }]);
     }
     if (wd === 5) add('friday', 'Freitag (Dschumua)', 'Freitagsgebet; Sure al-Kahf zu lesen ist empfohlen.', 'info', '18:1');
@@ -43,7 +46,7 @@ export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
     }
     if (m === 1 && d === 1) add('new-year', 'Islamisches Neujahr', 'Beginn des neuen Hijri-Jahres.', 'info', null,
       [{ slot: 'morning', title: tr('Gesegnetes neues Jahr {0}', h.y), body: 'Ein neues Hijri-Jahr beginnt. Möge Allah es zu einem Jahr des Guten, der Gesundheit und der Rechtleitung machen.' }]);
-    if (m === 1 && d === 10) add('ashura', 'Aschura', 'Empfohlen: am 10. Muharram fasten, am besten auch am 9. oder 11.', 'fasten', null,
+    if (m === 1 && d === 10) add('ashura', 'Aschura', 'Empfohlen: am 10. Muharram fasten, am besten auch am 9. oder 11.', 'fasten', FASTING_VERSE,
       [{ slot: 'eve', title: 'Morgen ist Aschura', body: 'Das Fasten am Aschura-Tag sühnt nach der Überlieferung die Sünden des vergangenen Jahres. Am besten einen Tag davor oder danach dazu fasten.' }]);
     if (m === 9 && d === 1) add('ramadan', 'Beginn des Ramadan', 'Der Fastenmonat beginnt.', 'fest', '2:185',
       [{ slot: 'eve', title: 'Ramadan beginnt morgen', body: 'Ramadan Mubarak! Möge Allah uns Kraft, Geduld und Annahme schenken.' }]);
@@ -56,7 +59,7 @@ export function specialDaysBetween(fromKey: string, toKey: string): Day[] {
     if (m === 10 && d === 1) add('eid-fitr', 'Zuckerfest (Eid al-Fitr)', 'Festgebet am Morgen. Das Fasten ist an diesem Tag verboten.', 'fest', '2:185', [
       { slot: 'eve', title: 'Morgen ist Eid', body: 'Vergiss die Fitra nicht, bevor du zum Festgebet gehst. Takbir sprechen: Allahu akbar, Allahu akbar, la ilaha illa llah.' },
       { slot: 'morning', title: 'Eid Mubarak!', body: 'Taqabbala llahu minna wa minkum. Möge Allah unser Fasten und unsere Gebete annehmen.' }]);
-    if (m === 10 && d >= 2 && d <= 7) add('shawwal-six', 'Sechs Tage Schawwal', 'Sechs Tage im Schawwal fasten, nach dem Ramadan, ist empfohlen.', 'fasten', null,
+    if (m === 10 && d >= 2 && d <= 7) add('shawwal-six', 'Sechs Tage Schawwal', 'Sechs Tage im Schawwal fasten, nach dem Ramadan, ist empfohlen.', 'fasten', FASTING_VERSE,
       d === 2 ? [{ slot: 'eve', title: 'Die sechs Tage Schawwal', body: 'Wer Ramadan fastet und sechs Tage im Schawwal folgen lässt, dem gilt es wie das Fasten des ganzen Jahres.' }] : []);
     if (m === 12 && d >= 1 && d <= 9) add('dhul-hijjah', tr('Dhu l-Hiddscha: Tag {0}', d), 'Die besten Tage des Jahres: viel Gutes tun, Dhikr und Fasten.', 'info', '89:2',
       d === 1 ? [{ slot: 'morning', title: 'Die besten Tage des Jahres beginnen', body: 'Die ersten zehn Tage von Dhu l-Hiddscha: Gutes tun, Dhikr sprechen, fasten und spenden.' }] : []);

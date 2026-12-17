@@ -1,12 +1,21 @@
 import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
-import { Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, Info, Member, MemberStatus, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
-type Opts = { baseUrl: string; getToken: () => string | null; onUnauthorized?: () => void };
+type Opts = {
+  baseUrl: string;
+  getToken: () => string | null;
+  onUnauthorized?: () => void;
+  /** Zeitlimit je Anfrage in ms; Bild-Uploads bekommen das Dreifache. Standard 20 s. */
+  timeoutMs?: number;
+};
+
+const OFFLINE = 'Keine Verbindung zum Server. Bitte Internet prüfen und erneut versuchen.';
+const TIMEOUT = 'Der Server antwortet nicht. Bitte später erneut versuchen.';
 
 /** Verständliche Meldung statt technischer Details (keine stillen Fehler, README Abschnitt 3). */
-async function toError(res: Response): Promise<ApiError> {
+export async function toError(res: Response): Promise<ApiError> {
   let detail = '';
   try {
     const body = await res.json();
@@ -20,21 +29,34 @@ async function toError(res: Response): Promise<ApiError> {
   return new ApiError(detail || fallback[res.status] || 'Der Server hat einen Fehler gemeldet. Bitte später erneut versuchen.', res.status);
 }
 
-export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api {
-  async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+export function createHttpApi({ baseUrl, getToken, onUnauthorized, timeoutMs = 20_000 }: Opts): Api {
+  /**
+   * Eine Anfrage mit Anmeldung, Geräte-ID und Zeitlimit. Ohne Antwort innerhalb des Limits wird sie abgebrochen,
+   * damit kein Bildschirm endlos lädt. 401 mit Token meldet ab (Sitzung abgelaufen oder Konto entfernt).
+   */
+  async function request(method: string, path: string, body: BodyInit | undefined, extra: Record<string, string>, auth: boolean, limit: number): Promise<Response> {
+    const headers: Record<string, string> = { Accept: 'application/json', ...extra };
     const token = getToken();
     if (auth && token) headers.Authorization = `Bearer ${token}`;
     headers['X-Device-Id'] = await getDeviceId();
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), limit);
     let res: Response;
     try {
-      res = await fetch(baseUrl + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await fetch(baseUrl + path, { method, headers, body, signal: abort.signal });
     } catch {
-      throw new ApiError('Keine Verbindung zum Server. Bitte Internet prüfen und erneut versuchen.', 0);
+      throw new ApiError(abort.signal.aborted ? TIMEOUT : OFFLINE, 0);
+    } finally {
+      clearTimeout(timer);
     }
-    if (res.status === 401 && token) onUnauthorized?.();
+    if (res.status === 401 && auth && token) onUnauthorized?.();
     if (!res.ok) throw await toError(res);
+    return res;
+  }
+
+  async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+    const json = body === undefined ? undefined : JSON.stringify(body);
+    const res = await request(method, path, json, json === undefined ? {} : { 'Content-Type': 'application/json' }, auth, timeoutMs);
     if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
   }
@@ -48,6 +70,14 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
     campaigns: () => get<Campaign[]>('/api/campaigns'),
     post: (id) => get<Post>(`/api/posts/${id}`),
     campaign: (id) => get<Campaign>(`/api/campaigns/${id}`),
+    polls: () => get<Poll[]>('/api/polls'),
+    poll: (id) => get<Poll>(`/api/polls/${id}`),
+    vote: (id, optionIds) => send('PUT', `/api/polls/${id}/vote`, { optionIds }),
+    challenges: () => get<Challenge[]>('/api/challenges'),
+    challenge: (id) => get<Challenge>(`/api/challenges/${id}`),
+    addEntry: (id, amount) => send('POST', `/api/challenges/${id}/entries`, { amount }),
+    updateEntry: (id, entryId, amount) => send('PUT', `/api/challenges/${id}/entries/${entryId}`, { amount }),
+    deleteEntry: (id, entryId) => send('DELETE', `/api/challenges/${id}/entries/${entryId}`),
     imageUrl: (id) => `${baseUrl}/api/images/${id}`,
     reportError: async (message, detail, screen) => {
       try { await call<void>('POST', '/api/client-errors', { message, detail, screen }, false); } catch { /* Meldung des Fehlers darf nie selbst stören */ }
@@ -71,14 +101,17 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized }: Opts): Api 
         const form = new FormData();
         // React Native nimmt für Dateien ein Objekt mit uri, name und type.
         form.append('file', { uri, name: 'bild', type: mimeType ?? 'image/jpeg' } as unknown as Blob);
-        const token = getToken();
-        let res: Response;
-        try {
-          res = await fetch(`${baseUrl}/api/admin/images`, { method: 'POST', headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: form });
-        } catch { throw new ApiError('Keine Verbindung zum Server. Bitte Internet prüfen und erneut versuchen.', 0); }
-        if (!res.ok) throw await toError(res);
+        const res = await request('POST', '/api/admin/images', form, {}, true, timeoutMs * 3);
         return ((await res.json()) as { id: string }).id;
       },
+      polls: () => get<Poll[]>('/api/admin/polls'),
+      createPoll: (i: PollInput) => send('POST', '/api/admin/polls', i),
+      updatePoll: (id, i: PollInput) => send('PUT', `/api/admin/polls/${id}`, i),
+      deletePoll: (id) => send('DELETE', `/api/admin/polls/${id}`),
+      challenges: () => get<Challenge[]>('/api/admin/challenges'),
+      createChallenge: (i: ChallengeInput) => send('POST', '/api/admin/challenges', i),
+      updateChallenge: (id, i: ChallengeInput) => send('PUT', `/api/admin/challenges/${id}`, i),
+      deleteChallenge: (id) => send('DELETE', `/api/admin/challenges/${id}`),
       errors: () => get<ErrorEntry[]>('/api/admin/errors'),
       clearErrors: () => send('DELETE', '/api/admin/errors'),
       campaigns: () => get<Campaign[]>('/api/admin/campaigns'),
