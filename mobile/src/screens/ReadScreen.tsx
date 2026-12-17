@@ -13,7 +13,7 @@ import { JUZ_START, juzOf, pageOf, versesOnPage } from '../domain/quranPages';
 import { MushafScreen } from './MushafScreen';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
-import { tr } from '../i18n/lang';
+import { getLang, tr } from '../i18n/lang';
 
 type Section = 'quran' | 'dua';
 type QuranBy = 'surah' | 'juz' | 'history';
@@ -39,6 +39,7 @@ export function ReadScreen() {
 function QuranList() {
   const { colors } = useTheme();
   const nav = useNav();
+  const ar = getLang() === 'ar'; // auf Arabisch nur der arabische Surenname, ohne lateinische Umschrift
   const { lastPage } = useQuranSettings();
   const [q, setQ] = useState('');
   const [by, setByState] = useState<QuranBy>(remembered.by);
@@ -58,10 +59,10 @@ function QuranList() {
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text v="label" color={colors.accent}>{lastPage > 1 ? 'Weiterlesen' : 'Mushaf öffnen'}</Text>
-            <Text color={colors.onHeader} style={{ fontSize: 18, fontWeight: '700', lineHeight: 24 }}>{tr('{0} · Vers {1}', surahName(last.surah), last.ayah)}</Text>
+            <Text color={colors.onHeader} style={{ fontSize: 18, fontWeight: '700', lineHeight: 24 }}>{tr('{0} · Vers {1}', ar ? SURAHS[last.surah - 1].ar : surahName(last.surah), last.ayah)}</Text>
             <Text v="small" color={colors.onHeaderSoft}>{tr('Seite {0} · Juz {1}', lastPage, juzOf(last.surah, last.ayah))}</Text>
           </View>
-          <Text arabic color={colors.accent} style={{ fontSize: 26, lineHeight: 44 }}>{SURAHS[last.surah - 1].ar}</Text>
+          {ar ? null : <Text arabic color={colors.accent} style={{ fontSize: 26, lineHeight: 44 }}>{SURAHS[last.surah - 1].ar}</Text>}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
@@ -97,10 +98,10 @@ function QuranList() {
                 <Pressable key={s.n} accessibilityRole="button" accessibilityLabel={tr('Sure {0}, {1}, {2} Verse, Seite {3}', s.n, s.tr, s.v.length, pageOf(s.n, 1))} onPress={() => nav.push({ name: 'surah', n: s.n })} style={[row, i ? sep : null]}>
                   <NumberBadge n={s.n} />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: '600', fontSize: 16 }}>{s.tr}</Text>
+                    {ar ? <Text arabic style={{ fontSize: 22, lineHeight: 38 }}>{s.ar}</Text> : <Text style={{ fontWeight: '600', fontSize: 16 }}>{s.tr}</Text>}
                     <Text v="small" color={colors.muted}>{tr('{0} Verse · {1} · Seite {2}', s.v.length, tr(s.t === 'meccan' ? 'mekkanisch' : 'medinensisch'), pageOf(s.n, 1))}</Text>
                   </View>
-                  <Text arabic style={{ fontSize: 22, lineHeight: 38 }}>{s.ar}</Text>
+                  {ar ? null : <Text arabic style={{ fontSize: 22, lineHeight: 38 }}>{s.ar}</Text>}
                 </Pressable>
               ))}
             </Group>

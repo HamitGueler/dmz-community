@@ -1101,4 +1101,6 @@ export const TR: Record<string, string> = {
   "Neu": "Yeni",
   "Familie · {0}": "Aile · {0}",
   "Berlin": "Berlin",
+  "{0} freischalten": "{0} adlı kişiyi onayla",
+  "{0} ablehnen": "{0} adlı kişiyi reddet",
 };

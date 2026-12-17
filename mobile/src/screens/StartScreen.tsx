@@ -119,7 +119,7 @@ export function StartScreen() {
           <Text arabic color={colors.accent} style={{ fontSize: 18, lineHeight: 26, textAlign: isRtl() ? 'right' : 'left' }}>السلام عليكم</Text>
           <Text color={colors.onHeader} style={{ fontSize: 24, fontWeight: '700', lineHeight: 30 }} accessibilityRole="header">DMZ Gemeinde</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={profile ? 'Profil öffnen' : 'Anmelden'} onPress={() => (profile ? (choices.profileTab ? nav.switchTab('profile') : nav.push({ name: 'profile' })) : nav.push({ name: 'login' }))}
+        <Pressable accessibilityRole="button" accessibilityLabel={tr(profile ? 'Profil öffnen' : 'Anmelden')} onPress={() => (profile ? (choices.profileTab ? nav.switchTab('profile') : nav.push({ name: 'profile' })) : nav.push({ name: 'login' }))}
           style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
           {profile ? <Avatar text={initials(profile.displayName)} size={48} /> : (
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={22} color={colors.onAccent} /></View>
@@ -134,7 +134,7 @@ export function StartScreen() {
             <Text v="caption" color={colors.onHeaderSoft}>Nächstes Gebet</Text>
             <Text color={colors.onHeader} style={{ fontSize: 17, fontWeight: '600', lineHeight: 22, fontVariant: ['tabular-nums'] }}>{next ? `${tr(next.name)} · ${next.time}` : prayer.error ? 'Zeiten nicht verfügbar' : '…'}</Text>
           </View>
-          {next ? <Text color={colors.accent} style={{ fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'right' }}>{untilText(next.at, now)}</Text> : null}
+          {next ? <Text color={colors.accent} style={{ fontSize: 14, fontWeight: '600', flexShrink: 1, maxWidth: '42%', textAlign: 'right' }}>{untilText(next.at, now)}</Text> : null}
           <Icon name="chevron" size={18} color={colors.onHeaderSoft} />
         </View>
         {next ? (

@@ -97,8 +97,8 @@ export function AdminScreen() {
               <View style={{ flex: 1 }}><Text v="bodyLg" style={{ fontWeight: '600' }}>{m.displayName}</Text><Text v="small" color={colors.muted}>{tr('registriert am {0}', formatDate(m.createdAt))}</Text></View>
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label="Freischalten" busy={busyId === m.id} onPress={() => decide(m, 'active')} style={{ flex: 1 }} accessibilityLabel={`${m.displayName} freischalten`} />
-              <Button label="Ablehnen" kind="danger" disabled={busyId === m.id} onPress={() => decide(m, 'blocked')} accessibilityLabel={`${m.displayName} ablehnen`} />
+              <Button label="Freischalten" busy={busyId === m.id} onPress={() => decide(m, 'active')} style={{ flex: 1 }} accessibilityLabel={tr('{0} freischalten', m.displayName)} />
+              <Button label="Ablehnen" kind="danger" disabled={busyId === m.id} onPress={() => decide(m, 'blocked')} accessibilityLabel={tr('{0} ablehnen', m.displayName)} />
             </View>
           </Card>
         ))}

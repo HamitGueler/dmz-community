@@ -6,6 +6,7 @@ import { useTheme } from '../theme/appearance';
 import { Icon } from './Icon';
 import { LogoMark } from './Logo';
 import { Text } from './ui';
+import { tr } from '../i18n/lang';
 
 /** Scrollbare Seite auf dem Seitenhintergrund, mit Pull-to-Refresh. */
 export function Screen({ children, onRefresh, refreshing, header, gap = 14 }: { children: React.ReactNode; onRefresh?: () => void; refreshing?: boolean; header?: React.ReactNode; gap?: number }) {
@@ -43,7 +44,7 @@ export function HeaderBand({ children, onBack, backLabel = 'Zurück' }: { childr
     <View style={{ backgroundColor: colors.header, paddingTop: insets.top + (onBack ? 4 : 16), paddingHorizontal: space.xl, paddingBottom: 18, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', right: -40, top: -36 }} pointerEvents="none" importantForAccessibility="no-hide-descendants"><LogoMark bold height={280} opacity={0.2} /></View>
       {onBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr(backLabel)} onPress={onBack} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <Icon name="back" size={20} color={colors.accent} /><Text color={colors.accent} style={{ fontWeight: '600' }}>{backLabel}</Text>
         </Pressable>
       ) : null}

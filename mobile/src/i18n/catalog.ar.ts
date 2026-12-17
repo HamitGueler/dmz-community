@@ -52,7 +52,7 @@ export const AR: Record<string, string> = {
   "Lesen": "القراءة",
   "Kalender": "التقويم",
   "Spenden": "التبرعات",
-  "Profil": "الملف الشخصي",
+  "Profil": "حسابي",
   "Widgets und Mitteilungen": "الأدوات والإشعارات",
   "Die Widgets aktualisieren sich etwa alle 30 Minuten und immer, wenn du die App verlässt.": "تتحدث الأدوات كل 30 دقيقة تقريباً وعند مغادرة التطبيق.",
   "Beispiel-Mitteilung zeigen": "عرض إشعار تجريبي",
@@ -1101,4 +1101,6 @@ export const AR: Record<string, string> = {
   "Neu": "جديد",
   "Familie · {0}": "العائلة · {0}",
   "Berlin": "برلين",
+  "{0} freischalten": "تفعيل {0}",
+  "{0} ablehnen": "رفض {0}",
 };
