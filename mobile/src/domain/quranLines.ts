@@ -10,9 +10,9 @@ import { SURAHS } from './quran';
  * Zeilenhöhe nach hhea (Ober-/Unterlänge in em): Amiri Quran 1,815/0,634; Amiri 1,124/0,634;
  * Scheherazade New 1,343/0,697; Noto Naskh Arabic 1,069/0,634.
  */
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const LINES: RawLine[][] = require('../../assets/data/quran-lines.json');
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const WIDTHS: Record<QuranFont, number[][]> = require('../../assets/data/quran-line-widths.json');
 
 type Segment = [number, number, number, number, 0 | 1];

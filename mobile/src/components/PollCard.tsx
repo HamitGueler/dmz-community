@@ -58,7 +58,12 @@ export function PollCard({ poll, onChanged }: { poll: Poll; onChanged: (p: Poll)
   const [editing, setEditing] = useState(poll.myVotes.length === 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { setPicked(poll.myVotes); setEditing(poll.myVotes.length === 0); }, [poll.id, poll.myVotes.join(',')]);
+  // Nur bei einer anderen Umfrage oder geänderter eigener Stimme zurücksetzen, nicht bei jedem neuen Array vom Server.
+  const myVotesKey = poll.myVotes.join(',');
+  useEffect(() => {
+    const mine = myVotesKey ? myVotesKey.split(',') : [];
+    setPicked(mine); setEditing(mine.length === 0);
+  }, [poll.id, myVotesKey]);
 
   const voted = poll.myVotes.length > 0;
   const showResults = poll.voters !== null && (!editing || !poll.canVote);

@@ -14,7 +14,6 @@ import { canEdit, isAdmin, kindLabel, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
 import { Member } from '../domain/types';
 import { useNav } from '../navigation/navigation';
-import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 

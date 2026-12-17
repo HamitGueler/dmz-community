@@ -39,12 +39,13 @@ export function ChallengeCard({ challenge: c, onOpen, now = Date.now() }: { chal
   const { colors } = useTheme();
   const [play, setPlay] = useState(0);
   const reached = c.goalReachedAt !== null || c.total >= c.goal;
+  const celebrate = reached ? celebrationKey(c) : null;
   useEffect(() => {
-    if (!reached) return;
+    if (!celebrate) return;
     let live = true;
-    claimCelebration(celebrationKey(c)).then((fresh) => { if (fresh && live) setPlay((n) => n + 1); });
+    claimCelebration(celebrate).then((fresh) => { if (fresh && live) setPlay((n) => n + 1); });
     return () => { live = false; };
-  }, [reached, c.id, c.goal]);
+  }, [celebrate]);
 
   const facts = [challengeWhenText(c, now, formatDate), c.participants > 0 ? participantsText(c.participants) : null].filter(Boolean).join(' · ');
   return (

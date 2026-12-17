@@ -13,7 +13,7 @@ import { useLoad } from '../data/useLoad';
 import { isPrayer, nextPrayer } from '../domain/prayer';
 import { berlinParts, dayKey, formatDayLong, untilText } from '../domain/time';
 import { PrayerDay } from '../domain/types';
-import { radius, space } from '../theme';
+import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 

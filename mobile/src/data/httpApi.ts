@@ -1,7 +1,7 @@
 import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
-import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, Info, Member, MemberStatus, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
 
 type Opts = {
   baseUrl: string;

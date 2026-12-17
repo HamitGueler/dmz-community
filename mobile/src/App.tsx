@@ -40,7 +40,7 @@ import { useWidgetLinks, useWidgetRefresh } from './widgets/bridge';
 import { registerNotificationActions, useNotificationActions } from './data/mabruk';
 
 function Shell() {
-  const { colors, mode } = useTheme();
+  const { colors } = useTheme();
   const { ready, profile, api } = useSession();
   const { settings, ready: settingsReady } = useSettings();
   const nav = useNav();

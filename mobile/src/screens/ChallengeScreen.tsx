@@ -49,12 +49,13 @@ export function ChallengeScreen({ id }: { id: string }) {
 
   // Ziel erreicht und auf diesem Gerät noch nicht gefeiert: Mabruk-Feier.
   const reached = !!c && (c.goalReachedAt !== null || c.total >= c.goal);
+  const celebrate = c && reached ? celebrationKey(c) : null;
   useEffect(() => {
-    if (!c || !reached) return;
+    if (!celebrate) return;
     let live = true;
-    claimCelebration(celebrationKey(c)).then((ok) => { if (ok && live) setPlay((n) => n + 1); });
+    claimCelebration(celebrate).then((ok) => { if (ok && live) setPlay((n) => n + 1); });
     return () => { live = false; };
-  }, [reached, c?.id, c?.goal]);
+  }, [celebrate]);
 
   const run = async (action: () => Promise<Challenge>, done: (r: Challenge) => void) => {
     setBusy(true); setError(null);

@@ -22,7 +22,6 @@ import { tr } from '../i18n/lang';
 
 /** Titelbild, Links und Video eines Eintrags, gemeinsam für Beiträge und Spendenaktionen. */
 function RichExtras({ rich }: { rich: Rich }) {
-  const { colors } = useTheme();
   const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
   return (
     <View style={{ gap: 12 }}>
