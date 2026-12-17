@@ -7,7 +7,7 @@ import { SpecialDay } from '../domain/types';
 import { fitsRow } from '../domain/verseOfDay';
 import { getLang, tr } from '../i18n/lang';
 import { useNav } from '../navigation/navigation';
-import { radius, space } from '../theme';
+import { radius } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { Icon, IconName } from './Icon';
 import { Text } from './ui';
