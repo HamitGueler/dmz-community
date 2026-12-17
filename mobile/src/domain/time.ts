@@ -51,21 +51,28 @@ export const formatDayLong = (iso: string) => { const p = berlinParts(iso); retu
 export const dayKey = (iso: string) => { const p = berlinParts(iso); return `${p.year}-${p2(p.month0 + 1)}-${p2(p.day)}`; };
 export const todayKey = (now: number = Date.now()) => dayKey(new Date(now).toISOString());
 
-/** „vor 2 Std“, „gestern“, sonst Datum. */
-export function relativeTime(iso: string, now: number = Date.now()): string {
-  const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
-  if (min < 1) return 'gerade eben';
-  if (min < 60) return tr('vor {0} Min', min);
-  if (min < 24 * 60) return tr('vor {0} Std', Math.floor(min / 60));
-  if (min < 48 * 60) return 'gestern';
+/**
+ * Veröffentlichungszeit, dezent an Beiträgen (Wunsch HG, 17.12.2026): „Heute, 14:30“, „Gestern, 09:12“,
+ * im selben Jahr „14.12., 18:05“, sonst „14.12.2025“. Immer Berliner Zeit.
+ */
+export function postedTime(iso: string, now: number = Date.now()): string {
+  const p = berlinParts(iso);
+  const t = `${p2(p.hour)}:${p2(p.minute)}`;
+  const key = dayKey(iso);
+  if (key === todayKey(now)) return tr('Heute, {0}', t);
+  if (key === todayKey(now - 24 * 3600_000)) return tr('Gestern, {0}', t);
+  if (p.year === berlinParts(new Date(now).toISOString()).year) return `${p2(p.day)}.${p2(p.month0 + 1)}., ${t}`;
   return formatDate(iso);
 }
+
+/** Vorleselabel zur Veröffentlichungszeit: „Veröffentlicht am 14.12.2026 um 18:05 Uhr“. */
+export const postedLabel = (iso: string) => tr('Veröffentlicht am {0} um {1} Uhr', formatDate(iso), formatTime(iso));
 
 /** „in 1 Std 12 Min“ bis zu einem Zeitpunkt. */
 export function untilText(targetIso: string, now: number = Date.now()): string {
   const min = Math.max(0, Math.round((new Date(targetIso).getTime() - now) / 60_000));
   const h = Math.floor(min / 60), m = min % 60;
-  if (h === 0) return `in ${m} Min`;
+  if (h === 0) return tr('in {0} Min', m);
   return tr('in {0} Std {1} Min', h, m);
 }
 

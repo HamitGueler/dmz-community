@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, LayoutChangeEvent, Platform, Pressable, ScrollView, TextStyle, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, FlatList, LayoutChangeEvent, Platform, Pressable, ScrollView, TextStyle, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useToast } from '../components/feedback';
@@ -14,8 +14,9 @@ import { recordVisit, useQuranLog } from '../data/quranHistory';
 import { updateQuranSettings, useQuranSettings } from '../data/quranSettings';
 import { Recitation, useRecitation } from '../data/recitation';
 import { cleanTranslation } from '../domain/duas';
-import { SURAHS } from '../domain/quran';
-import { LineWord, MushafLine, pageLines, pageWidthEm } from '../domain/quranLines';
+import { isLafzAllah, SURAHS } from '../domain/quran';
+import { EXTRA_GAP_EM, kashidaCounts, stretchWord, TATWEEL_EM } from '../domain/kashida';
+import { baseWidthEm, LineWord, lineWidthEm, MushafLine, pageLines, pageWidthEm } from '../domain/quranLines';
 import { arabicDigits, clampPage, JUZ_START, juzOf, PAGE_COUNT, pageBlocks, pageOf, versesOnPage } from '../domain/quranPages';
 import { fontFamily, QuranFont, QuranMode, QuranSettings, reciterName, translationInfo } from '../domain/quranSettings';
 import { parseRef } from '../domain/quran';
@@ -35,13 +36,21 @@ const marker = (n: number) => ` ﴿${arabicDigits(n)}﴾ `;
  */
 const LINE_FACTOR: Record<QuranFont, number> = { amiriQuran: 1.75, amiri: 1.75, scheherazade: 1.7, naskh: 1.75 };
 
-/** Schriftgröße für die Seitenansicht: so groß, dass die breiteste Zeile der Seite passt und 15 Zeilen die Höhe füllen. */
+/**
+ * Schriftgröße für die Seitenansicht. Seite 1 und 2 (Fatiha, Anfang al-Baqara) sind wie im Druck größer und mittig gesetzt.
+ * Alle anderen Seiten nutzen dieselbe Größe: 15 Zeilen füllen die Höhe, und 90 % aller Zeilen passen in die Breite
+ * (vorher hatte jede Seite ihre eigene Größe, was beim Blättern unruhig wirkte). Breitere Zeilen werden einzeln verkleinert (`lineSize`).
+ */
 function fitSize(page: number, font: QuranFont, width: number, height: number): { size: number; lineH: number } {
   const lineH = height / LINES;
   const byHeight = lineH / LINE_FACTOR[font];
-  const byWidth = width / Math.max(8, pageWidthEm(page, font));
+  const ref = page <= 2 ? pageWidthEm(page, font) : baseWidthEm(font);
+  const byWidth = width / Math.max(8, ref);
   return { size: Math.max(12, Math.floor(Math.min(byHeight, byWidth) * 10) / 10), lineH };
 }
+
+/** Größe einer einzelnen Zeile: die Seitengröße, nur wenn die Zeile sonst nicht passt, so viel kleiner wie nötig. */
+const lineSize = (size: number, widthEm: number, width: number) => (widthEm * size > width ? Math.floor((width / widthEm) * 10) / 10 : size);
 
 /** Übersetzung einer Seite laden (nur wenn eine gewählt ist). */
 function usePageTranslation(page: number, translationId: string, enabled: boolean) {
@@ -75,6 +84,17 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
   const [sheet, setSheet] = useState<null | 'settings' | 'jump' | 'bookmark'>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
+  // Seitenansicht wie ein Buch: Leisten verschwinden beim Blättern; Tippen aufs Papier (auch auf ein Wort) blendet sie ein und aus.
+  // Sie liegen nie über der Seite: die Seite bekommt den Platz dazwischen, alle 15 Zeilen bleiben sichtbar.
+  // Übersetzung eines Verses: lange drücken. Mit Screenreader bleiben die Leisten immer sichtbar.
+  const [chrome, setChrome] = useState(true);
+  const [reader, setReader] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return; // react-native-web meldet hier immer „an“
+    AccessibilityInfo.isScreenReaderEnabled().then(setReader).catch(() => setReader(false));
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setReader);
+    return () => sub.remove();
+  }, []);
   const list = useRef<FlatList<number>>(null);
   const mode: QuranMode = settings.mode;
   const lastPlainMode = useRef<QuranMode>(mode === 'translation' ? 'page' : mode);
@@ -107,10 +127,13 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
 
   if (!fontsState.ready) return <View style={{ flex: 1, backgroundColor: colors.page, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.brand} /></View>;
 
+  const overlay = mode === 'page';
+  const bars = !overlay || chrome || reader;
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page }}>
-      {/* Kopfzeile wie im gedruckten Mushaf: Juz links, Sure in der Mitte, Seitenzahl rechts. */}
-      <View style={{ backgroundColor: colors.header, paddingTop: insets.top + 2, paddingHorizontal: space.xs, paddingBottom: 2, flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
+    <View style={{ flex: 1, backgroundColor: overlay ? colors.paperEdge : colors.page, paddingTop: bars ? 0 : insets.top, paddingBottom: bars ? 0 : insets.bottom }}>
+      {/* Kopfzeile: Juz links, Sure in der Mitte, Seitenzahl rechts. */}
+      {bars ? <View style={{ backgroundColor: colors.header, paddingTop: insets.top + 2, paddingHorizontal: space.xs, paddingBottom: 2, flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={tr('Zurück')} onPress={nav.pop} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="back" size={22} color={colors.accent} />
         </Pressable>
@@ -121,7 +144,14 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
           style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
           <Text v="h3" color={colors.accent}>Aa</Text>
         </Pressable>
-      </View>
+      </View> : null}
+      {bars && overlay && settings.verseHint ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Hinweis ausblenden: Vers lange drücken für Übersetzung')} onPress={() => updateQuranSettings({ verseHint: false })}
+          style={{ minHeight: touch, backgroundColor: colors.tint, paddingHorizontal: space.md, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Text v="small" color={colors.tintInk} style={{ flex: 1 }}>{tr('Antippen blendet die Leisten ein und aus. Für die Übersetzung einen Vers lange drücken.')}</Text>
+          <Icon name="close" size={18} color={colors.tintInk} />
+        </Pressable>
+      ) : null}
 
       <View style={{ flex: 1 }} onLayout={onLayout}>
         {area ? (
@@ -139,23 +169,24 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
             windowSize={3}
             showsHorizontalScrollIndicator={false}
             onScrollToIndexFailed={(info) => setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: false }), 50)}
-            onMomentumScrollEnd={(e) => { const p = clampPage(Math.round(e.nativeEvent.contentOffset.x / width) + 1); if (p !== page) setPage(p); }}
-            extraData={`${mode}|${settings.font}|${settings.size}|${settings.translation}|${recitation.current}|${area.h}`}
+            onMomentumScrollEnd={(e) => { const p = clampPage(Math.round(e.nativeEvent.contentOffset.x / width) + 1); if (p !== page) { setPage(p); setChrome(false); } }}
+            extraData={`${mode}|${settings.font}|${settings.size}|${settings.translation}|${settings.redAllah}|${recitation.current}|${recitation.word}|${area.h}`}
             renderItem={({ item }) => (
               <View style={{ width, height: area.h }}>
                 {mode === 'page'
-                  ? <LinePage page={item} font={settings.font} width={width} height={area.h} playing={recitation.current} onVerse={setSelected} />
-                  : <FlowPage page={item} settings={settings} active={item === page} playing={recitation.current} onVerse={setSelected} />}
+                  ? <LinePage page={item} font={settings.font} redAllah={settings.redAllah} width={width} height={area.h} playing={recitation.current} word={recitation.word} onVerse={(k) => { setSelected(k); if (settings.verseHint) updateQuranSettings({ verseHint: false }); }} onPaper={() => setChrome((c) => !c)} />
+                  : <FlowPage page={item} settings={settings} active={item === page} playing={recitation.current} word={recitation.word} onVerse={setSelected} />}
               </View>
             )}
           />
         ) : null}
       </View>
 
+      <View>
       {recitation.current || recitation.loading || recitation.error ? <PlayerBar recitation={recitation} reciter={reciterName(settings.reciter)} /> : null}
 
       {/* Untere Leiste wie in der Referenz-App: Lesezeichen, Übersetzung, Abspielen, Springen, Zeilenumbruch. */}
-      <View style={{ backgroundColor: colors.header, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', direction: 'ltr' }}>
+      {bars ? <View style={{ backgroundColor: colors.header, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', direction: 'ltr' }}>
         <BarButton icon={bookmarked ? 'bookmarkFilled' : 'bookmark'} label={tr('Lesezeichen setzen')} onPress={() => setSheet('bookmark')} />
         <BarButton icon="globe" label={mode === 'translation' ? tr('Übersetzung ausblenden') : tr('Übersetzung Vers für Vers zeigen')} active={mode === 'translation'}
           onPress={() => updateQuranSettings({ mode: mode === 'translation' ? lastPlainMode.current : 'translation' })} />
@@ -169,6 +200,7 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
         <BarButton icon="jump" label={tr('Zu Seite, Sure oder Juz springen')} onPress={() => setSheet('jump')} />
         <BarButton icon={mode === 'flow' ? 'pages' : 'wrap'} label={mode === 'flow' ? tr('Ganze Seite zeigen') : tr('Große Schrift mit Zeilenumbruch')} active={mode === 'flow'}
           onPress={() => updateQuranSettings({ mode: mode === 'page' ? 'flow' : 'page' })} />
+      </View> : null}
       </View>
 
       <VerseSheet verseKey={selected} settings={settings} onClose={() => setSelected(null)}
@@ -190,32 +222,74 @@ function BarButton({ icon, label, onPress, active }: { icon: IconName; label: st
   );
 }
 
-/** Eine Mushaf-Seite mit ihren 15 Zeilen, an den Bildschirm angepasst. Volle Zeilen sind auf Blocksatz gesetzt, kurze mittig. */
-function LinePage({ page, font, width, height, playing, onVerse }: { page: number; font: QuranFont; width: number; height: number; playing: string | null; onVerse: (k: string) => void }) {
+/** Schrift in der Seitenansicht leicht schmaler (wie die engeren Drucktypen), damit sie bei gleicher Breite größer sein kann. */
+const CONDENSE = 0.92;
+
+/**
+ * Eine Mushaf-Seite wie ein gedrucktes Blatt (README, Abschnitt 14): Papier, Doppelrahmen, oben Sure und Juz, unten die Seitenzahl,
+ * dazwischen die 15 Zeilen. Volle Zeilen im Blocksatz, gefüllt durch gedehnte Buchstaben (Kaschida) statt großer Wortlücken; kurze mittig.
+ */
+function LinePage({ page, font, redAllah, width, height, playing, word: spoken, onVerse, onPaper }: { page: number; font: QuranFont; redAllah: boolean; width: number; height: number; playing: string | null; word: number | null; onVerse: (k: string) => void; onPaper: () => void }) {
   const { colors } = useTheme();
   const lines = useMemo(() => pageLines(page), [page]);
-  const padX = space.xs;
-  const padY = space.sm;
-  const innerW = width - padX * 2 - 8;
-  const { size, lineH } = fitSize(page, font, innerW, height - padY * 2 - 6);
-  const family = fontFamily(font);
+  const edge = 5; const frame = 7; const padX = 10; const headH = 24; const footH = 26;
+  const innerW = width - edge * 2 - frame * 2 - padX * 2;
   const opening = page <= 2;
-  const word: TextStyle = { fontFamily: family, fontSize: size, lineHeight: Math.round(lineH), color: colors.text, ...(Platform.OS === 'android' ? { includeFontPadding: false } : null) };
+  const wide = innerW / CONDENSE;
+  const { size, lineH } = fitSize(page, font, opening ? innerW * 0.84 : wide, height - edge * 2 - frame * 2 - headH - footH);
+  const family = fontFamily(font);
+  const word: TextStyle = { fontFamily: family, fontSize: size, lineHeight: Math.round(lineH), color: colors.paperInk, ...(Platform.OS === 'android' ? { includeFontPadding: false } : null) };
+  const first = versesOnPage(page)[0];
+  const small: TextStyle = { fontFamily: family, fontSize: 14, lineHeight: 22, color: colors.paperMuted };
 
   return (
-    <View style={{ flex: 1, paddingHorizontal: padX, paddingVertical: padY }}>
-      <View style={{ flex: 1, borderWidth: 1.5, borderColor: colors.tintBorder, borderRadius: radius.sm, paddingHorizontal: 3, paddingVertical: 3, justifyContent: opening ? 'center' : 'flex-start', backgroundColor: colors.card }}>
-        {lines.map((l, i) => (
-          <View key={i} style={{ height: lineH, direction: 'rtl', flexDirection: 'row', alignItems: 'center', justifyContent: l.kind !== 'text' || l.short || opening ? 'center' : 'space-between', paddingHorizontal: opening ? innerW * 0.08 : 0 }}>
-            <Line line={l} size={size} lineH={lineH} word={word} playing={playing} onVerse={onVerse} />
+    <Pressable onPress={onPaper} accessibilityLabel={tr("Leisten ein- oder ausblenden")} style={{ flex: 1, padding: edge, backgroundColor: colors.paperEdge }}>
+      <View style={{ flex: 1, backgroundColor: colors.paper, borderRadius: 3 }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: frame - 4, bottom: frame - 4, left: frame - 4, right: frame - 4, borderWidth: 2, borderColor: colors.paperFrame }} />
+        <View pointerEvents="none" style={{ position: 'absolute', top: frame, bottom: frame, left: frame, right: frame, borderWidth: 0.8, borderColor: colors.paperFrame }} />
+        <View style={{ height: headH, marginTop: frame, marginHorizontal: frame + 6, flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', alignItems: 'center' }}
+          accessible accessibilityLabel={tr('Sure {0}, Juz {1}, Seite {2}', SURAHS[first.surah - 1].tr, juzOf(first.surah, first.ayah), page)}>
+          <Text style={small}>الجُزْءُ {arabicDigits(juzOf(first.surah, first.ayah))}</Text>
+          <Text style={small}>سُورَةُ {SURAHS[first.surah - 1].ar}</Text>
+        </View>
+        <View style={{ flex: 1, marginHorizontal: frame + padX, justifyContent: opening ? 'center' : 'flex-start' }}>
+          {lines.map((l, i) => {
+            if (l.kind !== 'text' || opening) {
+              return (
+                <View key={i} style={{ height: lineH, direction: 'rtl', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: opening ? innerW * 0.08 : 0 }}>
+                  <Line line={l} size={size} lineH={lineH} word={word} stretch={null} redAllah={redAllah} playing={playing} spoken={spoken} onVerse={onVerse} onPaper={onPaper} />
+                </View>
+              );
+            }
+            const em = lineWidthEm(page, i, font);
+            const s = lineSize(size, em, wide);
+            const stretch = l.short ? null : justify(l.words, em, s, wide, font);
+            return (
+              <View key={i} style={{ height: lineH, width: wide, marginLeft: (innerW - wide) / 2, transform: [{ scaleX: CONDENSE }], direction: 'rtl', flexDirection: 'row', alignItems: 'center', justifyContent: l.short ? 'center' : 'space-between' }}>
+                <Line line={l} size={s} lineH={lineH} word={s === size ? word : { ...word, fontSize: s }} stretch={stretch} redAllah={redAllah} playing={playing} spoken={spoken} onVerse={onVerse} onPaper={onPaper} />
+              </View>
+            );
+          })}
+        </View>
+        <View style={{ height: footH, marginBottom: frame - 6, alignItems: 'center', justifyContent: 'flex-end' }}>
+          <View style={{ minWidth: 34, paddingHorizontal: 8, borderWidth: 1, borderColor: colors.paperFrame, borderRadius: 11, backgroundColor: colors.paper, alignItems: 'center' }}>
+            <Text style={{ ...small, lineHeight: 20 }} accessibilityLabel={tr('Seite {0} von {1}', page, PAGE_COUNT)}>{arabicDigits(page)}</Text>
           </View>
-        ))}
+        </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
-function Line({ line, size, lineH, word, playing, onVerse }: { line: MushafLine; size: number; lineH: number; word: TextStyle; playing: string | null; onVerse: (k: string) => void }) {
+/** Dehnungen je Wort einer vollen Zeile: so viele, dass der Wortabstand höchstens um `EXTRA_GAP_EM` wächst (domain/kashida.ts). */
+function justify(words: LineWord[], widthEm: number, size: number, width: number, font: QuranFont): number[] | null {
+  const gaps = words.length - 1;
+  const extraEm = (width / size) - widthEm - gaps * EXTRA_GAP_EM;
+  if (extraEm <= 0) return null;
+  return kashidaCounts(words.map((w) => ('end' in w ? { text: '', stretchable: false } : { text: w.text, stretchable: !isLafzAllah(w.text) })), extraEm, TATWEEL_EM[font]);
+}
+
+function Line({ line, size, lineH, word, stretch, redAllah, playing, spoken, onVerse, onPaper }: { line: MushafLine; size: number; lineH: number; word: TextStyle; stretch: number[] | null; redAllah: boolean; playing: string | null; spoken: number | null; onVerse: (k: string) => void; onPaper: () => void }) {
   const { colors } = useTheme();
   if (line.kind === 'header') return <SurahFrame surah={line.surah} height={lineH} size={size} family={word.fontFamily as string} />;
   if (line.kind === 'bismillah') return <Text style={{ ...word, textAlign: 'center' }} accessibilityLabel={tr('Bismillah')}>{BISMILLAH}</Text>;
@@ -226,15 +300,20 @@ function Line({ line, size, lineH, word, playing, onVerse }: { line: MushafLine;
         if ('end' in w) {
           const d = Math.round(size * 0.95);
           return (
-            <Pressable key={i} onPress={() => onVerse(w.key)} accessibilityRole="button" accessibilityLabel={tr('Ende von Vers {0}. Antippen für Übersetzung und Wiedergabe', w.key)}
+            <Pressable key={i} onPress={onPaper} onLongPress={() => onVerse(w.key)} delayLongPress={350} accessibilityRole="button"
+              accessibilityLabel={tr('Ende von Vers {0}. Lange drücken für Übersetzung und Wiedergabe', w.key)} accessibilityActions={[{ name: 'longpress', label: tr('Übersetzung und Wiedergabe') }]}
+              onAccessibilityAction={() => onVerse(w.key)}
               style={[{ height: lineH, justifyContent: 'center', paddingHorizontal: 1 }, hl]}>
-              <View style={{ width: d, height: d, borderRadius: d / 2, borderWidth: 1.5, borderColor: colors.gold, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: Math.max(9, Math.round(d * (w.n > 99 ? 0.36 : 0.46))), lineHeight: Math.round(d * 0.9), color: colors.tintInk, fontWeight: '700' }}>{arabicDigits(w.n)}</Text>
+              <View style={{ width: d, height: d, borderRadius: d / 2, borderWidth: 1.5, borderColor: colors.paperFrame, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: Math.max(9, Math.round(d * (w.n > 99 ? 0.36 : 0.46))), lineHeight: Math.round(d * 0.9), color: colors.paperMuted, fontWeight: '700' }}>{arabicDigits(w.n)}</Text>
               </View>
             </Pressable>
           );
         }
-        return <Text key={i} onPress={() => onVerse(w.key)} style={[word, hl]}>{w.text}</Text>;
+        const red = redAllah && isLafzAllah(w.text) ? { color: colors.quranRed } : null;
+        // Mitlaufende Markierung wie bei den Bittgebeten: das gerade gesprochene Wort hervorgehoben.
+        const now = hl && spoken === w.pos ? { color: colors.onAccent, backgroundColor: colors.accent } : null;
+        return <Text key={i} onPress={onPaper} onLongPress={() => onVerse(w.key)} style={[word, red, hl, now]}>{stretch && stretch[i] ? stretchWord(w.text, stretch[i]) : w.text}</Text>;
       })}
     </>
   );
@@ -251,20 +330,20 @@ function SurahFrame({ surah, height, size, family }: { surah: number; height: nu
       style={{ alignSelf: 'stretch', flex: 1, height: h, alignItems: 'center', justifyContent: 'center' }}>
       {w > 0 ? (
         <Svg width={w} height={h} style={{ position: 'absolute' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Rect x={1} y={1} width={w - 2} height={h - 2} rx={4} fill={colors.tint} stroke={colors.gold} strokeWidth={1.5} />
-          <Rect x={5} y={5} width={w - 10} height={h - 10} rx={3} fill="none" stroke={colors.gold} strokeWidth={0.8} />
+          <Rect x={1} y={1} width={w - 2} height={h - 2} rx={4} fill={colors.paperBanner} stroke={colors.paperFrame} strokeWidth={1.5} />
+          <Rect x={5} y={5} width={w - 10} height={h - 10} rx={3} fill="none" stroke={colors.paperFrame} strokeWidth={0.8} />
           {[h / 2 + 6, w - h / 2 - 6].map((cx) => (
-            <Path key={cx} d={`M${cx} ${h * 0.2} L${cx + h * 0.3} ${h / 2} L${cx} ${h * 0.8} L${cx - h * 0.3} ${h / 2} Z`} fill={colors.gold} opacity={0.85} />
+            <Path key={cx} d={`M${cx} ${h * 0.2} L${cx + h * 0.3} ${h / 2} L${cx} ${h * 0.8} L${cx - h * 0.3} ${h / 2} Z`} fill={colors.paperFrame} opacity={0.85} />
           ))}
         </Svg>
       ) : null}
-      <Text style={{ fontFamily: family, fontSize: Math.min(size * 0.85, h * 0.5), lineHeight: Math.round(h * 0.95), color: colors.tintInk }}>سُورَةُ {s.ar}</Text>
+      <Text style={{ fontFamily: family, fontSize: Math.min(size * 0.85, h * 0.5), lineHeight: Math.round(h * 0.95), color: colors.paperMuted }}>سُورَةُ {s.ar}</Text>
     </View>
   );
 }
 
 /** Fließtext (große Schrift, Zeilenumbruch) oder Vers für Vers mit Übersetzung; Schriftgröße aus den Leseeinstellungen. */
-function FlowPage({ page, settings, active, playing, onVerse }: { page: number; settings: QuranSettings; active: boolean; playing: string | null; onVerse: (k: string) => void }) {
+function FlowPage({ page, settings, active, playing, word, onVerse }: { page: number; settings: QuranSettings; active: boolean; playing: string | null; word: number | null; onVerse: (k: string) => void }) {
   const { colors } = useTheme();
   const family = fontFamily(settings.font);
   const size = settings.size;
@@ -284,9 +363,9 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
       ) : withTranslation ? (
         <View key={`v${bi}`} style={{ gap: 2 }}>
           {b.verses.map((v) => (
-            <Pressable key={v.key} accessibilityRole="button" accessibilityLabel={tr('Vers {0}. Antippen für Wiedergabe und Übersetzung', v.key)} onPress={() => onVerse(v.key)}
+            <Pressable key={v.key} accessibilityRole="button" accessibilityLabel={tr('Vers {0}. Antippen für Wiedergabe und Übersetzung', v.key)} onPress={() => onVerse(v.key)} onLongPress={() => onVerse(v.key)}
               style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: playing === v.key ? colors.tint : 'transparent', borderRadius: radius.sm, paddingHorizontal: 4, gap: 6 }}>
-              <Text style={{ ...arabic, textAlign: 'right' }}>{SURAHS[v.surah - 1].v[v.ayah - 1]}<Text style={{ ...arabic, fontSize: size * 0.8 }} color={colors.tintInk}>{marker(v.ayah)}</Text></Text>
+              <Text style={{ ...arabic, textAlign: 'right' }}><VerseWords text={SURAHS[v.surah - 1].v[v.ayah - 1]} style={arabic} word={playing === v.key ? word : null} /><Text style={{ ...arabic, fontSize: size * 0.8 }} color={colors.tintInk}>{marker(v.ayah)}</Text></Text>
               <Text v="caption" color={colors.muted}>{v.key}</Text>
               {settings.translation === '0' ? null : tr0.data ? <Text v="bodyLg" color={colors.textSoft}>{cleanTranslation(tr0.data[v.key] ?? '')}</Text> : null}
             </Pressable>
@@ -297,9 +376,9 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
       ) : (
         <Text key={`v${bi}`} style={{ ...arabic, textAlign: 'justify' }}>
           {b.verses.map((v) => (
-            <Text key={v.key} onPress={() => onVerse(v.key)} accessibilityLabel={tr('Vers {0}', v.key)}
+            <Text key={v.key} onPress={() => onVerse(v.key)} onLongPress={() => onVerse(v.key)} accessibilityLabel={tr('Vers {0}', v.key)}
               style={{ ...arabic, backgroundColor: playing === v.key ? colors.tint : undefined }}>
-              {SURAHS[v.surah - 1].v[v.ayah - 1]}<Text color={colors.tintInk} style={arabic}>{marker(v.ayah)}</Text>
+              <VerseWords text={SURAHS[v.surah - 1].v[v.ayah - 1]} style={arabic} word={playing === v.key ? word : null} /><Text color={colors.tintInk} style={arabic}>{marker(v.ayah)}</Text>
             </Text>
           ))}
         </Text>
@@ -308,6 +387,14 @@ function FlowPage({ page, settings, active, playing, onVerse }: { page: number; 
       {withTranslation && active && settings.translation !== '0' ? <Text v="caption" color={colors.muted}>{tr('Übersetzung: {0}, über Quran.com.', translationInfo(settings.translation).credit)}</Text> : null}
     </ScrollView>
   );
+}
+
+/** Verstext; beim Abspielen wird nur der laufende Vers in Wörter zerlegt, damit das gesprochene Wort hervorgehoben werden kann. */
+function VerseWords({ text, style, word }: { text: string; style: TextStyle; word: number | null }) {
+  const { colors } = useTheme();
+  if (word === null) return <>{text}</>;
+  const ws = text.split(' ');
+  return <>{ws.map((w, i) => <Text key={i} style={[style, i + 1 === word ? { color: colors.onAccent, backgroundColor: colors.accent } : null]}>{w}{i < ws.length - 1 ? ' ' : ''}</Text>)}</>;
 }
 
 function PlayerBar({ recitation, reciter }: { recitation: Recitation; reciter: string }) {

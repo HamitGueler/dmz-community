@@ -14,6 +14,7 @@ const ITEMS: { name: WidgetName; label: string; hint: string }[] = [
   { name: 'DmzGebetszeiten', label: 'Gebetszeiten heute', hint: 'Breit (4 × 1), alle fünf Zeiten in einer Zeile' },
   { name: 'DmzSpende', label: 'Spendenziel', hint: 'Klein (2 × 1), Fortschrittsbalken der Aktion' },
   { name: 'DmzTermine', label: 'Nächste Termine', hint: 'Breit (4 × 1), der nächste Termin' },
+  { name: 'DmzDua', label: 'Bittgebet des Tages', hint: 'Breit (4 × 2), dunkelblau, mit Übersetzung' },
 ];
 
 /** Profil: Widgets auf den Homescreen legen und eine Beispiel-Mitteilung mit „Mabruk senden“ zeigen (README, Abschnitt 15). */

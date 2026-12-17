@@ -23,7 +23,7 @@ public static class AdminEndpoints
         staff.MapGet("/summary", async (AppDb db) => Results.Ok(new SummaryDto(
             await db.Users.CountAsync(u => u.Status == MemberStatus.Active),
             await db.Users.CountAsync(u => u.Status == MemberStatus.Pending),
-            await db.Posts.CountAsync(), await db.Campaigns.CountAsync(c => c.Active))));
+            await db.Posts.CountAsync(p => !p.Draft), await db.Campaigns.CountAsync(c => c.Active))));
 
         // --- Beiträge und Termine ---
         g.MapGet("/posts", async (AppDb db) =>
@@ -33,24 +33,26 @@ public static class AdminEndpoints
         {
             var post = new Post();
             if (await Validate(post, r, db) is { } err) return Results.ValidationProblem(err);
+            post.Draft = r.Draft;
             db.Posts.Add(post);
             await db.SaveChangesAsync(ct);
-            if (r.Notify)
-            {
-                var tokens = await PushAudience.TokensAsync(db, post.Visibility, ct);
-                if (tokens.Count > 0) await push.SendAsync(tokens, post.Title, Preview(post.Body), PushLink.For(post), ct);
-            }
+            if (r.Notify && !post.Draft) await NotifyAsync(db, push, post, ct);
             return Results.Created($"/api/admin/posts/{post.Id}", post.ToDto());
         });
 
-        g.MapPut("/posts/{id:guid}", async (Guid id, PostInput r, AppDb db) =>
+        // Ändern; ein Entwurf wird mit Draft=false veröffentlicht (neues Veröffentlichungsdatum, optional Nachricht).
+        g.MapPut("/posts/{id:guid}", async (Guid id, PostInput r, AppDb db, IPushSender push, CancellationToken ct) =>
         {
-            var post = await db.Posts.FindAsync(id);
+            var post = await db.Posts.FindAsync([id], ct);
             if (post is null) return Results.NotFound();
             if (r.Version != post.Version) return Conflict();
             if (await Validate(post, r, db) is { } err) return Results.ValidationProblem(err);
+            var publishing = post.Draft && !r.Draft;
+            post.Draft = r.Draft;
+            if (publishing) post.PublishedAt = DateTimeOffset.UtcNow;
             post.Version++;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(ct);
+            if (publishing && r.Notify) await NotifyAsync(db, push, post, ct);
             return Results.Ok(post.ToDto());
         });
 
@@ -68,6 +70,7 @@ public static class AdminEndpoints
         {
             var post = await db.Posts.FindAsync([id], ct);
             if (post is null) return Results.NotFound();
+            if (post.Draft) return Results.Conflict(new { title = "Ein Entwurf ist noch nicht veröffentlicht." });
             await Repeat.RepublishAsync(db, push, post, r?.Notify ?? true, DateTimeOffset.UtcNow, ct);
             return Results.Ok(post.ToDto());
         });
@@ -185,6 +188,12 @@ public static class AdminEndpoints
 
     static async Task<Dictionary<string, string[]>?> Validate(Post p, PostInput r, AppDb db) => Apply(p, r) ?? await Rich.ApplyAsync(p, r.Rich, db);
     static async Task<Dictionary<string, string[]>?> Validate(Campaign c, CampaignInput r, AppDb db) => Apply(c, r) ?? await Rich.ApplyAsync(c, r.Rich, db);
+
+    static async Task NotifyAsync(AppDb db, IPushSender push, Post post, CancellationToken ct)
+    {
+        var tokens = await PushAudience.TokensAsync(db, post.Visibility, ct);
+        if (tokens.Count > 0) await push.SendAsync(tokens, post.Title, Preview(post.Body), PushLink.For(post), ct);
+    }
 
     static string Preview(string body) => body.Length <= 120 ? body : body[..117] + "…";
 

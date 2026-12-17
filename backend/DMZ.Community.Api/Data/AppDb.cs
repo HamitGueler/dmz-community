@@ -13,6 +13,9 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<PushDevice> Devices => Set<PushDevice>();
     public DbSet<StoredImage> Images => Set<StoredImage>();
     public DbSet<ErrorEntry> Errors => Set<ErrorEntry>();
+    public DbSet<Poll> Polls => Set<Poll>();
+    public DbSet<PollOption> PollOptions => Set<PollOption>();
+    public DbSet<PollVote> PollVotes => Set<PollVote>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -58,6 +61,22 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(c => c.LinksJson).HasMaxLength(4000);
             e.Property(c => c.YoutubeId).HasMaxLength(11);
             e.HasIndex(c => c.PublishedAt);
+        });
+        b.Entity<Poll>(e =>
+        {
+            e.Property(x => x.Question).HasMaxLength(200);
+            e.Property(x => x.Description).HasMaxLength(1000);
+            e.Property(x => x.Visibility).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.PublishedAt);
+            e.HasMany(x => x.Options).WithOne().HasForeignKey(o => o.PollId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<PollOption>(e => e.Property(o => o.Text).HasMaxLength(120));
+        b.Entity<PollVote>(e =>
+        {
+            e.HasKey(v => new { v.OptionId, v.UserId });
+            e.HasIndex(v => new { v.PollId, v.UserId });
+            // Nur ein Löschpfad (über die Antwort), sonst lehnt SQL Server mehrere Cascade-Pfade ab.
+            e.HasOne<PollOption>().WithMany().HasForeignKey(v => v.OptionId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<StoredImage>(e => e.Property(i => i.ContentType).HasMaxLength(40));
         b.Entity<ErrorEntry>(e =>

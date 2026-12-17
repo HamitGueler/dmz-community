@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book' | 'bellOff' | 'vibrate' | 'bookmark' | 'bookmarkFilled' | 'globe' | 'jump' | 'wrap' | 'pages' | 'bellRing';
+export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book' | 'bellOff' | 'vibrate' | 'bookmark' | 'bookmarkFilled' | 'globe' | 'jump' | 'wrap' | 'pages' | 'bellRing' | 'poll';
 
 /** Linien-Symbole im Stil der Design-Vorschau (24er Raster, runde Enden). Nur dekorativ; Beschriftung am Knopf. */
 export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { name: IconName; size?: number; color: string; stroke?: number; fill?: string }) {
@@ -37,6 +37,7 @@ export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { 
       {name === 'globe' && (<><Circle cx="12" cy="12" r="9" {...p} /><Path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" {...p} /></>)}
       {name === 'jump' && (<><Path d="M3 12h9M9 8.5l3.5 3.5L9 15.5" {...p} /><Path d="M15 6h6M15 12h6M15 18h6" {...p} /></>)}
       {name === 'wrap' && (<><Path d="M3 6h18M3 12h14a3 3 0 0 1 0 6h-5" {...p} /><Path d="M14 15.5L11.5 18l2.5 2.5M3 18h5" {...p} /></>)}
+      {name === 'poll' && (<><Rect x="3" y="4" width="18" height="16" rx="2" {...p} /><Path d="M7 9h6M7 12.5h10M7 16h4" {...p} strokeWidth={2.4} /></>)}
       {name === 'pages' && (<><Rect x="4" y="3" width="16" height="18" rx="1.5" {...p} /><Path d="M8 7h8M8 10.5h8M8 14h8M8 17.5h5" {...p} /></>)}
     </Svg>
   );

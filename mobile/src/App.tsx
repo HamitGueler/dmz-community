@@ -16,6 +16,7 @@ import { DonateScreen } from './screens/DonateScreen';
 import { DuaScreen } from './screens/DuaScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { MembersScreen } from './screens/MembersScreen';
+import { PollEditor } from './screens/PollEditor';
 import { PostEditor } from './screens/PostEditor';
 import { PrayerScreen } from './screens/PrayerScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -45,7 +46,7 @@ function Shell() {
   const lang = useLang();
   // Widgets und Mitteilungen mit Schnellaktion (README, Abschnitt 15).
   useWidgetRefresh(api, [settings.location.lat, settings.location.lon, settings.location.name, profile?.id, profile?.status]);
-  useWidgetLinks(nav.switchTab);
+  useWidgetLinks(nav.switchTab, (id) => { nav.switchTab('read'); nav.push({ name: 'dua', id }); });
   useEffect(() => { registerNotificationActions().catch((e) => console.warn('Schnellaktionen konnten nicht angemeldet werden', e)); }, []);
   useNotificationActions(api, ready, {
     onResult: (r) => toast.notify(r === 'sent' ? 'Mabruk gesendet.' : r === 'already' ? 'Du hast schon gratuliert.' : 'Mabruk konnte nicht gesendet werden. Bitte in der App erneut versuchen.'),
@@ -66,13 +67,14 @@ function Shell() {
       : top.name === 'admin' ? <AdminScreen />
       : top.name === 'post' ? <PostEditor id={top.id} kind={top.kind} />
       : top.name === 'campaign' ? <CampaignEditor id={top.id} />
+      : top.name === 'poll' ? <PollEditor id={top.id} />
       : top.name === 'postDetail' ? <PostDetailScreen id={top.id} />
       : top.name === 'campaignDetail' ? <CampaignDetailScreen id={top.id} />
       : top.name === 'errors' ? <ErrorsScreen />
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
-      : top.name === 'dua' ? <DuaScreen id={top.id} />
+      : top.name === 'dua' ? <DuaScreen id={top.id} cat={top.cat} />
       : <MembersScreen />;
   } else {
     body = (

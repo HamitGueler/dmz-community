@@ -92,3 +92,57 @@ describe('Demo-Modus hält dieselben Regeln wie das Backend', () => {
     expect(guest.every((e) => e.visibility === 'public')).toBe(true);
   });
 });
+
+describe('Demo-Modus: Entwürfe und Umfragen wie im Backend', () => {
+  const input = (title: string, draft: boolean, version: number | null = null) =>
+    ({ kind: 'news' as const, title, body: '', visibility: 'public' as const, startsAt: null, endsAt: null, place: null, category: null, version, notify: false, draft });
+
+  it('ein Entwurf ist nur in der Verwaltung sichtbar, bis er veröffentlicht wird', async () => {
+    const { api, login, logout } = app();
+    await login('admin@demo.test');
+    const draft = await api.admin.createPost(input('Mein Entwurf', true));
+    expect((await api.admin.posts()).some((p) => p.id === draft.id && p.draft)).toBe(true);
+    expect((await api.posts()).some((p) => p.id === draft.id)).toBe(false);
+    await expect(api.post(draft.id)).rejects.toMatchObject({ status: 404 });
+    await expect(api.admin.republishPost(draft.id, false)).rejects.toMatchObject({ status: 409 });
+    const published = await api.admin.updatePost(draft.id, input('Fertig', false, draft.version));
+    expect(published.draft).toBe(false);
+    logout();
+    expect((await api.posts())[0].title).toBe('Fertig'); // neues Datum: ganz oben
+  });
+
+  it('Umfragen: Mitglieder-Umfrage nur für aktive Mitglieder, Abstimmen nur angemeldet und aktiv', async () => {
+    const { api, login, logout } = app();
+    expect((await api.polls()).map((p) => p.id)).toEqual(['poll2']);
+    await expect(api.vote('poll2', ['po5'])).rejects.toMatchObject({ status: 403 });
+    await login('neu@demo.test');
+    await expect(api.vote('poll2', ['po5'])).rejects.toMatchObject({ status: 403 });
+    await login('mitglied@demo.test');
+    expect((await api.polls()).map((p) => p.id)).toEqual(['poll1', 'poll2']);
+    const before = await api.poll('poll2');
+    expect(before.voters).toBeNull();
+    const after = await api.vote('poll2', ['po6']);
+    expect(after.myVotes).toEqual(['po6']);
+    expect(after.voters).toBe(13);
+    await expect(api.vote('poll2', ['po5', 'po6'])).rejects.toMatchObject({ status: 400 });
+    expect((await api.vote('poll2', [])).myVotes).toEqual([]);
+    logout();
+  });
+
+  it('Verwaltung: Umfrage anlegen, Antwort entfernen löscht ihre Stimmen, beenden sperrt das Abstimmen', async () => {
+    const { api, login } = app();
+    await login('admin@demo.test');
+    const poll = await api.admin.createPoll({ question: 'Ausflug?', description: null, visibility: 'public', multipleChoice: false, showResults: true, closesAt: null, closed: false, version: null, notify: false, options: [{ id: null, text: 'Ja' }, { id: null, text: 'Nein' }] });
+    expect(poll.voters).toBe(0);
+    await login('mitglied@demo.test');
+    await api.vote(poll.id, [poll.options[1].id]);
+    await login('admin@demo.test');
+    const edited = await api.admin.updatePoll(poll.id, { question: 'Ausflug?', description: null, visibility: 'public', multipleChoice: false, showResults: true, closesAt: null, closed: true, version: poll.version, notify: false, options: [{ id: poll.options[0].id, text: 'Ja' }, { id: null, text: 'Vielleicht' }] });
+    expect(edited.voters).toBe(0);
+    expect(edited.closed).toBe(true);
+    await login('mitglied@demo.test');
+    await expect(api.vote(poll.id, [edited.options[0].id])).rejects.toMatchObject({ status: 409 });
+    await login('admin@demo.test');
+    await expect(api.admin.updatePoll(poll.id, { ...edited, description: null, closed: true, notify: false, version: poll.version, options: edited.options })).rejects.toMatchObject({ status: 409 });
+  });
+});

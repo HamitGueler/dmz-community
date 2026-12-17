@@ -65,10 +65,10 @@ export function PrayerScreen() {
           <Text color="#FFFFFF" style={{ fontSize: 34, fontWeight: '600', lineHeight: 40 }}>{next ? `${tr(next.name)} ${next.time}` : '–'}</Text>
         </View>
       </View>
-      {next ? <Text color="#FFFFFF" style={{ fontSize: 15, fontWeight: '600', marginTop: 6 }}>noch {untilText(next.at, now).replace('in ', '')}</Text> : null}
+      {next ? <Text color="#FFFFFF" style={{ fontSize: 15, fontWeight: '600', marginTop: 6 }}>{untilText(next.at, now)}</Text> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={`Standort: ${place.name}. Ändern`} onPress={() => nav.push({ name: 'location' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 40 }}>
         <Icon name="pin" size={14} color={colors.onHeaderSoft} stroke={2} />
-        <Text v="small" color={colors.onHeaderSoft}>{place.name} · Standort ändern</Text>
+        <Text v="small" color={colors.onHeaderSoft}>{place.name} · {tr('Standort ändern')}</Text>
       </Pressable>
     </HeaderBand>
   );

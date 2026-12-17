@@ -13,7 +13,7 @@ import { useLoad } from '../data/useLoad';
 import { formatCents, percent } from '../domain/format';
 import { canEdit, kindLabel } from '../domain/rules';
 import { youtubeThumb, youtubeUrl } from '../domain/rich';
-import { formatDate, formatDayLong, formatTime } from '../domain/time';
+import { formatDate, formatDayLong, formatTime, postedLabel } from '../domain/time';
 import { Campaign, Post, Rich } from '../domain/types';
 import { useNav } from '../navigation/navigation';
 import { radius } from '../theme';
@@ -106,7 +106,8 @@ export function PostDetailScreen({ id }: { id: string }) {
           <Cover id={p.rich.imageId} />
           <View style={{ gap: 6 }}>
             <Text v="h1" accessibilityRole="header">{p.title}</Text>
-            <Text v="small" color={colors.muted}>{[p.category, p.kind === 'event' ? null : when, formatDate(p.publishedAt)].filter(Boolean).join(' · ')}</Text>
+            {p.category || (p.kind !== 'event' && when) ? <Text v="small" color={colors.muted}>{[p.category, p.kind === 'event' ? null : when].filter(Boolean).join(' · ')}</Text> : null}
+            <Text v="caption" color={colors.muted}>{postedLabel(p.publishedAt)}</Text>
             {p.visibility === 'members' ? <Badge label="Nur Mitglieder" icon="lock" /> : null}
           </View>
           {p.kind === 'event' ? <EventFacts post={p} /> : null}
