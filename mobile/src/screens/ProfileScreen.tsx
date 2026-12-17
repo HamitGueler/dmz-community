@@ -4,12 +4,14 @@ import { Icon } from '../components/Icon';
 import { useSession } from '../auth/session';
 import { useToast } from '../components/feedback';
 import { PageTitle, Screen } from '../components/Screen';
-import { Avatar, Badge, Button, Card, Group, Notice, Row, SectionTitle, Select, Switch, Text } from '../components/ui';
+import { Avatar, Badge, Button, Card, Group, Notice, OptionSheet, Row, SectionTitle, Select, Switch, Text } from '../components/ui';
 import { APP_VERSION, isDemo } from '../data/config';
 import { disablePush, enablePush, pushAvailable, pushEnabled } from '../data/push';
 import { useLoad } from '../data/useLoad';
 import { useSettings } from '../data/settings';
 import { syncSpecialDayAlerts } from '../data/specialDayAlerts';
+import { syncIftarAlerts } from '../data/iftarAlerts';
+import { IFTAR_MODES, IftarMode } from '../domain/settings';
 import { alertsSupported } from '../data/prayerAlerts';
 import { WidgetSection } from '../components/WidgetSection';
 import { initials } from '../domain/format';
@@ -18,6 +20,8 @@ import { useNav } from '../navigation/navigation';
 import { Appearance, useTheme } from '../theme/appearance';
 import { space } from '../theme';
 import { LANG_NAMES, LANGS, LangPref, tr } from '../i18n/lang';
+
+const IFTAR_LABEL: Record<IftarMode, string> = { off: 'Aus', sound: 'Ton', vibrate: 'Nur Vibration', silent: 'Lautlos' };
 
 /** Profil: Konto, Benachrichtigungen, Darstellung, Verwaltung (nur Admins) und Abmelden. */
 export function ProfileScreen() {
@@ -28,6 +32,7 @@ export function ProfileScreen() {
   const toast = useToast();
   const [push, setPush] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [iftarOpen, setIftarOpen] = useState(false);
   const info = useLoad(() => api.info(), [api]);
   useEffect(() => { pushEnabled().then(setPush).catch(() => undefined); }, []);
 
@@ -47,6 +52,16 @@ export function ProfileScreen() {
     update(() => next);
     try {
       const r = await syncSpecialDayAlerts(api, next, true);
+      if (r === 'denied') toast.notify('Benachrichtigungen sind für die App ausgeschaltet. Bitte in den Handy-Einstellungen erlauben.');
+    } catch { toast.notify('Die Erinnerungen konnten nicht eingeplant werden.'); }
+  };
+
+  const setIftar = async (iftar: IftarMode) => {
+    setIftarOpen(false);
+    const next = { ...settings, iftar };
+    update(() => next);
+    try {
+      const r = await syncIftarAlerts(api, next, true);
       if (r === 'denied') toast.notify('Benachrichtigungen sind für die App ausgeschaltet. Bitte in den Handy-Einstellungen erlauben.');
     } catch { toast.notify('Die Erinnerungen konnten nicht eingeplant werden.'); }
   };
@@ -103,11 +118,17 @@ export function ProfileScreen() {
           <Row label="Neuigkeiten als Nachricht" hint={pushAvailable ? 'Neue Beiträge der Gemeinde aufs Handy' : 'Auf diesem Gerät noch nicht eingerichtet'} last={!alertsSupported}
             right={<Switch label="Neuigkeiten als Nachricht" value={push} onChange={togglePush} />} />
           {alertsSupported ? (
-            <Row label="Besondere Tage" hint="Fastentage am Vorabend, Feste und besondere Nächte am Tag selbst" last
+            <Row label="Besondere Tage" hint="Fastentage am Vorabend, Feste und besondere Nächte am Tag selbst"
               right={<Switch label="Erinnerungen an besondere Tage" value={settings.specialDayAlerts} onChange={(v) => void toggleSpecial(v)} />} />
+          ) : null}
+          {alertsSupported ? (
+            <Row label="Iftar an Fastentagen" hint={tr('Zum Maghrib, mit Bittgebet oder Vers aus dem Koran: {0}', tr(IFTAR_LABEL[settings.iftar]))} last onPress={() => setIftarOpen(true)} />
           ) : null}
         </Group>
       </View>
+
+      <OptionSheet visible={iftarOpen} title={tr('Iftar an Fastentagen')} value={settings.iftar} onSelect={(v) => void setIftar(v)} onClose={() => setIftarOpen(false)}
+        options={IFTAR_MODES.map((m) => ({ value: m, label: IFTAR_LABEL[m] }))} />
 
       <WidgetSection />
 

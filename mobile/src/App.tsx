@@ -29,6 +29,7 @@ import { LogoFull } from './components/Logo';
 import { SettingsProvider, useSettings } from './data/settings';
 import { syncPrayerAlerts } from './data/prayerAlerts';
 import { syncSpecialDayAlerts } from './data/specialDayAlerts';
+import { syncIftarAlerts, useIftarOpen } from './data/iftarAlerts';
 import { CampaignDetailScreen, PostDetailScreen } from './screens/DetailScreen';
 import { ErrorsScreen } from './screens/ErrorsScreen';
 import { LocationScreen } from './screens/LocationScreen';
@@ -52,11 +53,13 @@ function Shell() {
     onResult: (r) => toast.notify(r === 'sent' ? 'Mabruk gesendet.' : r === 'already' ? 'Du hast schon gratuliert.' : 'Mabruk konnte nicht gesendet werden. Bitte in der App erneut versuchen.'),
     onOpen: () => nav.switchTab('start'),
   });
+  useIftarOpen({ dua: (id) => { nav.switchTab('read'); nav.push({ name: 'dua', id }); }, page: (n, page) => { nav.switchTab('read'); nav.push({ name: 'surah', n, page }); } });
   // Erinnerungen bei jedem Start und jeder Änderung neu einplanen (rollierend für die nächsten Tage).
   useEffect(() => {
     if (!settingsReady) return;
     syncPrayerAlerts(api, settings, false).catch((e) => console.warn('Gebetserinnerungen konnten nicht eingeplant werden', e));
     syncSpecialDayAlerts(api, settings, false).catch((e) => console.warn('Erinnerungen an besondere Tage konnten nicht eingeplant werden', e));
+    syncIftarAlerts(api, settings, false).catch((e) => console.warn('Iftar-Erinnerungen konnten nicht eingeplant werden', e));
   }, [api, settings, settingsReady]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: '#2F404C', alignItems: 'center', justifyContent: 'center', gap: 24 }}><LogoFull height={200} /><ActivityIndicator color="#EFDDB3" /></View>;
 
