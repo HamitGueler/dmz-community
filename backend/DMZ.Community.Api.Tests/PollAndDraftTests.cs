@@ -5,7 +5,7 @@ using DMZ.Community.Api.Endpoints;
 
 namespace DMZ.Community.Api.Tests;
 
-/// <summary>Umfragen (README, Abschnitt 18) und Entwürfe von Beiträgen (Abschnitt 6).</summary>
+/// <summary>Umfragen (README, Abschnitt 18) und Entwürfe von Beiträgen, Umfragen und Spendenaktionen (Abschnitt 6).</summary>
 public class PollAndDraftTests
 {
     static PollInput Poll(string q, Visibility v = Visibility.Public, bool multi = false, bool showResults = true, params string[] options) =>
@@ -187,5 +187,60 @@ public class PollAndDraftTests
         var from = Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"));
         var to = Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(10).ToString("O"));
         Assert.Empty(await TestApp.Read<List<PostDto>>(await app.Anonymous().GetAsync($"/api/events?from={from}&to={to}")));
+    }
+    [Fact]
+    public async Task Draft_poll_is_hidden_cannot_be_voted_and_notifies_only_when_published()
+    {
+        using var app = new TestApp();
+        var admin = await app.LoginAdminAsync();
+        (await app.Anonymous().PostAsJsonAsync("/api/devices", new DeviceInput("ExponentPushToken[test-geraet]"), TestApp.Json)).EnsureSuccessStatusCode();
+        var draft = await Create(admin, Poll("Themenwunsch") with { Draft = true, Notify = true });
+        Assert.True(draft.Draft);
+        Assert.False(draft.CanVote);
+        Assert.Empty(app.Push.Sent);
+
+        var (member, _) = await app.ActiveMemberAsync("m@test.example");
+        Assert.Empty(await TestApp.Read<List<PollDto>>(await member.GetAsync("/api/polls")));
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/api/polls/{draft.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Vote(member, draft.Id, draft.Options[0].Id)).StatusCode);
+        Assert.Single(await TestApp.Read<List<PollDto>>(await admin.GetAsync("/api/admin/polls")));
+
+        await Task.Delay(20);
+        var keep = draft.Options.Select(o => new PollOptionInput(o.Id, o.Text)).ToList();
+        var published = await TestApp.Read<PollDto>(await admin.PutAsJsonAsync($"/api/admin/polls/{draft.Id}",
+            Poll("Themenwunsch") with { Options = keep, Version = draft.Version, Notify = true }, TestApp.Json));
+        Assert.False(published.Draft);
+        Assert.True(published.PublishedAt > draft.PublishedAt);
+        Assert.Single(app.Push.Sent);
+        Assert.Equal(HttpStatusCode.OK, (await Vote(member, draft.Id, draft.Options[0].Id)).StatusCode);
+
+        // Zurück zum Entwurf geht nicht, weil schon abgestimmt werden konnte.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"/api/admin/polls/{draft.Id}",
+            Poll("Themenwunsch") with { Options = keep, Version = published.Version, Draft = true }, TestApp.Json)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Draft_campaign_is_hidden_until_published()
+    {
+        using var app = new TestApp();
+        var admin = await app.LoginAdminAsync();
+        var res = await admin.PostAsJsonAsync("/api/admin/campaigns", new CampaignInput("Küche", "Text", 2_000_000, null, true, null, Draft: true), TestApp.Json);
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var draft = await TestApp.Read<CampaignDto>(res);
+        Assert.True(draft.Draft);
+
+        Assert.Empty(await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns")));
+        Assert.Equal(HttpStatusCode.NotFound, (await app.Anonymous().GetAsync($"/api/campaigns/{draft.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"/api/admin/campaigns/{draft.Id}/republish", new RepublishInput(false), TestApp.Json)).StatusCode);
+        Assert.True((await TestApp.Read<List<CampaignDto>>(await admin.GetAsync("/api/admin/campaigns"))).Single().Draft);
+
+        await Task.Delay(20);
+        var published = await TestApp.Read<CampaignDto>(await admin.PutAsJsonAsync($"/api/admin/campaigns/{draft.Id}",
+            new CampaignInput("Küche", "Text", 2_000_000, null, true, draft.Version), TestApp.Json));
+        Assert.False(published.Draft);
+        Assert.True(published.PublishedAt > draft.PublishedAt);
+        Assert.Equal(["Küche"], (await TestApp.Read<List<CampaignDto>>(await app.Anonymous().GetAsync("/api/campaigns"))).Select(c => c.Title));
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"/api/admin/campaigns/{draft.Id}",
+            new CampaignInput("Küche", "Text", 2_000_000, null, true, published.Version, Draft: true), TestApp.Json)).StatusCode);
     }
 }

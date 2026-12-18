@@ -95,6 +95,12 @@ describe('Inhalte der Verwaltung', () => {
     challenges: [{ id: 'c1', title: 'Ch', publishedAt: '2026-12-04T10:00:00Z', draft: false, state: 'upcoming', visibility: 'public' } as unknown as Challenge],
     campaigns: [{ id: 's1', title: 'Sp', publishedAt: '2026-12-02T10:00:00Z', active: false, raisedCents: 5000, goalCents: 10000 } as unknown as Campaign],
   });
+  const drafts = adminItems({
+    posts: [],
+    polls: [{ id: 'u2', question: 'Entwurf-Umfrage', publishedAt: '2026-12-06T10:00:00Z', closed: false, voters: 0, visibility: 'public', draft: true } as unknown as Poll],
+    challenges: [{ id: 'c2', title: 'Entwurf-Challenge', publishedAt: '2026-12-07T10:00:00Z', draft: true, state: 'running', visibility: 'public' } as unknown as Challenge],
+    campaigns: [{ id: 's2', title: 'Entwurf-Aktion', publishedAt: '2026-12-08T10:00:00Z', active: true, raisedCents: 0, goalCents: 10000, draft: true } as unknown as Campaign],
+  });
   it('sortiert neueste zuerst und setzt Etiketten', () => {
     expect(items.map((i) => i.key)).toEqual(['post-p2', 'challenge-c1', 'poll-u1', 'campaign-s1', 'post-p1']);
     expect(items[0].status).toEqual(['draft']);
@@ -105,10 +111,18 @@ describe('Inhalte der Verwaltung', () => {
     expect(items[3].status).toEqual(['ended']);
     expect(items[4].open).toEqual({ name: 'postDetail', id: 'p1' });
   });
-  it('filtert nach Gruppe', () => {
-    expect(filterAdminItems(items, 'all')).toHaveLength(5);
+  it('filtert nach Gruppe; Entwürfe nur unter „Entwürfe“', () => {
+    expect(filterAdminItems(items, 'all')).toHaveLength(4);
     expect(filterAdminItems(items, 'draft').map((i) => i.key)).toEqual(['post-p2']);
-    expect(filterAdminItems(items, 'post')).toHaveLength(2);
+    expect(filterAdminItems(items, 'post')).toHaveLength(1);
     expect(filterAdminItems(items, 'campaign')).toHaveLength(1);
+  });
+  it('führt Entwürfe jeder Art und öffnet dafür das Formular', () => {
+    expect(filterAdminItems(drafts, 'draft').map((i) => i.open)).toEqual([
+      { name: 'campaign', id: 's2' }, { name: 'challenge', id: 'c2' }, { name: 'poll', id: 'u2' },
+    ]);
+    expect(drafts.every((i) => i.status.join() === 'draft' && i.detail === null)).toBe(true);
+    expect(filterAdminItems(drafts, 'all')).toEqual([]);
+    expect(filterAdminItems(drafts, 'campaign')).toEqual([]);
   });
 });

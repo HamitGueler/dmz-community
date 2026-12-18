@@ -48,7 +48,7 @@ public static class Repeat
         var posts = (await db.Posts.Where(p => p.RepeatEveryDays != null && !p.Draft).ToListAsync(ct))
             .Where(p => p.NextRepeatAt <= now && (p.Kind != PostKind.Event || p.StartsAt > now)).ToList();
         foreach (var p in posts) { await RepublishAsync(db, push, p, true, now, ct); n++; }
-        var camps = (await db.Campaigns.Where(c => c.RepeatEveryDays != null && c.Active).ToListAsync(ct))
+        var camps = (await db.Campaigns.Where(c => c.RepeatEveryDays != null && c.Active && !c.Draft).ToListAsync(ct))
             .Where(c => c.NextRepeatAt <= now && (c.EndsAt is null || c.EndsAt > now)).ToList();
         foreach (var c in camps) { await RepublishAsync(db, push, c, true, now, ct); n++; }
         return n;
