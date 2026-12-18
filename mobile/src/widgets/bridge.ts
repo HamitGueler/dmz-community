@@ -4,7 +4,7 @@ import { requestPinWidget, requestWidgetUpdate } from 'react-native-android-widg
 import { Api } from '../data/api';
 import { duaFromWidgetUrl, tabFromWidgetUrl, WidgetTab } from '../domain/widgets';
 import { computeWidgetModel } from './data';
-import { renderWidget, WIDGET_NAMES, WidgetName } from './Widgets';
+import { renderWidget, sizeOf, WIDGET_NAMES, WidgetName } from './Widgets';
 
 /** Homescreen-Widgets gibt es in dieser Version nur auf Android (README, Abschnitt 15). */
 export const widgetsSupported = Platform.OS === 'android';
@@ -13,7 +13,7 @@ export const widgetsSupported = Platform.OS === 'android';
 export async function refreshWidgets(api?: Api): Promise<void> {
   if (!widgetsSupported) return;
   const model = await computeWidgetModel(api);
-  await Promise.all(WIDGET_NAMES.map((widgetName) => requestWidgetUpdate({ widgetName, renderWidget: () => renderWidget(widgetName, model) })));
+  await Promise.all(WIDGET_NAMES.map((widgetName) => requestWidgetUpdate({ widgetName, renderWidget: (info) => renderWidget(widgetName, model, sizeOf(info)) })));
 }
 
 /** Fragt den Launcher, ob das Widget auf den Homescreen soll. Falsch, wenn der Launcher das nicht kann. */

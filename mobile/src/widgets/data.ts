@@ -11,6 +11,7 @@ import { buildWidgetModel, duaWidgetPart, parseWidgetModel, upcomingEvents, Widg
 import { duaOfDay, duaTranslation } from '../domain/duas';
 import { parseQuranSettings, translationInfo } from '../domain/quranSettings';
 import { verseTranslations } from '../data/quranApi';
+import { deviceLocale, resolveLang, setLang } from '../i18n/lang';
 
 /**
  * Daten für die Widgets (README, Abschnitt 15). Gebetszeiten rechnet das Handy selbst (Standort aus den Einstellungen),
@@ -57,6 +58,8 @@ export async function loadSnapshot(): Promise<WidgetModel | null> {
 /** Aktuellen Stand berechnen und speichern. `api` aus der App, sonst eine eigene für den Hintergrund. */
 export async function computeWidgetModel(api?: Api, now: number = Date.now()): Promise<WidgetModel> {
   const settings = parseSettings(await AsyncStorage.getItem(SETTINGS_KEY).catch(() => null));
+  // Ohne geöffnete App läuft hier ein eigener JS-Kontext: Sprache aus den Einstellungen setzen, damit Datum, Quelle und Namen passen.
+  setLang(resolveLang(settings.language, deviceLocale()));
   const at = { lat: settings.location.lat, lon: settings.location.lon };
   const todayKey = dayKey(new Date(now).toISOString());
   const tomorrowKey = dayKey(new Date(now + 24 * 3600_000).toISOString());
