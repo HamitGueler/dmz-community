@@ -1,6 +1,7 @@
 import { DEFAULT_LOCATION, Loc, validCoords } from './places';
 
 import type { LangPref } from '../i18n/lang';
+import { DEFAULT_SUPPORT, parseSupport, SupportState } from './support';
 
 /** Wie ein Gebet gemeldet wird: aus, lautlos (nur Banner), nur Vibration, Ton, oder Adhan (nur, wenn die App mit Adhan-Aufnahme gebaut wurde). */
 export type AlertMode = 'off' | 'silent' | 'vibrate' | 'sound' | 'adhan';
@@ -13,7 +14,9 @@ export const IFTAR_MODES: IftarMode[] = ['off', 'sound', 'vibrate', 'silent'];
 
 export type Settings = { language: LangPref; location: Loc; alerts: Record<AlertPrayer, AlertMode>; specialDayAlerts: boolean; alertStyle: Exclude<AlertMode, 'off'>; iftar: IftarMode;
   /** Anonyme Nutzungsstatistik (README, Abschnitt 20); abschaltbar im Profil. */
-  usageStats: boolean };
+  usageStats: boolean;
+  /** Freiwillige Unterstützung der App (README, Abschnitt 21), nur auf dem Gerät. */
+  support: SupportState };
 export const DEFAULT_SETTINGS: Settings = {
   language: 'auto',
   location: DEFAULT_LOCATION,
@@ -22,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   alertStyle: 'sound',
   iftar: 'off',
   usageStats: true,
+  support: DEFAULT_SUPPORT,
 };
 
 const MODES: AlertMode[] = ['off', 'silent', 'vibrate', 'sound', 'adhan'];
@@ -45,6 +49,6 @@ export function parseSettings(raw: string | null): Settings {
     for (const p of ALERT_PRAYERS) { const m = v.alerts?.[p]; if (m && MODES.includes(m)) alerts[p] = m; }
     const language = v.language === 'de' || v.language === 'tr' || v.language === 'ar' ? v.language : 'auto';
     return { language, location: parseLoc(v), alerts, specialDayAlerts: v.specialDayAlerts === true, alertStyle: v.alertStyle && MODES.includes(v.alertStyle) && (v.alertStyle as string) !== 'off' ? v.alertStyle : 'sound',
-      iftar: v.iftar && IFTAR_MODES.includes(v.iftar) ? v.iftar : 'off', usageStats: v.usageStats !== false };
+      iftar: v.iftar && IFTAR_MODES.includes(v.iftar) ? v.iftar : 'off', usageStats: v.usageStats !== false, support: parseSupport(v.support) };
   } catch { return DEFAULT_SETTINGS; }
 }

@@ -10,6 +10,7 @@ export type UsageEvent =
   | 'appOpen' | 'pushOpen' | 'widgetOpen'
   | 'postView' | 'campaignView' | 'linkOpen' | 'videoOpen'
   | 'donateView' | 'donateOpen' | 'donateDone' | 'ibanCopy'
+  | 'supportView' | 'supportOpen' | 'supportDone'
   | 'quranOpen' | 'quranPage' | 'duaView'
   | 'prayerView' | 'calendarView' | 'readView'
   | 'pollVote' | 'challengeEntry' | 'reaction';
@@ -29,6 +30,9 @@ export const USAGE_EVENTS: { id: UsageEvent; group: UsageGroup; label: string }[
   { id: 'donateOpen', group: 'Spenden', label: 'Spendenformular oder PayPal geöffnet' },
   { id: 'donateDone', group: 'Spenden', label: 'Spende im Formular abgeschlossen' },
   { id: 'ibanCopy', group: 'Spenden', label: 'Bankdaten kopiert' },
+  { id: 'supportView', group: 'Spenden', label: 'Seite „App unterstützen“ geöffnet' },
+  { id: 'supportOpen', group: 'Spenden', label: 'App-Unterstützung begonnen' },
+  { id: 'supportDone', group: 'Spenden', label: 'App-Unterstützung abgeschlossen' },
   { id: 'quranOpen', group: 'Koran und Gebet', label: 'Koran geöffnet' },
   { id: 'quranPage', group: 'Koran und Gebet', label: 'Koranseiten gelesen' },
   { id: 'duaView', group: 'Koran und Gebet', label: 'Bittgebete angesehen' },
@@ -46,13 +50,14 @@ export const USAGE_GROUPS: UsageGroup[] = ['App', 'Inhalte', 'Spenden', 'Koran u
 const WITH_REF: ReadonlySet<UsageEvent> = new Set(['postView', 'campaignView', 'linkOpen', 'videoOpen']);
 
 /** Welche Unterseite welches Ereignis zählt; Editor, Verwaltung und Einstellungen zählen nicht. */
-export function usageForRoute(r: { name: string; id?: string }): { event: UsageEvent; ref?: string } | null {
+export function usageForRoute(r: { name: string; id?: string; monthly?: boolean }): { event: UsageEvent; ref?: string } | null {
   switch (r.name) {
     case 'postDetail': return { event: 'postView', ref: r.id };
     case 'campaignDetail': return { event: 'campaignView', ref: r.id };
     case 'surah': return { event: 'quranOpen' };
     case 'dua': return { event: 'duaView' };
-    case 'donateForm': return { event: 'donateOpen' };
+    case 'donateForm': return { event: r.monthly ? 'supportOpen' : 'donateOpen' };
+    case 'support': return { event: 'supportView' };
     default: return null;
   }
 }

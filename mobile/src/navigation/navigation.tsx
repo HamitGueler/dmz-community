@@ -18,7 +18,9 @@ export type Route =
   | { name: 'campaignDetail'; id: string }
   | { name: 'errors' }
   | { name: 'usage' }
-  | { name: 'donateForm'; amount?: number }
+  /** Spendenformular; `monthly` = freiwillige App-Unterstützung (Rhythmus „Monatlich“ vorausgewählt). */
+  | { name: 'donateForm'; amount?: number; monthly?: boolean }
+  | { name: 'support' }
   | { name: 'surah'; n: number; page?: number }
   | { name: 'dua'; id: string; cat?: DuaCategory }
   | { name: 'members' }

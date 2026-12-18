@@ -138,7 +138,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   const monthKey = (back: number) => { const d = new Date(Date.UTC(p.year, p.month0 - back, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const usage = new Map<string, Record<string, number>>();
   const seedBase: Record<string, number> = { appOpen: 620, pushOpen: 85, widgetOpen: 40, postView: 410, campaignView: 120, linkOpen: 64, videoOpen: 38, donateView: 150,
-    donateOpen: 46, donateDone: 9, ibanCopy: 14, quranOpen: 230, quranPage: 1900, duaView: 175, readView: 260, prayerView: 540, calendarView: 130, pollVote: 22, challengeEntry: 48, reaction: 95 };
+    donateOpen: 46, donateDone: 9, ibanCopy: 14, supportView: 70, supportOpen: 18, supportDone: 6, quranOpen: 230, quranPage: 1900, duaView: 175, readView: 260, prayerView: 540, calendarView: 130, pollVote: 22, challengeEntry: 48, reaction: 95 };
   for (let back = 0; back < 24; back++) {
     // Leicht wachsend und im Ramadan-Monat (hier: vor 9 Monaten) deutlich höher; der laufende Monat nur bis heute.
     const f = back === 0 ? p.day / 31 : (1 - back * 0.03) * (back === 9 ? 1.8 : 1);

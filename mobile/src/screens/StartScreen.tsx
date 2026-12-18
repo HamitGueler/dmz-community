@@ -7,6 +7,8 @@ import { PollCard } from '../components/PollCard';
 import { ChallengeCard } from '../components/ChallengeCard';
 import { challengeFeedAt } from '../domain/challenges';
 import { DuaOfDayCard } from '../components/DuaOfDayCard';
+import { SupportHint } from '../components/SupportHint';
+import { hideHint, showSupportHint, withFirstSeen } from '../domain/support';
 import { Icon } from '../components/Icon';
 import { HeaderBand, Screen } from '../components/Screen';
 import { Avatar, Chip, Empty, ErrorState, Loading, Notice, Text } from '../components/ui';
@@ -66,10 +68,14 @@ export function StartScreen() {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
 
-  const { settings } = useSettings();
+  const { settings, ready, update } = useSettings();
   const place = settings.location;
   const at = useMemo(() => ({ lat: place.lat, lon: place.lon }), [place.lat, place.lon]);
   const today = dayKey(new Date(now).toISOString());
+  // Ersten Tag merken, ab dem der Hinweis auf die freiwillige Unterstützung frühestens nach einer Woche erscheint.
+  useEffect(() => { if (ready && !settings.support.firstSeen) update((x) => ({ ...x, support: withFirstSeen(x.support, today) })); }, [ready, settings.support.firstSeen, today, update]);
+  const guestHintShown = !profile && guestHint;
+  const supportHint = ready && !guestHintShown && showSupportHint(settings.support, today);
   const prayer = useLoad<{ day: PrayerDay; tomorrow: PrayerDay | null }>(async () => {
     const day = await api.prayerTimes(today, at);
     const done = nextPrayer(day, Date.now()) === null;
@@ -157,6 +163,7 @@ export function StartScreen() {
         {filter === 'all' ? specialToday.map((d) => <SpecialDayCard key={`${d.date}-${d.id}`} day={d} when={d.date === today ? 'Heute' : 'Morgen'} />) : null}
         {!profile && guestHint && filter === 'all' ? <GuestHint onLogin={() => nav.push({ name: 'login' })} onClose={() => { hiddenGuestHint = true; setGuestHint(false); }} /> : null}
         {filter === 'all' ? <DuaOfDayCard dateKey={today} /> : null}
+        {filter === 'all' && supportHint ? <SupportHint onOpen={() => nav.push({ name: 'support' })} onClose={() => update((x) => ({ ...x, support: hideHint(x.support, today) }))} /> : null}
         {profile?.status === 'pending' ? <Notice icon="clock" text="Dein Konto wartet auf Freischaltung durch die Verwaltung. Danach siehst du hier auch die Beiträge für aktive Mitglieder." /> : null}
 
         {posts.loading && !posts.data ? <Loading /> : null}

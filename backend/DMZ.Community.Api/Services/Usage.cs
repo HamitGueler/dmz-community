@@ -11,6 +11,7 @@ public static class Usage
     {
         "appOpen", "pushOpen", "widgetOpen",
         "donateOpen", "donateDone", "ibanCopy",
+        "supportView", "supportOpen", "supportDone",
         "quranOpen", "quranPage", "duaView",
         "prayerView", "calendarView", "readView", "donateView",
         "pollVote", "challengeEntry", "reaction",

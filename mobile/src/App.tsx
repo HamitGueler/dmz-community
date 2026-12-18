@@ -41,6 +41,7 @@ import { ErrorsScreen } from './screens/ErrorsScreen';
 import { SpecialDayScreen } from './screens/SpecialDayScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { DonationFormScreen } from './screens/DonationFormScreen';
+import { SupportScreen } from './screens/SupportScreen';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
 import { useWidgetLinks, useWidgetRefresh } from './widgets/bridge';
 import { registerNotificationActions, useNotificationActions } from './data/mabruk';
@@ -97,7 +98,8 @@ function Shell() {
       : top.name === 'errors' ? <ErrorsScreen />
       : top.name === 'usage' ? <UsageScreen />
       : top.name === 'location' ? <LocationScreen />
-      : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} />
+      : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} monthly={top.monthly} />
+      : top.name === 'support' ? <SupportScreen />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
       : top.name === 'dua' ? <DuaScreen id={top.id} cat={top.cat} />
       : top.name === 'profile' ? <ProfileScreen onBack={nav.pop} />
