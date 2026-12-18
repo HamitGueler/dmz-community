@@ -23,6 +23,7 @@ import { tr } from '../i18n/lang';
 import { useNav } from '../navigation/navigation';
 import { radius, space, touch } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { track } from '../data/usage';
 
 const PAGES = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
 const BISMILLAH = SURAHS[0].v[0];
@@ -111,7 +112,8 @@ export function MushafScreen({ page: initialPage }: { page: number }) {
   // Letzte Stelle sofort merken, den Verlauf erst nach kurzem Verweilen (Durchblättern füllt ihn sonst).
   useEffect(() => {
     updateQuranSettings({ lastPage: page });
-    const t = setTimeout(() => recordVisit(page), 1500);
+    // Als gelesene Seite zählt (Nutzungsstatistik) dieselbe kurze Verweildauer.
+    const t = setTimeout(() => { recordVisit(page); track('quranPage'); }, 1500);
     return () => clearTimeout(t);
   }, [page]);
 

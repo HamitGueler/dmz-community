@@ -17,6 +17,7 @@ export type Route =
   | { name: 'postDetail'; id: string }
   | { name: 'campaignDetail'; id: string }
   | { name: 'errors' }
+  | { name: 'usage' }
   | { name: 'donateForm'; amount?: number }
   | { name: 'surah'; n: number; page?: number }
   | { name: 'dua'; id: string; cat?: DuaCategory }

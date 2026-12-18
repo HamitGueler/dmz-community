@@ -132,6 +132,7 @@ export function AdminScreen() {
           <SectionTitle>Werkzeuge</SectionTitle>
           <Group>
             <Row icon="people" label="Mitglieder" hint={summary.data ? tr('{0} Mitglieder', summary.data.members) : undefined} onPress={() => nav.push({ name: 'members' })} />
+            <Row icon="chart" label="Nutzung" hint="Anonyme Zahlen: wie oft die App genutzt wird" onPress={() => nav.push({ name: 'usage' })} />
             <Row icon="info" label="Fehlerprotokoll" hint="Für Rückfragen und zur Fehlersuche" last onPress={() => nav.push({ name: 'errors' })} />
           </Group>
         </View>

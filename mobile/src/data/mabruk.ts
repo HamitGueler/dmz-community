@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { ACTION_MABRUK, ACTION_OPEN, FAMILY_CATEGORY, mabrukPostId } from '../domain/widgets';
 import { Api } from './api';
 import { challengePushId } from '../domain/challenges';
+import { track } from './usage';
 
 /**
  * Mitteilungen mit Schnellaktion (README, Abschnitt 15): Familiennachrichten (Hochzeit, Geburt) tragen die
@@ -35,6 +36,7 @@ export async function sendMabruk(api: Api, postId: string): Promise<MabrukResult
     if (!post) return 'failed';
     if (post.reacted) return 'already';
     const r = await api.toggleReaction(postId);
+    if (r.reacted) track('reaction');
     return r.reacted ? 'sent' : 'failed';
   } catch (e) {
     console.warn('Mabruk konnte nicht gesendet werden', e);

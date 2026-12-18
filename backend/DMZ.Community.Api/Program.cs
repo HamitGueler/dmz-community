@@ -12,6 +12,7 @@ builder.Services.Configure<InfoOptions>(builder.Configuration.GetSection("Info")
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ErrorLogHandler>();
 builder.Services.AddHostedService<RepeatService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.AddCommunityAuth();
 
 // Datenbank: mit ConnectionStrings:Sql (Azure SQL) SQL Server, sonst eine lokale SQLite-Datei für Entwicklung und Tests.
@@ -53,6 +54,7 @@ app.MapAdminEndpoints();
 app.MapMediaEndpoints();
 app.MapPollEndpoints();
 app.MapChallengeEndpoints();
+app.MapUsageEndpoints();
 if (app.Environment.IsEnvironment("Testing")) app.MapGet("/api/_test/boom", () => { throw new InvalidOperationException("Testfehler"); });
 app.Run();
 

@@ -1,4 +1,5 @@
-import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UsageReport, UserRole } from '../domain/types';
+import type { UsageItem } from '../domain/usage';
 
 /** Fehler mit lesbarer deutscher Meldung für die Anzeige; `status` für gezielte Reaktionen (401, 409). */
 export class ApiError extends Error {
@@ -30,6 +31,8 @@ export interface Api {
   imageUrl(id: string): string | null;
   /** Fehler der App an den Server melden; scheitert still, damit die Meldung nie selbst einen Fehler auslöst. */
   reportError(message: string, detail?: string, screen?: string): Promise<void>;
+  /** Anonyme Nutzungszähler senden (ohne Anmeldung, ohne Geräte-ID); wirft bei Fehlern, damit die App sie später erneut sendet. */
+  sendUsage(items: UsageItem[]): Promise<void>;
   /** `at`: Standort im Raum Berlin (Bezirksmitte); ohne Angabe Berlin-Mitte. */
   prayerTimes(dateKey: string, at?: { lat: number; lon: number }): Promise<PrayerDay>;
   info(): Promise<Info>;
@@ -60,6 +63,9 @@ export interface Api {
     deleteChallenge(id: string): Promise<void>;
     errors(): Promise<ErrorEntry[]>;
     clearErrors(): Promise<void>;
+    /** Nutzungsstatistik der letzten `months` Monate (1–24), nur Admins. */
+    usage(months: number): Promise<UsageReport>;
+    clearUsage(): Promise<void>;
     campaigns(): Promise<Campaign[]>;
     createCampaign(input: CampaignInput): Promise<Campaign>;
     updateCampaign(id: string, input: CampaignInput): Promise<Campaign>;
