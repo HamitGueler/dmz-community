@@ -3,7 +3,7 @@ import { Image, ImageStyle, StyleProp } from 'react-native';
 import { tr } from '../i18n/lang';
 
 const MARK = require('../../assets/brand/mark-white.png');
-/** Kräftigere Linien für das große Wasserzeichen im Kopfbereich (Wunsch HG, Dez 2026); doppelte Auflösung, gleiches Seitenverhältnis. */
+/** Kräftigere Linien für das Wasserzeichen im Kopfbereich (Wunsch HG, Dez 2026); erzeugt mit scripts/build-bold-mark.py, Dreieck bleibt von den Linien getrennt. Doppelte Auflösung, gleiches Seitenverhältnis. */
 const MARK_BOLD = require('../../assets/brand/mark-white-bold.png');
 const FULL = require('../../assets/brand/full-white.png');
 
