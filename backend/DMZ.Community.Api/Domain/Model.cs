@@ -116,6 +116,18 @@ public class StoredImage
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+/// <summary>
+/// Anonymer Nutzungszähler (README, Abschnitt 20): wie oft ein Ereignis an einem Tag (Berliner Zeit) vorkam,
+/// optional für einen Beitrag oder eine Spendenaktion (Ref, sonst Guid.Empty). Keine Person, kein Gerät, keine Adresse.
+/// </summary>
+public class UsageCount
+{
+    public DateOnly Day { get; set; }
+    public string Name { get; set; } = "";
+    public Guid Ref { get; set; }
+    public int Count { get; set; }
+}
+
 /// <summary>Fehlerprotokoll für die Verwaltung: Fehler der App und unbehandelte Fehler des Servers.</summary>
 public class ErrorEntry
 {

@@ -25,6 +25,13 @@ public sealed record CampaignInput(string? Title, string? Description, long Goal
 public sealed record RepublishInput(bool Notify);
 public sealed record ClientErrorInput(string? Message, string? Detail, string? Screen);
 public sealed record ErrorDto(Guid Id, DateTimeOffset At, string Source, string Message, string? Detail, string? Where);
+/// <summary>Gesammelte Zähler der App (README, Abschnitt 20). Ref nur bei Ereignissen zu einem Beitrag oder einer Aktion.</summary>
+public sealed record UsageInput(List<UsageItem>? Events);
+public sealed record UsageItem(string? Name, Guid? Ref, int Count = 1);
+/// <summary>Monat als „yyyy-MM“; Counts je Ereignis (nur Ereignisse mit mindestens 1).</summary>
+public sealed record UsageMonthDto(string Month, Dictionary<string, int> Counts);
+public sealed record UsageTopDto(Guid Id, string Kind, string Title, int Views, int Opens);
+public sealed record UsageReportDto(DateOnly From, DateOnly To, List<UsageMonthDto> Months, List<UsageTopDto> Top);
 public sealed record DonationDto(Guid Id, Guid? CampaignId, long AmountCents, DateTimeOffset DonatedAt, string? Note);
 public sealed record DonationInput(Guid? CampaignId, long AmountCents, DateTimeOffset? DonatedAt, string? Note);
 

@@ -17,6 +17,7 @@ import { tr } from '../i18n/lang';
 import { useNav } from '../navigation/navigation';
 import { space } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { track } from '../data/usage';
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : tr('Das hat nicht geklappt. Bitte erneut versuchen.'));
 
@@ -68,7 +69,7 @@ export function ChallengeScreen({ id }: { id: string }) {
   const submit = (n: number | null, after: () => void) => {
     const err = entryError(n);
     if (err) { setError(tr(err)); return; }
-    run(() => api.addEntry(id, n!), () => { after(); toast.notify(tr('{0} {1} eingetragen. Möge Allah es annehmen.', formatCount(n!), unit)); });
+    run(() => api.addEntry(id, n!), () => { track('challengeEntry'); after(); toast.notify(tr('{0} {1} eingetragen. Möge Allah es annehmen.', formatCount(n!), unit)); });
   };
   const saveEdit = () => {
     const n = parseCount(editing ?? '');

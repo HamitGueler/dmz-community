@@ -3,6 +3,7 @@ import { Api } from '../data/api';
 import { API_URL, isDemo } from '../data/config';
 import { createDemoApi } from '../data/demoApi';
 import { setErrorReporter } from '../data/errorReport';
+import { setUsageSender } from '../data/usage';
 import { createHttpApi } from '../data/httpApi';
 import { clearSessionRaw, loadSessionRaw, saveSessionRaw } from '../data/storage';
 import { Profile, Session } from '../domain/types';
@@ -62,6 +63,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [api]);
 
   useEffect(() => { setErrorReporter(isDemo ? null : api.reportError); return () => setErrorReporter(null); }, [api]);
+  // Nutzungszähler gehen auch im Demo-Modus an die (lokale) Demo-Verwaltung, damit man die Rubrik dort ausprobieren kann.
+  useEffect(() => { setUsageSender(api.sendUsage); return () => setUsageSender(null); }, [api]);
   const value = useMemo(() => ({ api, profile, ready, epoch, signIn, signOut, refresh }), [api, profile, ready, epoch, signIn, signOut, refresh]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

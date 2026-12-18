@@ -58,6 +58,12 @@ export type Info = {
 export type Member = { id: string; email: string; displayName: string; role: UserRole; status: MemberStatus; createdAt: string };
 export type Summary = { members: number; pending: number; posts: number; campaigns: number };
 
+/** Nutzungsstatistik (README, Abschnitt 20): Monat „yyyy-MM“ mit Zählern je Ereignis. */
+export type UsageMonth = { month: string; counts: Record<string, number> };
+/** Meistgesehene Beiträge und Aktionen im Zeitraum: Aufrufe der Detailseite und geöffnete Links/Videos. */
+export type UsageTop = { id: string; kind: 'post' | 'campaign'; title: string; views: number; opens: number };
+export type UsageReport = { from: string; to: string; months: UsageMonth[]; top: UsageTop[] };
+
 export type ErrorEntry = { id: string; at: string; source: 'app' | 'server'; message: string; detail: string | null; where: string | null };
 
 /** Umfrage (README, Abschnitt 18). `votes`/`voters` sind null, solange der Betrachter das Ergebnis nicht sehen darf. */

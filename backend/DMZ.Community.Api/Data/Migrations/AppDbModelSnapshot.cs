@@ -477,6 +477,26 @@ namespace DMZ.Community.Api.Data.Migrations
                     b.ToTable("Images");
                 });
 
+            modelBuilder.Entity("DMZ.Community.Api.Domain.UsageCount", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("Ref")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.HasKey("Day", "Name", "Ref");
+
+                    b.ToTable("UsageCounts", (string)null);
+                });
+
             modelBuilder.Entity("DMZ.Community.Api.Domain.User", b =>
                 {
                     b.Property<Guid>("Id")

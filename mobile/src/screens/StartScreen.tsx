@@ -25,6 +25,7 @@ import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 import { ApiError } from '../data/api';
 import { isRtl, tr } from '../i18n/lang';
+import { track } from '../data/usage';
 
 /** Gast-Hinweis „Mitglieder sehen mehr“: bis zum nächsten Start ausgeblendet, wenn man ihn wegklickt. */
 let hiddenGuestHint = false;
@@ -90,7 +91,7 @@ export function StartScreen() {
   }, [prayer.data, now]);
 
   const react = useCallback(async (post: Post) => {
-    try { await api.toggleReaction(post.id); posts.refresh(); }
+    try { if ((await api.toggleReaction(post.id)).reacted) track('reaction'); posts.refresh(); }
     catch (e) { toast.notify(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'); }
   }, [api, toast, posts]);
 
