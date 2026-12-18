@@ -7,6 +7,7 @@ import { donationFormUrl } from '../domain/donation';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
+import { track } from '../data/usage';
 
 /** Formular in der App. Im Browser (Web-Vorschau) gibt es keinen eingebetteten Bereich; dort öffnet ein Knopf die Seite. */
 export function DonationFormScreen({ amount }: { amount?: number }) {
@@ -38,7 +39,7 @@ export function DonationFormScreen({ amount }: { amount?: number }) {
           onLoadEnd={() => setLoading(false)}
           onError={() => { setError(true); setLoading(false); }}
           onHttpError={() => { setError(true); setLoading(false); }}
-          onNavigationStateChange={(s) => { if (s.url.includes('donation=success')) setThanks(true); }}
+          onNavigationStateChange={(s) => { if (s.url.includes('donation=success') && !thanks) { setThanks(true); track('donateDone'); } }}
           // Nur die Gemeinde-Seite und der Zahlungsanbieter dürfen in der App laden; alles andere öffnet im Browser.
           onShouldStartLoadWithRequest={(r) => {
             const ok = /^https:\/\/([a-z0-9-]+\.)*(dmzberlin\.de|fundraisingbox\.com|paypal\.com|paypalobjects\.com|jquery\.com)(\/|$)/.test(r.url) || r.url === 'about:blank';

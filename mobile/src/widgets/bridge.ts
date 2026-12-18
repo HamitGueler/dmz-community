@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import { requestPinWidget, requestWidgetUpdate } from 'react-native-android-widget';
 import { Api } from '../data/api';
-import { tabFromWidgetUrl, WidgetTab } from '../domain/widgets';
+import { duaFromWidgetUrl, tabFromWidgetUrl, WidgetTab } from '../domain/widgets';
 import { computeWidgetModel } from './data';
-import { renderWidget, WIDGET_NAMES, WidgetName } from './Widgets';
+import { renderWidget, sizeOf, WIDGET_NAMES, WidgetName } from './Widgets';
 
 /** Homescreen-Widgets gibt es in dieser Version nur auf Android (README, Abschnitt 15). */
 export const widgetsSupported = Platform.OS === 'android';
@@ -13,7 +13,7 @@ export const widgetsSupported = Platform.OS === 'android';
 export async function refreshWidgets(api?: Api): Promise<void> {
   if (!widgetsSupported) return;
   const model = await computeWidgetModel(api);
-  await Promise.all(WIDGET_NAMES.map((widgetName) => requestWidgetUpdate({ widgetName, renderWidget: () => renderWidget(widgetName, model) })));
+  await Promise.all(WIDGET_NAMES.map((widgetName) => requestWidgetUpdate({ widgetName, renderWidget: (info) => renderWidget(widgetName, model, sizeOf(info)) })));
 }
 
 /** Fragt den Launcher, ob das Widget auf den Homescreen soll. Falsch, wenn der Launcher das nicht kann. */
@@ -37,10 +37,13 @@ export function useWidgetRefresh(api: Api, deps: unknown[]): void {
   }, [api, ...deps]);
 }
 
-/** Ein Tipp auf ein Widget öffnet die App mit einem Link; hier wird der passende Reiter gewählt. */
-export function useWidgetLinks(open: (tab: WidgetTab) => void): void {
+/** Ein Tipp auf ein Widget öffnet die App mit einem Link; hier wird der passende Reiter oder das Bittgebet gewählt. */
+export function useWidgetLinks(open: (tab: WidgetTab) => void, openDua?: (id: string) => void): void {
   useEffect(() => {
-    const go = (url: string | null) => { const t = tabFromWidgetUrl(url); if (t) open(t); };
+    const go = (url: string | null) => {
+      const t = tabFromWidgetUrl(url); if (t) { open(t); return; }
+      const d = duaFromWidgetUrl(url); if (d && openDua) openDua(d);
+    };
     Linking.getInitialURL().then(go).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => go(e.url));
     return () => sub.remove();

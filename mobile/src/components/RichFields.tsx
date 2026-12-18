@@ -1,13 +1,17 @@
+import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSession } from '../auth/session';
 import { ApiError } from '../data/api';
-import { inputFromRich, isWebUrl, parseYoutube, repeatLabel } from '../domain/rich';
+import { autoFormatDate, autoFormatTime, classifyPastedUrl, insertSnippet, quickDates } from '../domain/editorForm';
+import { inputFromRich, isWebUrl, parseYoutube, repeatLabel, youtubeThumb } from '../domain/rich';
 import { berlinParts, berlinToIso, formatDate, parseDateInput, parseTimeInput } from '../domain/time';
 import { EMPTY_RICH, LinkItem, Rich, RichInput } from '../domain/types';
-import { radius } from '../theme';
+import { fonts, radius, space, touch } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { QuickPicks } from './EditorKit';
+import { Icon } from './Icon';
 import { Button, Field, InlineError, Select, Text } from './ui';
 import { tr } from '../i18n/lang';
 
@@ -56,28 +60,43 @@ export async function pickAndUpload(upload: (uri: string, mime: string | null) =
   return upload(a.uri, a.mimeType ?? null);
 }
 
-function Tool({ label, onPress }: { label: string; onPress: () => void }) {
-  return <Button label={label} kind="outline" onPress={onPress} style={{ paddingHorizontal: 12, minHeight: 48 }} />;
-}
-
-/** Ausführlicher Text (Markdown), Titelbild, Links, YouTube und Wiederholung für Beiträge und Spendenaktionen. */
-export function RichFields({ value, onChange }: { value: RichForm; onChange: (v: RichForm) => void }) {
+/** Titelbild, Links und YouTube-Video. Ein Feld „Link oder Video einfügen“ erkennt selbst, was es ist. */
+export function MediaFields({ value, onChange }: { value: RichForm; onChange: (v: RichForm) => void }) {
   const { colors } = useTheme();
   const { api } = useSession();
-  const [busy, setBusy] = useState<'cover' | 'inline' | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [paste, setPaste] = useState('');
   const set = (patch: Partial<RichForm>) => onChange({ ...value, ...patch });
-  const add = (snippet: string) => set({ details: value.details + (value.details && !value.details.endsWith('\n') ? '\n' : '') + snippet });
-
-  const upload = async (target: 'cover' | 'inline') => {
-    setError(null); setBusy(target);
-    try {
-      const id = await pickAndUpload(api.admin.uploadImage);
-      if (id) { if (target === 'cover') set({ imageId: id }); else add(`![Bild](dmzimg:${id})\n`); }
-    } catch (e) { setError(e instanceof ApiError ? e.message : 'Das Bild konnte nicht hochgeladen werden.'); } finally { setBusy(null); }
-  };
   const cover = value.imageId ? api.imageUrl(value.imageId) : null;
   const setLink = (i: number, patch: Partial<LinkItem>) => set({ links: value.links.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
+  const ytId = parseYoutube(value.youtube);
+
+  const pickCover = async () => {
+    setError(null); setBusy(true);
+    try { const id = await pickAndUpload(api.admin.uploadImage); if (id) set({ imageId: id }); }
+    catch (e) { setError(e instanceof ApiError ? e.message : 'Das Bild konnte nicht hochgeladen werden.'); } finally { setBusy(false); }
+  };
+
+  /** Fügt den Text als Video oder Link hinzu; meldet verständlich, wenn es keine Adresse ist. */
+  const addUrl = (text: string) => {
+    setError(null);
+    const hit = classifyPastedUrl(text);
+    if (!hit) { setError('Das ist keine Web-Adresse. Bitte einen Link einfügen, der mit https:// beginnt.'); return false; }
+    if (hit.kind === 'youtube') set({ youtube: hit.url });
+    else if (value.links.length >= 8) { setError('Höchstens 8 Links.'); return false; }
+    else set({ links: [...value.links, { title: hit.title, url: hit.url }] });
+    setPaste('');
+    return true;
+  };
+  const fromClipboard = async () => {
+    setError(null);
+    try {
+      const text = await Clipboard.getStringAsync();
+      if (!text.trim()) { setError('In der Zwischenablage ist nichts. Link zuerst kopieren, zum Beispiel in YouTube über „Teilen“ › „Kopieren“.'); return; }
+      addUrl(text);
+    } catch { setError('Die Zwischenablage ließ sich nicht lesen. Bitte den Link ins Feld einfügen.'); }
+  };
 
   return (
     <View style={{ gap: 16 }}>
@@ -86,49 +105,116 @@ export function RichFields({ value, onChange }: { value: RichForm; onChange: (v:
         {cover ? <Image source={{ uri: cover }} accessibilityLabel={tr('Titelbild')} resizeMode="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }} /> : null}
         {value.imageId && !cover ? <Text v="small" color={colors.muted}>Bild ausgewählt.</Text> : null}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label={value.imageId ? 'Anderes Bild' : 'Bild auswählen'} kind="outline" busy={busy === 'cover'} onPress={() => upload('cover')} style={{ flex: 1 }} />
+          <Button label={value.imageId ? 'Anderes Bild' : 'Bild aus der Galerie'} icon="plus" kind="outline" busy={busy} onPress={pickCover} style={{ flex: 1 }} />
           {value.imageId ? <Button label="Entfernen" kind="danger" onPress={() => set({ imageId: null })} /> : null}
         </View>
       </View>
 
       <View style={{ gap: 8 }}>
-        <Field label="Ausführlicher Text (Detailseite)" value={value.details} onChangeText={(t) => set({ details: t })} multiline autoCapitalize="sentences" maxLength={8000}
-          hint="Überschrift mit #, fett mit **Text**, Liste mit - am Zeilenanfang, Zitat mit >." />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Tool label="Überschrift" onPress={() => add('## ')} />
-          <Tool label="Fett" onPress={() => add('**Text**')} />
-          <Tool label="Liste" onPress={() => add('- ')} />
-          <Tool label="Link" onPress={() => add('[Text](https://)')} />
-          <Button label="Bild einfügen" kind="outline" busy={busy === 'inline'} onPress={() => upload('inline')} style={{ paddingHorizontal: 12, minHeight: 48 }} />
-        </View>
-      </View>
-
-      <View style={{ gap: 8 }}>
-        <Text v="small" color={colors.muted} style={{ fontWeight: '600' }}>Links (Buch, Gelehrter, Anmeldung …)</Text>
-        {value.links.map((l, i) => (
-          <View key={i} style={{ gap: 8, padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border }}>
-            <Field label="Beschriftung" value={l.title ?? ''} onChangeText={(t) => setLink(i, { title: t })} autoCapitalize="sentences" maxLength={120} />
-            <Field label="Adresse" value={l.url ?? ''} onChangeText={(t) => setLink(i, { url: t })} keyboard="default" placeholder="https://" />
-            <Button label="Link entfernen" kind="danger" onPress={() => set({ links: value.links.filter((_, k) => k !== i) })} />
-          </View>
-        ))}
-        {value.links.length < 8 ? <Button label="Link hinzufügen" kind="outline" onPress={() => set({ links: [...value.links, { title: '', url: '' }] })} /> : null}
-      </View>
-
-      <Field label="YouTube-Video (optional)" value={value.youtube} onChangeText={(t) => set({ youtube: t })} placeholder="https://www.youtube.com/watch?v=…" />
-
-      <View style={{ gap: 12 }}>
-        <Select<string> label="Regelmäßig automatisch nach oben holen" value={value.repeatDays} onChange={(v) => set({ repeatDays: v })}
-          options={REPEAT_OPTIONS.map((d) => ({ value: d, label: repeatLabel(d ? Number(d) : null) }))} />
-        {value.repeatDays ? (
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 2 }}><Field label="Das nächste Mal am" value={value.nextDate} onChangeText={(t) => set({ nextDate: t })} keyboard="numeric" placeholder="TT.MM.JJJJ" /></View>
-            <View style={{ flex: 1 }}><Field label="Uhrzeit" value={value.nextTime} onChangeText={(t) => set({ nextTime: t })} keyboard="numeric" placeholder="HH:MM" /></View>
-          </View>
-        ) : null}
-        {value.repeatDays ? <Text v="caption" color={colors.muted}>Dann steht der Eintrag wieder ganz oben auf der Startseite und eine Nachricht geht raus, zum Beispiel jeden Freitagabend. Berliner Zeit.</Text> : null}
+        <Field label="Link oder YouTube-Video einfügen" value={paste} onChangeText={setPaste} placeholder="https://" keyboard="url" returnKeyType="done"
+          onSubmitEditing={() => paste.trim() && addUrl(paste)} hint="YouTube-Links werden als Video erkannt, alles andere als Link." />
+        {/* Leeres Feld: ein Tipp holt den kopierten Link. Mit Text im Feld: diesen hinzufügen. */}
+        {paste.trim()
+          ? <Button label="Hinzufügen" icon="plus" kind="outline" onPress={() => addUrl(paste)} />
+          : <Button label="Kopierten Link einfügen" icon="copy" kind="outline" onPress={fromClipboard} />}
       </View>
       <InlineError message={error} />
+
+      {value.youtube.trim() ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: ytId ? colors.border : colors.error }}>
+          {ytId ? <Image source={{ uri: youtubeThumb(ytId) }} accessible={false} style={{ width: 96, height: 54, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted }} /> : null}
+          <View style={{ flex: 1 }}>
+            <Text v="bodyLg" style={{ fontWeight: '500' }}>YouTube-Video</Text>
+            <Text v="caption" color={ytId ? colors.muted : colors.error} numberOfLines={1}>{ytId ? value.youtube.trim() : tr('Link ungültig: {0}', value.youtube.trim())}</Text>
+          </View>
+          <IconButton label="Video entfernen" onPress={() => set({ youtube: '' })} />
+        </View>
+      ) : null}
+
+      {value.links.map((l, i) => (
+        <View key={i} style={{ gap: 6, padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+            <View style={{ flex: 1 }}>
+              <Field label="Beschriftung" value={l.title ?? ''} onChangeText={(t) => setLink(i, { title: t })} autoCapitalize="sentences" maxLength={120} placeholder="z. B. Anmeldung" />
+            </View>
+            <IconButton label={tr('Link „{0}“ entfernen', l.title || l.url || '')} onPress={() => set({ links: value.links.filter((_, k) => k !== i) })} />
+          </View>
+          <Text v="caption" color={isWebUrl(l.url) ? colors.muted : colors.error} numberOfLines={1}>{l.url}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function IconButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={tr(label)} onPress={onPress} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="trash" size={20} color={colors.error} />
+    </Pressable>
+  );
+}
+
+const TOOLS: { label: string; snippet: Parameters<typeof insertSnippet>[2] }[] = [
+  { label: 'Überschrift', snippet: { before: '## ', line: true, placeholder: 'Überschrift' } },
+  { label: 'Fett', snippet: { before: '**', after: '**', placeholder: 'Text' } },
+  { label: 'Liste', snippet: { before: '- ', line: true } },
+  { label: 'Zitat', snippet: { before: '> ', line: true } },
+  { label: 'Link', snippet: { before: '[', after: '](https://)', placeholder: 'Text' } },
+];
+
+/** Ausführlicher Text der Detailseite (Markdown). Die Knöpfe setzen an der Cursorstelle ein, markierter Text wird umschlossen. */
+export function DetailsEditor({ value, onChange }: { value: RichForm; onChange: (v: RichForm) => void }) {
+  const { colors } = useTheme();
+  const { api } = useSession();
+  const [sel, setSel] = useState({ start: value.details.length, end: value.details.length });
+  const [forced, setForced] = useState<{ start: number; end: number } | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const apply = (snippet: Parameters<typeof insertSnippet>[2]) => {
+    const r = insertSnippet(value.details, sel, snippet);
+    onChange({ ...value, details: r.text }); setSel(r.cursor); setForced(r.cursor);
+  };
+  const image = async () => {
+    setError(null); setBusy(true);
+    try { const id = await pickAndUpload(api.admin.uploadImage); if (id) apply({ before: `![Bild](dmzimg:${id})\n`, line: true }); }
+    catch (e) { setError(e instanceof ApiError ? e.message : 'Das Bild konnte nicht hochgeladen werden.'); } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={{ gap: 8 }}>
+        {TOOLS.map((t) => <Button key={t.label} label={t.label} kind="outline" onPress={() => apply(t.snippet)} style={{ paddingHorizontal: 12, minHeight: touch }} />)}
+        <Button label="Bild" icon="plus" kind="outline" busy={busy} onPress={image} style={{ paddingHorizontal: 12, minHeight: touch }} />
+      </ScrollView>
+      <TextInput accessibilityLabel={tr('Ausführlicher Text (Detailseite)')} value={value.details} multiline autoCapitalize="sentences" autoCorrect maxLength={8000}
+        onChangeText={(t) => { onChange({ ...value, details: t }); setForced(undefined); }}
+        onSelectionChange={(e) => setSel(e.nativeEvent.selection)} selection={forced}
+        placeholder={tr('Was sollen Interessierte auf der Detailseite lesen? Ablauf, Anmeldung, Hintergrund …')} placeholderTextColor={colors.muted}
+        style={{ minHeight: 180, textAlignVertical: 'top', padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, color: colors.text, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22 }} />
+      <Text v="caption" color={colors.muted}>Überschrift mit ##, fett mit **Text**, Liste mit - am Zeilenanfang, Zitat mit &gt;. Die Vorschau zeigt, wie es aussieht.</Text>
+      <InlineError message={error} />
+    </View>
+  );
+}
+
+/** Regelmäßig automatisch nach oben holen (README Abschnitt 6). */
+export function RepeatFields({ value, onChange }: { value: RichForm; onChange: (v: RichForm) => void }) {
+  const { colors } = useTheme();
+  const set = (patch: Partial<RichForm>) => onChange({ ...value, ...patch });
+  return (
+    <View style={{ gap: 12 }}>
+      <Select<string> label="Regelmäßig automatisch nach oben holen" value={value.repeatDays} onChange={(v) => set({ repeatDays: v, nextDate: v && !value.nextDate ? quickDates()[0].value : value.nextDate })}
+        options={REPEAT_OPTIONS.map((d) => ({ value: d, label: repeatLabel(d ? Number(d) : null) }))} />
+      {value.repeatDays ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 3 }}><Field label="Das nächste Mal am" value={value.nextDate} onChangeText={(t) => set({ nextDate: autoFormatDate(t) })} keyboard="numeric" placeholder="TT.MM.JJJJ" maxLength={10} /></View>
+            <View style={{ flex: 2 }}><Field label="Uhrzeit" value={value.nextTime} onChangeText={(t) => set({ nextTime: autoFormatTime(t) })} keyboard="numeric" placeholder="HH:MM" maxLength={5} /></View>
+          </View>
+          <QuickPicks options={quickDates()} value={value.nextDate} onPick={(v) => set({ nextDate: v })} />
+          <Text v="caption" color={colors.muted}>Dann steht der Eintrag wieder ganz oben auf der Startseite und eine Nachricht geht raus, zum Beispiel jeden Freitagabend. Berliner Zeit.</Text>
+        </>
+      ) : null}
     </View>
   );
 }

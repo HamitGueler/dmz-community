@@ -11,13 +11,15 @@
     "export:web": "expo export --platform web",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "apk": "eas build --platform android --profile preview"
+    "apk": "eas build --platform android --profile preview",
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@expo-google-fonts/amiri": "^0.4.1",
     "@expo-google-fonts/amiri-quran": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo-google-fonts/noto-naskh-arabic": "^0.4.5",
+    "@expo-google-fonts/noto-sans-arabic": "^0.4.3",
     "@expo-google-fonts/scheherazade-new": "^0.4.3",
     "@expo/metro-runtime": "~6.1.2",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -49,6 +51,8 @@
     "@types/jest": "^30.0.0",
     "@types/react": "~19.1.0",
     "babel-preset-expo": "~54.0.12",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~10.0.0",
     "jest": "^30.5.2",
     "jest-expo": "~54.0.18",
     "typescript": "~5.9.2"

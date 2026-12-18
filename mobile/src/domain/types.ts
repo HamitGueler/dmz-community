@@ -17,12 +17,16 @@ export type Post = {
   id: string; kind: PostKind; title: string; body: string; visibility: Visibility; publishedAt: string;
   startsAt: string | null; endsAt: string | null; place: string | null; category: string | null;
   version: number; reactionCount: number; reacted: boolean; rich: Rich;
+  /** Entwurf: nur in der Verwaltung sichtbar (README, Abschnitt 6). */
+  draft?: boolean;
 };
 
 /** Eingabe der Verwaltung. `startsAt`/`endsAt` als ISO-Zeit (UTC). */
 export type PostInput = {
   kind: PostKind; title: string; body: string; visibility: Visibility; startsAt: string | null; endsAt: string | null;
   place: string | null; category: string | null; version: number | null; notify: boolean; rich?: RichInput;
+  /** Als Entwurf speichern; `false` bei einem Entwurf veröffentlicht ihn (mit `notify` auch als Nachricht). */
+  draft?: boolean;
 };
 
 /** Geld immer als ganzzahlige Cent. */
@@ -31,6 +35,8 @@ export type Campaign = {
   endsAt: string | null; active: boolean; version: number; publishedAt: string; rich: Rich;
   /** Wann der Spendenstand zuletzt aktualisiert wurde (UTC), sonst null. */
   raisedUpdatedAt?: string | null;
+  /** Entwurf: nur in der Verwaltung sichtbar; beim Speichern mit `draft: false` veröffentlicht. */
+  draft?: boolean;
 };
 /** Stand und Zahl der Spenden: von der Redaktion in der Aktion gepflegt, plus erfasste Einzelspenden (späterer Import). */
 /** `raisedCents`/`donorCount`: Spendenstand, den die Redaktion aus FundraisingBox oder dem Kontoauszug überträgt; leer lässt den Stand unverändert. */
@@ -52,4 +58,48 @@ export type Info = {
 export type Member = { id: string; email: string; displayName: string; role: UserRole; status: MemberStatus; createdAt: string };
 export type Summary = { members: number; pending: number; posts: number; campaigns: number };
 
+/** Nutzungsstatistik (README, Abschnitt 20): Monat „yyyy-MM“ mit Zählern je Ereignis. */
+export type UsageMonth = { month: string; counts: Record<string, number> };
+/** Meistgesehene Beiträge und Aktionen im Zeitraum: Aufrufe der Detailseite und geöffnete Links/Videos. */
+export type UsageTop = { id: string; kind: 'post' | 'campaign'; title: string; views: number; opens: number };
+export type UsageReport = { from: string; to: string; months: UsageMonth[]; top: UsageTop[] };
+
 export type ErrorEntry = { id: string; at: string; source: 'app' | 'server'; message: string; detail: string | null; where: string | null };
+
+/** Umfrage (README, Abschnitt 18). `votes`/`voters` sind null, solange der Betrachter das Ergebnis nicht sehen darf. */
+export type PollOption = { id: string; text: string; votes: number | null };
+export type Poll = {
+  id: string; question: string; description: string | null; visibility: Visibility; multipleChoice: boolean; showResults: boolean;
+  closesAt: string | null; closed: boolean; publishedAt: string; version: number; options: PollOption[]; voters: number | null;
+  /** Eigene Antworten (IDs); leer, wenn noch nicht abgestimmt. */
+  myVotes: string[];
+  /** Darf der Betrachter jetzt abstimmen (aktives Mitglied, Umfrage läuft, kein Entwurf)? */
+  canVote: boolean;
+  /** Entwurf: nur in der Verwaltung sichtbar, keine Abstimmung. */
+  draft?: boolean;
+};
+/** `options[].id`: bestehende Antwort (Stimmen bleiben), null = neue Antwort. `notify`: Nachricht beim Veröffentlichen. `draft`: als Entwurf speichern. */
+export type PollInput = {
+  question: string; description: string | null; visibility: Visibility; multipleChoice: boolean; showResults: boolean;
+  closesAt: string | null; closed: boolean; options: { id: string | null; text: string }[]; version: number | null; notify: boolean; draft?: boolean;
+};
+
+/** Gemeinde-Challenge (README, Abschnitt 19). `total`/`participants` für alle gleich, ohne Namen; `mine`/`myLast` nur für das eigene Konto. */
+export type ChallengeState = 'upcoming' | 'running' | 'ended';
+export type ChallengeEntry = { id: string; amount: number; at: string };
+export type Challenge = {
+  id: string; title: string; description: string | null; unit: string; goal: number; total: number; participants: number;
+  startsAt: string; endsAt: string; visibility: Visibility; counter: boolean; notifyOnGoal: boolean; goalReachedAt: string | null;
+  draft: boolean; publishedAt: string; version: number; state: ChallengeState;
+  /** Summe der eigenen Einträge. */
+  mine: number;
+  /** Letzter eigener Eintrag (zum Ändern oder Rückgängigmachen). */
+  myLast: ChallengeEntry | null;
+  /** Darf der Betrachter jetzt beitragen (aktives Mitglied, Challenge läuft)? */
+  canContribute: boolean;
+};
+/** `startsAt` null = sofort. `notify`: Nachricht beim Veröffentlichen. `draft`: als Entwurf speichern. */
+export type ChallengeInput = {
+  title: string; description: string | null; unit: string; goal: number; startsAt: string | null; endsAt: string;
+  visibility: Visibility; counter: boolean; notifyOnGoal: boolean; version: number | null; notify: boolean; draft: boolean;
+};

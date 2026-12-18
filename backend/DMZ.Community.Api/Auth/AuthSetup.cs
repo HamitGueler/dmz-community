@@ -21,7 +21,7 @@ namespace DMZ.Community.Api.Auth;
 /// </summary>
 public static class AuthSetup
 {
-    public const string AdminPolicy = "Admin", ContentPolicy = "Content", CashPolicy = "Cash", StaffPolicy = "Staff", ActiveMemberPolicy = "ActiveMember", AuthRateLimit = "auth", ReactionRateLimit = "reaction", ErrorRateLimit = "errors";
+    public const string AdminPolicy = "Admin", ContentPolicy = "Content", CashPolicy = "Cash", StaffPolicy = "Staff", ActiveMemberPolicy = "ActiveMember", AuthRateLimit = "auth", ReactionRateLimit = "reaction", ErrorRateLimit = "errors", UsageRateLimit = "usage";
     public const string Issuer = "dmz-community", Audience = "dmz-community-app";
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(30);
 
@@ -78,6 +78,10 @@ public static class AuthSetup
             o.AddPolicy(ErrorRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+            // Nutzungszähler: die App sendet höchstens etwa einmal pro Minute gesammelt; die Adresse dient nur der Begrenzung und wird nicht gespeichert.
+            o.AddPolicy(UsageRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
             o.AddPolicy(AuthRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = Math.Max(1, opts.RequestsPerMinute), Window = TimeSpan.FromMinutes(1) }));

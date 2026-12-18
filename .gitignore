@@ -13,3 +13,5 @@ mobile/ios/
 .env
 .env.*
 !.env.example
+coverage/
+TestResults/
