@@ -156,6 +156,14 @@ export function ProfileScreen({ onBack }: { onBack?: () => void } = {}) {
         onSelect={(language) => { update((x) => ({ ...x, language })); setSheet(null); }}
         options={[{ value: 'auto', label: 'Systemsprache' }, ...LANGS.map((l) => ({ value: l as LangPref, label: LANG_NAMES[l] }))]} />
 
+      <View>
+        <SectionTitle>Datenschutz</SectionTitle>
+        <Group>
+          <Row icon="chart" label="Anonyme Nutzungsstatistik" hint="Zählt nur, wie oft etwas genutzt wird, ohne Namen und ohne Geräte-Kennung" last
+            right={<Switch label="Anonyme Nutzungsstatistik" value={settings.usageStats} onChange={(usageStats) => update((x) => ({ ...x, usageStats }))} />} />
+        </Group>
+      </View>
+
       {info.data && (info.data.address || info.data.contact) ? (
         <Card style={{ gap: 6 }}>
           <Text v="h3">Kontakt</Text>

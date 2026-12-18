@@ -11,7 +11,9 @@ export type AlertPrayer = (typeof ALERT_PRAYERS)[number];
 export type IftarMode = Exclude<AlertMode, 'adhan'>;
 export const IFTAR_MODES: IftarMode[] = ['off', 'sound', 'vibrate', 'silent'];
 
-export type Settings = { language: LangPref; location: Loc; alerts: Record<AlertPrayer, AlertMode>; specialDayAlerts: boolean; alertStyle: Exclude<AlertMode, 'off'>; iftar: IftarMode };
+export type Settings = { language: LangPref; location: Loc; alerts: Record<AlertPrayer, AlertMode>; specialDayAlerts: boolean; alertStyle: Exclude<AlertMode, 'off'>; iftar: IftarMode;
+  /** Anonyme Nutzungsstatistik (README, Abschnitt 20); abschaltbar im Profil. */
+  usageStats: boolean };
 export const DEFAULT_SETTINGS: Settings = {
   language: 'auto',
   location: DEFAULT_LOCATION,
@@ -19,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   specialDayAlerts: false,
   alertStyle: 'sound',
   iftar: 'off',
+  usageStats: true,
 };
 
 const MODES: AlertMode[] = ['off', 'silent', 'vibrate', 'sound', 'adhan'];
@@ -42,6 +45,6 @@ export function parseSettings(raw: string | null): Settings {
     for (const p of ALERT_PRAYERS) { const m = v.alerts?.[p]; if (m && MODES.includes(m)) alerts[p] = m; }
     const language = v.language === 'de' || v.language === 'tr' || v.language === 'ar' ? v.language : 'auto';
     return { language, location: parseLoc(v), alerts, specialDayAlerts: v.specialDayAlerts === true, alertStyle: v.alertStyle && MODES.includes(v.alertStyle) && (v.alertStyle as string) !== 'off' ? v.alertStyle : 'sound',
-      iftar: v.iftar && IFTAR_MODES.includes(v.iftar) ? v.iftar : 'off' };
+      iftar: v.iftar && IFTAR_MODES.includes(v.iftar) ? v.iftar : 'off', usageStats: v.usageStats !== false };
   } catch { return DEFAULT_SETTINGS; }
 }

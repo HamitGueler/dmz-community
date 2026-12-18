@@ -1,7 +1,7 @@
 import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
-import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, Info, Member, MemberStatus, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, Info, Member, MemberStatus, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UsageReport, UserRole } from '../domain/types';
 
 type Opts = {
   baseUrl: string;
@@ -33,12 +33,13 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized, timeoutMs = 2
   /**
    * Eine Anfrage mit Anmeldung, Geräte-ID und Zeitlimit. Ohne Antwort innerhalb des Limits wird sie abgebrochen,
    * damit kein Bildschirm endlos lädt. 401 mit Token meldet ab (Sitzung abgelaufen oder Konto entfernt).
+   * `anonymous`: weder Anmeldung noch Geräte-ID (Nutzungszähler, README Abschnitt 20).
    */
-  async function request(method: string, path: string, body: BodyInit | undefined, extra: Record<string, string>, auth: boolean, limit: number): Promise<Response> {
+  async function request(method: string, path: string, body: BodyInit | undefined, extra: Record<string, string>, auth: boolean, limit: number, anonymous = false): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json', ...extra };
     const token = getToken();
-    if (auth && token) headers.Authorization = `Bearer ${token}`;
-    headers['X-Device-Id'] = await getDeviceId();
+    if (auth && token && !anonymous) headers.Authorization = `Bearer ${token}`;
+    if (!anonymous) headers['X-Device-Id'] = await getDeviceId();
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), limit);
     let res: Response;
@@ -82,6 +83,10 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized, timeoutMs = 2
     reportError: async (message, detail, screen) => {
       try { await call<void>('POST', '/api/client-errors', { message, detail, screen }, false); } catch { /* Meldung des Fehlers darf nie selbst stören */ }
     },
+    sendUsage: async (items) => {
+      if (items.length === 0) return;
+      await request('POST', '/api/usage', JSON.stringify({ events: items }), { 'Content-Type': 'application/json' }, false, timeoutMs, true);
+    },
     prayerTimes: localPrayerTimes,
     info: () => get<Info>('/api/info'),
     specialDays: localSpecialDays,
@@ -114,6 +119,8 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized, timeoutMs = 2
       deleteChallenge: (id) => send('DELETE', `/api/admin/challenges/${id}`),
       errors: () => get<ErrorEntry[]>('/api/admin/errors'),
       clearErrors: () => send('DELETE', '/api/admin/errors'),
+      usage: (months) => get<UsageReport>(`/api/admin/usage?months=${months}`),
+      clearUsage: () => send('DELETE', '/api/admin/usage'),
       campaigns: () => get<Campaign[]>('/api/admin/campaigns'),
       createCampaign: (i: CampaignInput) => send('POST', '/api/admin/campaigns', i),
       updateCampaign: (id, i) => send('PUT', `/api/admin/campaigns/${id}`, i),

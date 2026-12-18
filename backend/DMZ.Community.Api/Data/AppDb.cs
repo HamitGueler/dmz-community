@@ -13,6 +13,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<PushDevice> Devices => Set<PushDevice>();
     public DbSet<StoredImage> Images => Set<StoredImage>();
     public DbSet<ErrorEntry> Errors => Set<ErrorEntry>();
+    public DbSet<UsageCount> Usage => Set<UsageCount>();
     public DbSet<Poll> Polls => Set<Poll>();
     public DbSet<PollOption> PollOptions => Set<PollOption>();
     public DbSet<PollVote> PollVotes => Set<PollVote>();
@@ -107,6 +108,12 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.Property(x => x.Detail).HasMaxLength(4000);
             e.Property(x => x.Where).HasMaxLength(200);
             e.HasIndex(x => x.At);
+        });
+        b.Entity<UsageCount>(e =>
+        {
+            e.ToTable("UsageCounts");
+            e.HasKey(x => new { x.Day, x.Name, x.Ref });
+            e.Property(x => x.Name).HasMaxLength(30);
         });
         b.Entity<PushDevice>(e =>
         {

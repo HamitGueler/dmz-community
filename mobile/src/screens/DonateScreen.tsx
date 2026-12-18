@@ -13,6 +13,7 @@ import { formatCents, parseEuroToCents, percent } from '../domain/format';
 import { formatDate, remainingText } from '../domain/time';
 import { radius, space } from '../theme';
 import { useTheme } from '../theme/appearance';
+import { track } from '../data/usage';
 
 /** Spenden: allgemeine Spende per Überweisung/PayPal und laufende Aktionen mit Fortschritt. Es wird kein Geld in der App bewegt. */
 export function DonateScreen() {
@@ -38,7 +39,7 @@ export function DonateScreen() {
     try { await Clipboard.setStringAsync(value); toast.notify(tr('{0} kopiert.', tr(label))); } catch { toast.notify('Kopieren hat nicht geklappt.'); }
   };
   const openPaypal = async (url: string) => {
-    try { await Linking.openURL(url); } catch { toast.notify('Der Link ließ sich nicht öffnen.'); }
+    try { await Linking.openURL(url); track('donateOpen'); } catch { toast.notify('Der Link ließ sich nicht öffnen.'); }
   };
 
   const [bankOpen, setBankOpen] = useState(false);
@@ -85,7 +86,7 @@ export function DonateScreen() {
               <>
                 {amountOk ? <Detail label="Betrag" value={formatCents(cents as number)} onCopy={() => copy('Betrag', ((cents as number) / 100).toFixed(2).replace('.', ','))} /> : null}
                 <Detail label="Empfänger" value={i.accountHolder ?? i.name} onCopy={() => copy('Empfänger', i.accountHolder ?? i.name)} />
-                <Detail label="IBAN" value={i.iban} onCopy={() => copy('IBAN', i.iban!)} />
+                <Detail label="IBAN" value={i.iban} onCopy={() => { track('ibanCopy'); void copy('IBAN', i.iban!); }} />
                 <Detail label="Verwendungszweck" value={reference} onCopy={() => copy('Verwendungszweck', reference)} />
               </>
             ) : i ? <Text v="body" color={colors.textSoft}>Die Bankverbindung wird bald hier eingetragen.</Text> : null}

@@ -22,12 +22,20 @@ public sealed class FakePush : IPushSender
     }
 }
 
+/// <summary>Uhr für Tests: ohne gesetzte Zeit die echte Uhr.</summary>
+public sealed class FakeTime : TimeProvider
+{
+    public DateTimeOffset? Now { get; set; }
+    public override DateTimeOffset GetUtcNow() => Now ?? base.GetUtcNow();
+}
+
 /// <summary>Startet die echte API mit eigener SQLite-Datei je Test und einem Admin-Konto.</summary>
 public sealed class TestApp : WebApplicationFactory<Program>
 {
     public const string AdminEmail = "admin@test.example", AdminPassword = "Admin-Passwort-1";
     readonly string _db = Path.Combine(Path.GetTempPath(), $"dmz-community-{Guid.NewGuid():N}.db");
     public FakePush Push { get; } = new();
+    public FakeTime Time { get; } = new();
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     protected override void ConfigureWebHost(IWebHostBuilder b)
@@ -41,7 +49,11 @@ public sealed class TestApp : WebApplicationFactory<Program>
             ["Auth:BootstrapAdminPassword"] = AdminPassword,
             ["Auth:RequestsPerMinute"] = "10000",
         }));
-        b.ConfigureServices(s => s.Replace(ServiceDescriptor.Singleton<IPushSender>(Push)));
+        b.ConfigureServices(s =>
+        {
+            s.Replace(ServiceDescriptor.Singleton<IPushSender>(Push));
+            s.Replace(ServiceDescriptor.Singleton<TimeProvider>(Time));
+        });
     }
 
     protected override void Dispose(bool disposing)

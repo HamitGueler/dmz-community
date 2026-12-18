@@ -6,7 +6,7 @@ import { richFromInput } from '../domain/rich';
 import { demoImageUrl } from './demoImages';
 import { challengeInputError, challengeView, entryError, StoredChallenge, StoredEntry } from '../domain/challenges';
 import { isPollClosed, pollInputError, pollView, StoredPoll, StoredVote, voteError } from '../domain/polls';
-import { ChallengeInput, Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PollInput, Post, Profile, Session, UserRole } from '../domain/types';
+import { ChallengeInput, Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PollInput, Post, Profile, Session, UsageReport, UserRole } from '../domain/types';
 
 /**
  * Demo-Modus (README, Abschnitt 7): Beispieldaten im Speicher, ohne Server. Gleiche Regeln wie das Backend
@@ -130,6 +130,25 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   };
   const reacted = new Set<string>();
   const errorLog: ErrorEntry[] = [];
+  /**
+   * Nutzungsstatistik im Demo-Modus: Beispielzahlen für 24 Monate rückwärts, dazu alles, was die App in dieser Sitzung zählt
+   * (laufender Monat). Monate wie im Backend in Berliner Zeit.
+   */
+  const monthKey = (back: number) => { const d = new Date(Date.UTC(p.year, p.month0 - back, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const usage = new Map<string, Record<string, number>>();
+  const seedBase: Record<string, number> = { appOpen: 620, pushOpen: 85, widgetOpen: 40, postView: 410, campaignView: 120, linkOpen: 64, videoOpen: 38, donateView: 150,
+    donateOpen: 46, donateDone: 9, ibanCopy: 14, quranOpen: 230, quranPage: 1900, duaView: 175, readView: 260, prayerView: 540, calendarView: 130, pollVote: 22, challengeEntry: 48, reaction: 95 };
+  for (let back = 0; back < 24; back++) {
+    // Leicht wachsend und im Ramadan-Monat (hier: vor 9 Monaten) deutlich höher; der laufende Monat nur bis heute.
+    const f = back === 0 ? p.day / 31 : (1 - back * 0.03) * (back === 9 ? 1.8 : 1);
+    usage.set(monthKey(back), Object.fromEntries(Object.entries(seedBase).map(([k, v]) => [k, Math.max(0, Math.round(v * f))])));
+  }
+  const usageTop: UsageReport['top'] = [
+    { id: 'p1', kind: 'post', title: 'Winter-Basar für die neue Küche', views: 182, opens: 31 },
+    { id: 'c1', kind: 'campaign', title: 'Neue Gemeindeküche', views: 96, opens: 4 },
+    { id: 'p8', kind: 'post', title: 'Freitagsvortrag zum Nachschauen: Geduld im Alltag', views: 88, opens: 52 },
+    { id: 'p7', kind: 'post', title: 'Buch des Monats: Die Gärten der Tugendhaften', views: 61, opens: 9 },
+  ];
   /** Wie im Backend: Stand und Anzahl pflegt die Redaktion in der Aktion (`reported*`), Einzelspenden kommen hinzu. */
   type DemoCampaign = Omit<Campaign, 'raisedCents' | 'donorCount' | 'raisedUpdatedAt'> & { reportedCents: number; reportedCount: number; reportedAt: string | null };
   const cbase = { publishedAt: iso(-3000), rich: EMPTY_RICH } as const;
@@ -230,6 +249,11 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       return challengeView(c, entries, v, now());
     },
     imageUrl: demoImageUrl,
+    sendUsage: async (items) => {
+      const cur = usage.get(monthKey(0)) ?? {};
+      usage.set(monthKey(0), cur);
+      for (const it of items) cur[it.name] = (cur[it.name] ?? 0) + it.count;
+    },
     reportError: async (message, detail, screen) => { errorLog.unshift({ id: id(), at: iso(0), source: 'app', message, detail: detail ?? null, where: screen ?? null }); },
     prayerTimes: async (d, at) => localPrayerTimes(d || dayKey(new Date(now()).toISOString()), at),
     info: async () => info,
@@ -318,6 +342,13 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       },
       errors: async () => { requireAdmin(); return [...errorLog]; },
       clearErrors: async () => { requireAdmin(); errorLog.length = 0; },
+      usage: async (months) => {
+        requireAdmin();
+        const n = Math.min(24, Math.max(1, Math.round(months)));
+        const list = Array.from({ length: n }, (_, k) => monthKey(n - 1 - k)).map((m) => ({ month: m, counts: Object.fromEntries(Object.entries(usage.get(m) ?? {}).filter(([, v]) => v > 0)) }));
+        return { from: `${list[0].month}-01`, to: dayKey(new Date(now()).toISOString()), months: list, top: usageTop.map((t) => ({ ...t })) };
+      },
+      clearUsage: async () => { requireAdmin(); usage.clear(); usageTop.length = 0; },
       deletePost: async (pid) => { requireAdmin(); const ix = posts.findIndex((x) => x.id === pid); if (ix >= 0) posts.splice(ix, 1); },
       campaigns: async () => { requireAdmin(); return campaigns.map(withTotals); },
       createCampaign: async (i) => { requireAdmin(); const c: DemoCampaign = { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, id: id(), version: 1, publishedAt: iso(0), rich: richFromInput(i.rich), reportedCents: 0, reportedCount: 0, reportedAt: null }; applyReported(c, i); campaigns.push(c); return withTotals(c); },

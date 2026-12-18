@@ -24,7 +24,7 @@ Die App läuft ohne Server im **Demo-Modus** mit Beispieldaten (Abschnitt 7). Ei
 | Aktives Mitglied | von der Verwaltung freigeschaltet | zusätzlich Beiträge, Termine und Umfragen „nur aktive Mitglieder“ sehen und darauf reagieren; an Umfragen teilnehmen (Abschnitt 18); bei Gemeinde-Challenges den eigenen Teil eintragen (Abschnitt 19) |
 | Redaktion | aktives Mitglied mit Rolle Redaktion | Beiträge (auch als Entwurf), Termine, Spendenaktionen, Umfragen und Gemeinde-Challenges (auch als Entwurf) anlegen, ändern, Ergebnisse sehen |
 | Kasse | aktives Mitglied mit Rolle Kasse | (Rolle vorgesehen für Spendenstand; in der App noch ohne Funktion) |
-| Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6), auch Mitglieder, Rollen, Fehlerprotokoll |
+| Admin | aktives Mitglied mit Admin-Rolle | alles verwalten (Abschnitt 6), auch Mitglieder, Rollen, Fehlerprotokoll, Nutzungsstatistik |
 | Gesperrt | von der Verwaltung gesperrt | wie Gast, Anmeldung nicht mehr möglich |
 
 Tabs: **Start**, **Gebet**, **Lesen**, **Kalender**, **Spenden**, **Profil**. Den früheren Tab „Kreise“ gibt es nicht mehr; Unterrichtskreise und Gemeindereise sind Termine und Beiträge mit der Sichtbarkeit „nur aktive Mitglieder“.
@@ -78,6 +78,7 @@ Für Admin, Redaktion und Kasse (je nach Rolle sichtbar), in der App unter Profi
 4. **Inhalte:** eine Liste aller Beiträge, Umfragen, Challenges und Spendenaktionen, neueste zuerst, mit Etiketten (Entwurf, Öffentlich, Mitglieder, Läuft, Geplant, Beendet) und Filtern (Alle, Entwürfe mit Anzahl, Beiträge, Umfragen, Challenges, Spenden; `domain/adminList.ts`). Antippen öffnet Formular, Ergebnis oder Detailseite. Oben drei Kennzahlen: wartende Mitglieder, Entwürfe, laufende Umfragen.
 5. **Mitglieder:** Liste mit Freischalten, Sperren und Rolle (Mitglied, Redaktion, Kasse, Admin). Wartende und gesperrte Nutzer sind „normale Nutzer“ ohne Rolle; eine Rolle gibt es erst für aktive Mitglieder.
 6. **Fehlerprotokoll (nur Admin):** Fehler der App (Darstellung, Abstürze, ohne persönliche Daten) und unbehandelte Fehler des Servers, neueste zuerst, mit Details und Leeren.
+7. **Nutzung (nur Admin):** anonyme Zähler, wie oft die App und ihre Bereiche genutzt werden (Abschnitt 20).
 
 **Detailseiten und Inhalte:** Ein Tipp auf einen Beitrag oder eine Spendenaktion öffnet die Detailseite mit ausführlichem Text (Markdown: Überschrift `##`, fett `**`, Liste `-`, Zitat `>`, Link, Bild `![](dmzimg:ID)`), Titelbild, Links (Buch, Gelehrter …) und YouTube-Video (Vorschaubild von `i.ytimg.com` mit Play-Knopf, Antippen öffnet die YouTube-App; ohne Internet eine dunkle Fläche mit Knopf). Veranstaltungen zeigen oben Tag, Uhrzeit und Ort als eigene Karte, Spendenaktionen Fortschritt, Restbetrag, Laufzeit, „Stand vom“ und zweimal „Jetzt spenden“. Auf der Startseite zeigen Karten mit Titelbild das Bild, dazu Hinweise „▶ Video“, „n Links“ und „Mehr lesen ›“, wenn die Detailseite mehr bietet. Bilder lädt die Redaktion aus der Galerie hoch (JPEG, PNG, WebP, GIF, bis 3 MB). Den früheren Knopf „Erneut anzeigen“/„Nach oben holen“ auf der Detailseite gibt es auf Wunsch (HG) nicht mehr; die Schnittstelle `republish` bleibt ungenutzt im Backend. Der Spendenstand wird im Formular der Aktion eingetragen („Bisher gesammelt“, optional „Anzahl Spenden“); ohne Angabe beim Ändern bleibt er unverändert. Die Erfassung von Einzelspenden wurde aus der Oberfläche entfernt; die Schnittstelle bleibt für einen späteren Bank- oder FundraisingBox-Import, erfasste Einzelspenden kommen zum eingetragenen Stand hinzu. **Regelmäßig automatisch nach oben holen:** je Eintrag jede Woche, alle 2, 3, 4 Wochen oder täglich ab einem Datum, mit Uhrzeit (Beispiel: Freitagabend-Erinnerung). Spendenaktionen stehen auf der Startseite nach ihrem Veröffentlichungsdatum zwischen den Beiträgen. Das eigene Konto lässt sich nicht ändern; Admin kann nur ein aktives Mitglied werden.
 
@@ -128,6 +129,8 @@ Berechnet auf dem Handy mit dem etablierten Paket `adhan` (Batoul Apps, MIT; `mo
 | `POST /api/admin/images`, `GET /api/images/{id}` | Redaktion/Admin, Lesen siehe Sichtbarkeit | Bild hochladen (JPEG/PNG/WebP/GIF, max. 3 MB, Format an den Bytes geprüft) |
 | `POST /api/client-errors` | anonym, 20/min | Fehler der App melden |
 | `GET/DELETE /api/admin/errors` | Admin | Fehlerprotokoll (letzte 500; Serverfehler werden automatisch eingetragen) |
+| `POST /api/usage` | anonym, 30/min | gesammelte Nutzungszähler `{ events: [{ name, ref?, count }] }` (Abschnitt 20); unbekannte Namen, `count` außerhalb 1–200 oder mehr als 40 Einträge: 400 |
+| `GET /api/admin/usage?months=6`, `DELETE /api/admin/usage` | Admin | Nutzungsstatistik je Monat (1–24 Monate) und die zehn meistgesehenen Beiträge und Aktionen; Zurücksetzen |
 | `GET/POST/DELETE /api/admin/donations` | Kasse/Admin | Einzelspenden, nur noch als Schnittstelle für einen späteren Import (keine Oberfläche). In `GET /api/campaigns` gilt: `raisedCents` = eingetragener Stand + Summe der Einzelspenden, `donorCount` = eingetragene Anzahl + Zahl der Einzelspenden, `raisedUpdatedAt` = letzte Änderung des Stands oder letzte Einzelspende (sonst `null`) |
 | `POST /api/admin/members/{id}/status`, `/role` | Admin | freischalten, sperren, Admin-Rolle |
 | `GET /api/polls`, `/api/polls/{id}` | alle, gefiltert | Umfragen (Sichtbarkeit wie Beiträge); Stimmen nur, wenn der Betrachter das Ergebnis sehen darf (Abschnitt 18) |
@@ -271,6 +274,17 @@ Wunsch HG (17.12.2026): an Fastentagen zum Iftar eine Mitteilung mit einem Bittg
 - Bewusst nicht enthalten: das klassische Iftar-Bittgebet („Dhahaba z-zamaʾ …“), weil es aus einem Hadith stammt (Abschnitt 14). Es ließe sich auf Wunsch mit geprüfter Quelle ergänzen.
 - Tests: `iftar.test.ts` (Fastentage im Ramadan 1448, weiße Tage, Montag/Donnerstag, Arafat und Opferfest, Wechsel Bittgebet/Vers, Übersetzungswahl, zusammengefasste Übersetzungen, Einstellung). Nicht auf einem Gerät geprüft: Zustellung und Aussehen der Mitteilung.
 
+## 20. Nutzungsstatistik (anonym)
+
+Wunsch HG (18.12.2026): in der Verwaltung sehen, wie viel die App genutzt wird (Öffnungen im Monat, Beitragsaufrufe, geöffnete Links, Spenden, Koran, Bittgebete), um den Mehrwert zu erkennen. Eigene Rubrik wie das Fehlerprotokoll: Verwaltung › Werkzeuge › „Nutzung“.
+
+- **Was gezählt wird** (feste Liste, `domain/usage.ts` und `Services/Usage.cs` müssen übereinstimmen; ein Test prüft das): App geöffnet (Start und Rückkehr nach mehr als 30 Minuten), über Mitteilung oder Widget geöffnet; Beitrag und Spendenaktion angesehen (Detailseite), Link und Video geöffnet; Reiter Spenden, Spendenformular oder PayPal geöffnet, Spende im Formular abgeschlossen (Rückleitung `donation=success`), Bankdaten (IBAN) kopiert; Koran geöffnet, Koranseiten gelesen (mindestens 1,5 Sekunden auf der Seite), Bittgebete angesehen, Reiter Lesen und Gebetszeiten; Kalender, bei Umfragen abgestimmt, bei Challenges eingetragen, Mabruk/Gefällt mir. Editor, Verwaltung und Profil zählen nicht.
+- **Was gespeichert wird:** nur Tageszähler `UsageCounts(Day, Name, Ref, Count)`: „Ereignis X am Berliner Tag Y so oft“. `Ref` nur bei Beiträgen und Aktionen (deren ID, für „Meistgesehen“); unbekannte IDs zählen ohne Bezug. Keine Nutzer-ID, keine Geräte-ID, keine IP-Adresse, keine Uhrzeit, keine Einzelprofile; Abfolgen einzelner Personen lassen sich daraus nicht bilden. Eindeutige Nutzer pro Monat werden bewusst nicht gezählt (bräuchte eine Kennung). Aufbewahrung 25 Monate, danach automatisch gelöscht; Admin kann alles zurücksetzen.
+- **Senden:** Die App sammelt im Speicher (nichts auf dem Gerät gespeichert), fasst gleiche Ereignisse zusammen und sendet etwa einmal pro Minute, ab 30 Ereignissen und beim Wechsel in den Hintergrund an `POST /api/usage`, ohne Anmeldung und ohne `X-Device-Id`. Scheitert das Senden, bleibt der Puffer (gedeckelt) für den nächsten Versuch. Die IP-Adresse wird nur im Speicher für die Begrenzung (30 Anfragen je Minute) genutzt.
+- **Abschalten:** Profil › Datenschutz › „Anonyme Nutzungsstatistik“ (Einstellung `usageStats`, Standard an). Aus verwirft auch noch nicht gesendete Zähler. Vor einer Veröffentlichung gehört die Statistik in die Datenschutzerklärung (Abschnitt 13); ob sie ab Werk an sein darf oder eine Einwilligung braucht, sollte dabei geprüft werden.
+- **Darstellung** (`screens/UsageScreen.tsx`): Zeitraum als Auswahl (letzte 3, 6, 12, 24 Monate, Standard 6), drei Kennzahlen (App geöffnet, Beiträge angesehen, Koran geöffnet), App-Öffnungen pro Monat als waagerechte Balken (neuester Monat oben, „laufend“), alle Ereignisse nach Bereichen (App, Inhalte, Spenden, Koran und Gebet, Mitmachen) mit Balken relativ zum stärksten Wert, „Meistgesehen im Zeitraum“ (bis zu 10 Beiträge/Aktionen mit Aufrufen und geöffneten Links; Antippen öffnet sie), Datenschutzhinweis und „Statistik zurücksetzen“. Im Demo-Modus Beispielzahlen plus die eigenen Zählungen der Sitzung.
+- Tests: `UsageTests.cs` (Summen je Monat, nur Admin, Ablehnung unbekannter Ereignisse und zu großer Sendungen, Bezüge nur bei Beiträgen/Aktionen, Berliner Tag, Löschen nach 25 Monaten, Zurücksetzen, Tabelle ohne Personen- oder Gerätespalte), `usage.test.ts` (Zuordnung Seite → Ereignis, Puffer und Grenzen, Senden ohne Anmeldung und Geräte-ID, Abschalten, Auswertung, Demo, Abgleich mit dem Backend). Nicht auf einem Gerät geprüft: Zählen beim Wechsel in den Hintergrund und nach Mitteilungen/Widgets.
+
 ## 16. Sprachen (Deutsch, Türkisch, Arabisch)
 
 - Wahl unter Profil, Sprache: „Systemsprache“ (Standard, folgt der Systemsprache; Deutsch, wenn sie nicht unterstützt wird), Deutsch, Türkçe, العربية. Beim Wechsel baut sich der Inhalt neu auf, ein Neustart ist nicht nötig.
@@ -281,7 +295,7 @@ Wunsch HG (17.12.2026): an Fastentagen zum Iftar eine Mitteilung mit einem Bittg
 
 ## 13. Offen
 
-- **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens).
+- **Datenschutzerklärung und Impressum** fehlen und sind vor einer Veröffentlichung im Play Store oder App Store nötig (Konten mit E-Mail und Namen, Push-Tokens, anonyme Nutzungsstatistik nach Abschnitt 20).
 - Azure-Hosting (Bicep, GitHub OIDC, Azure SQL, Blob Storage) ist geplant, aber nicht angelegt; es entstehen erst nach Freigabe Kosten.
 - Zentraler Login für alle DMZ-Apps (Entra External ID) statt eigener Konten.
 - Optional: Termine auf die WordPress-Webseite spiegeln (REST-API, Schalter je Termin).

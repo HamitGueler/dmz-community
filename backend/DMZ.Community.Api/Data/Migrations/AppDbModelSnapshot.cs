@@ -17,7 +17,7 @@ namespace DMZ.Community.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -76,6 +76,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("YoutubeId")
@@ -134,6 +135,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Visibility")
@@ -264,6 +266,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Visibility")
@@ -382,6 +385,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Visibility")
@@ -465,6 +469,26 @@ namespace DMZ.Community.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Images");
+                });
+
+            modelBuilder.Entity("DMZ.Community.Api.Domain.UsageCount", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("Ref")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.HasKey("Day", "Name", "Ref");
+
+                    b.ToTable("UsageCounts", (string)null);
                 });
 
             modelBuilder.Entity("DMZ.Community.Api.Domain.User", b =>

@@ -12,6 +12,7 @@ import { radius, space, touch } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { Icon } from './Icon';
 import { Badge, Button, Card, InlineError, Text } from './ui';
+import { track } from '../data/usage';
 
 /** „Beendet“, „Läuft bis 20.12.2026, 18:00 Uhr“ oder „Läuft“. */
 export function pollStatusText(poll: Pick<Poll, 'closed' | 'closesAt'>): string {
@@ -76,7 +77,7 @@ export function PollCard({ poll, onChanged }: { poll: Poll; onChanged: (p: Poll)
   };
   const submit = async (ids: string[]) => {
     setBusy(true); setError(null);
-    try { onChanged(await api.vote(poll.id, ids)); }
+    try { const next = await api.vote(poll.id, ids); if (ids.length > 0) track('pollVote'); onChanged(next); }
     catch (e) { setError(e instanceof ApiError ? e.message : tr('Das hat nicht geklappt. Bitte erneut versuchen.')); }
     finally { setBusy(false); }
   };

@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book' | 'bellOff' | 'vibrate' | 'bookmark' | 'bookmarkFilled' | 'globe' | 'jump' | 'wrap' | 'pages' | 'bellRing' | 'poll' | 'target' | 'moon' | 'megaphone' | 'share' | 'info' | 'sun' | 'bank' | 'gear';
+export type IconName = 'home' | 'prayer' | 'calendar' | 'heart' | 'user' | 'bell' | 'clock' | 'pin' | 'plus' | 'chevron' | 'back' | 'check' | 'lock' | 'close' | 'edit' | 'trash' | 'copy' | 'people' | 'chevronDown' | 'rings' | 'book' | 'bellOff' | 'vibrate' | 'bookmark' | 'bookmarkFilled' | 'globe' | 'jump' | 'wrap' | 'pages' | 'bellRing' | 'poll' | 'target' | 'moon' | 'megaphone' | 'share' | 'info' | 'sun' | 'bank' | 'gear' | 'chart';
 
 /** Linien-Symbole im Stil der Design-Vorschau (24er Raster, runde Enden). Nur dekorativ; Beschriftung am Knopf. */
 export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { name: IconName; size?: number; color: string; stroke?: number; fill?: string }) {
@@ -37,6 +37,7 @@ export function Icon({ name, size = 22, color, stroke = 1.8, fill = 'none' }: { 
       {name === 'globe' && (<><Circle cx="12" cy="12" r="9" {...p} /><Path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" {...p} /></>)}
       {name === 'jump' && (<><Path d="M3 12h9M9 8.5l3.5 3.5L9 15.5" {...p} /><Path d="M15 6h6M15 12h6M15 18h6" {...p} /></>)}
       {name === 'wrap' && (<><Path d="M3 6h18M3 12h14a3 3 0 0 1 0 6h-5" {...p} /><Path d="M14 15.5L11.5 18l2.5 2.5M3 18h5" {...p} /></>)}
+      {name === 'chart' && (<Path d="M4 4v16h16M8 16v-5M12 16V8M16 16v-3" {...p} />)}
       {name === 'poll' && (<><Rect x="3" y="4" width="18" height="16" rx="2" {...p} /><Path d="M7 9h6M7 12.5h10M7 16h4" {...p} strokeWidth={2.4} /></>)}
       {name === 'target' && (<><Circle cx="12" cy="12" r="9" {...p} /><Circle cx="12" cy="12" r="5" {...p} /><Circle cx="12" cy="12" r="1.5" {...p} fill={color} /></>)}
       {name === 'moon' && <Path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" {...p} />}
