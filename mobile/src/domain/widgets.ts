@@ -4,6 +4,8 @@ import { berlinParts, formatTime, monthName, weekdayShort } from './time';
 import { Campaign, PrayerDay, Post } from './types';
 import { Dua } from './duas';
 import { parseRef } from './quran';
+import { getLang, tr } from '../i18n/lang';
+import type { Lang } from '../i18n/lang';
 
 /**
  * Inhalte der Homescreen-Widgets (README, Abschnitt 15), ohne UI und ohne Android-Bezug, damit sie testbar sind.
@@ -31,6 +33,8 @@ export type WidgetModel = {
   events: WidgetEvent[];
   /** Bittgebet des Tages (README, Abschnitt 18); fehlt in alten gespeicherten Ständen. */
   dua?: WidgetDua | null;
+  /** Sprache, in der die Texte berechnet wurden (Einstellung der App); fehlt in alten Ständen, dann Deutsch. */
+  lang?: Lang;
 };
 
 /** `text`: Übersetzung, ohne Netz die Umschrift (`translated: false`). `source`: „Sure 2, Vers 201“. */
@@ -94,7 +98,7 @@ function eventsPart(events: Post[] | null, now: number): WidgetEvent[] {
 /** Kurze Quelle für das Widget: „Sure 2, Vers 201“ oder „Sure 20, Verse 25–28“. */
 export function shortDuaSource(d: Dua): string {
   const a = parseRef(d.segments[0].ref)!; const b = parseRef(d.segments[d.segments.length - 1].ref)!;
-  return a.ayah === b.ayah ? `Sure ${a.surah}, Vers ${a.ayah}` : `Sure ${a.surah}, Verse ${a.ayah}–${b.ayah}`;
+  return a.ayah === b.ayah ? tr('Sure {0}, Vers {1}', a.surah, a.ayah) : tr('Sure {0}, Verse {1}–{2}', a.surah, a.ayah, b.ayah);
 }
 
 /** Widget-Text des Tagesgebets: Übersetzung, wenn sie geladen wurde, sonst die Umschrift. */
@@ -102,6 +106,60 @@ export function duaWidgetPart(d: Dua, date: string, translation: string | null):
   const t = translation?.trim();
   return { id: d.id, date, title: d.title, text: t || d.translit, translated: !!t, source: shortDuaSource(d) };
 }
+
+/**
+ * Größe eines Widgets in dp (vom Launcher; Sperrbildschirm und Startbildschirm melden verschieden) und die Schriftgröße des Handys.
+ * Die Widgets wählen ihr Layout danach (README, Abschnitt 15). Gerechnet wird mit „wirksamen“ dp: Größe geteilt durch die Schriftgröße,
+ * damit bei großer Schrift früher die knappere Fassung kommt statt abgeschnittener Zeilen.
+ */
+export type WidgetSize = { width: number; height: number; fontScale?: number };
+export type WidgetShape = { w: number; h: number; wide: boolean; tall: boolean };
+
+/** Ab dieser wirksamen Breite gilt ein Widget als breit (etwa 3 Zellen), ab dieser Höhe als hoch (etwa 2 Zeilen). */
+export const WIDE_DP = 200;
+export const TALL_DP = 100;
+/** Innenabstände aus widgets/look.ts, hier für die Platzrechnung. */
+const PAD_H = 12;
+const PAD_V = 8;
+
+export function widgetShape(size: WidgetSize | null | undefined, fallback: WidgetSize): WidgetShape {
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
+  const s = size && ok(size.width) && ok(size.height) ? size : fallback;
+  const fs = ok(s.fontScale) ? Math.min(2, Math.max(0.8, s.fontScale)) : 1;
+  const w = s.width / fs; const h = s.height / fs;
+  return { w, h, wide: w >= WIDE_DP, tall: h >= TALL_DP };
+}
+
+/** Gebet, schmal und hoch (z. B. 2 × 2 auf dem Sperrbildschirm): passen alle fünf Zeiten untereinander? */
+export const prayerListFits = (s: WidgetShape) => !s.wide && s.h >= 2 * PAD_V + 16 + 28 + 5 * 17;
+
+/** Termine, hoch: so viele Zeilen (höchstens 3), wie unter die Überschrift passen. */
+export const eventRows = (s: WidgetShape) => (s.tall ? Math.max(1, Math.min(3, Math.floor((s.h - 2 * PAD_V - 18) / 40))) : 1);
+
+/**
+ * Bittgebet: größte Schrift (hoch 17, flach 13, bis 11), bei der der ganze Text in die freie Höhe passt; sonst 11 mit so vielen Zeilen wie möglich, ohne Fußzeile, wenn der Text nur so ganz passt oder sonst keine zwei Zeilen blieben
+ * (Rest mit „…“, ein Tipp öffnet das ganze Gebet). Breite pro Zeichen grob 0,57 em (Inter), Zeilenhöhe 1,3 em, 10 % Zuschlag für Umbrüche.
+ */
+export function duaFit(text: string, s: WidgetShape): { fontSize: number; maxLines: number; footer: boolean } {
+  const sizes = s.tall ? [17, 16, 15, 14, 13, 12, 11] : [13, 12, 11];
+  const attempt = (footer: boolean) => {
+    const free = s.h - 2 * PAD_V - (footer ? 18 : 0);
+    const linesAt = (f: number) => Math.max(1, Math.floor(free / (f * 1.3)));
+    for (const f of sizes) {
+      const perLine = Math.max(8, Math.floor((s.w - 2 * PAD_H) / (f * 0.57)));
+      if (Math.ceil((text.length * 1.1) / perLine) <= linesAt(f)) return { fontSize: f, maxLines: linesAt(f), footer, fits: true };
+    }
+    return { fontSize: 11, maxLines: linesAt(11), footer, fits: false };
+  };
+  // Mit Fußzeile (Überschrift und Quelle), wenn der Text so ganz passt; sonst ohne, wenn er dann passt oder mit Fußzeile keine zwei Zeilen blieben.
+  const withFooter = attempt(true);
+  const without = attempt(false);
+  const pick = withFooter.fits ? withFooter : without.fits || withFooter.maxLines < 2 ? without : withFooter;
+  return { fontSize: pick.fontSize, maxLines: pick.maxLines, footer: pick.footer };
+}
+
+/** Passt ein einzeiliger Text bei dieser Schriftgröße grob in die Breite (Inter, etwa 0,55 em pro Zeichen)? */
+export const fitsWidth = (text: string, fontSize: number, s: WidgetShape) => text.length * fontSize * 0.55 <= s.w - 2 * PAD_H;
 
 /** Termine eines gespeicherten Stands, die noch nicht vorbei sind. */
 export const upcomingEvents = (events: WidgetEvent[], now: number) => events.filter((e) => new Date(e.until).getTime() > now);
@@ -112,6 +170,7 @@ export function buildWidgetModel(input: WidgetInput): WidgetModel {
     prayer: prayerPart(input),
     campaign: campaignPart(input.campaigns, input.now),
     events: eventsPart(input.events, input.now),
+    lang: getLang(),
   };
 }
 
