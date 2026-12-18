@@ -47,7 +47,7 @@ export function AdminScreen() {
   // Entwürfe aller Arten in einem eigenen Abschnitt; erst „leer“ melden, wenn alle Listen geladen sind.
   const drafts = filterAdminItems(items, 'draft');
   const allLoaded = !!(posts.data && polls.data && challenges.data && campaigns.data);
-  const runningPolls = (polls.data ?? []).filter((p) => !p.closed).length;
+  const runningPolls = (polls.data ?? []).filter((p) => !p.closed && !p.draft).length;
   const tone = (st: AdminStatus) => (st === 'draft' ? 'tint' : st === 'public' ? 'ok' : 'muted') as 'tint' | 'ok' | 'muted';
   const filters: { id: AdminFilter; label: string }[] = [
     { id: 'all', label: 'Alle' }, { id: 'post', label: 'Beiträge' }, { id: 'poll', label: 'Umfragen' },
