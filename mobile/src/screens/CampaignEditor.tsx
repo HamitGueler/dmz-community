@@ -6,7 +6,7 @@ import { useToast } from '../components/feedback';
 import { Markdown } from '../components/Markdown';
 import { CampaignTeaser } from '../components/PostCards';
 import { DetailsEditor, MediaFields, RepeatFields, RichForm, richFormFrom, richFormToInput } from '../components/RichFields';
-import { Button, Card, ConfirmDialog, ErrorState, Field, Loading, Progress, Switch, Text } from '../components/ui';
+import { Button, Card, ConfirmDialog, ErrorState, Field, Loading, Notice, Progress, Switch, Text } from '../components/ui';
 import { useTheme } from '../theme/appearance';
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
@@ -38,7 +38,10 @@ type Form = { title: string; description: string; goal: string; endsAt: string; 
 type SectionKey = 'progress' | 'media' | 'details' | 'more';
 const blank = (): Form => ({ title: '', description: '', goal: '', endsAt: '', active: true, raised: '', donors: '', rich: richFormFrom() });
 
-/** Spendenaktion anlegen und den Spendenstand pflegen (README Abschnitt 6). Beträge als Euro eingeben, gespeichert wird in Cent. */
+/**
+ * Spendenaktion anlegen und den Spendenstand pflegen (README Abschnitt 6). Beträge als Euro eingeben, gespeichert wird in Cent.
+ * Als Entwurf speicherbar: erscheint erst nach „Veröffentlichen“ unter Spenden und auf der Startseite.
+ */
 export function CampaignEditor({ id }: { id?: string }) {
   const { colors } = useTheme();
   const { api } = useSession();
@@ -52,7 +55,9 @@ export function CampaignEditor({ id }: { id?: string }) {
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({ progress: !!id, media: false, details: false, more: false });
   const [version, setVersion] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** Bearbeitet gerade einen Entwurf (noch nicht veröffentlicht)? */
+  const [isDraft, setIsDraft] = useState(false);
+  const [busy, setBusy] = useState<'draft' | 'publish' | 'delete' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [preview, setPreview] = useState(false);
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
@@ -65,12 +70,14 @@ export function CampaignEditor({ id }: { id?: string }) {
       title: c.title, description: c.description ?? '', goal: plain(c.goalCents), endsAt: c.endsAt ? formatDate(c.endsAt) : '', active: c.active,
       raised: plain(c.raisedCents), donors: c.donorCount ? String(c.donorCount) : '', rich: richFormFrom(c.rich),
     };
-    setForm(f); setSaved(JSON.stringify(f)); setVersion(c.version); setLoaded(true);
+    setForm(f); setSaved(JSON.stringify(f)); setVersion(c.version); setIsDraft(!!c.draft); setLoaded(true);
   }, [existing.data, id]);
 
   const dirty = loaded && JSON.stringify(form) !== saved;
+  const firstPublish = !id || isDraft;
 
-  const save = async () => {
+  /** Speichern: als Entwurf (nur in der Verwaltung sichtbar) oder veröffentlichen; ein Entwurf wird dabei veröffentlicht. */
+  const save = async (asDraft: boolean) => {
     setError(null);
     if (!form.title.trim()) { setError('Bitte einen Titel eingeben.'); return; }
     const goalCents = parseEuroToCents(form.goal);
@@ -94,18 +101,19 @@ export function CampaignEditor({ id }: { id?: string }) {
     }
     const richInput = richFormToInput(form.rich);
     if (typeof richInput === 'string') { setError(richInput); return; }
-    const input: CampaignInput = { rich: richInput, title: form.title.trim(), description: form.description.trim() || null, goalCents, endsAt: end, active: form.active, version, raisedCents, donorCount };
-    setBusy(true);
+    const input: CampaignInput = { rich: richInput, title: form.title.trim(), description: form.description.trim() || null, goalCents, endsAt: end, active: form.active, version, raisedCents, donorCount, draft: asDraft };
+    setBusy(asDraft ? 'draft' : 'publish');
     try {
       if (id) await api.admin.updateCampaign(id, input); else await api.admin.createCampaign(input);
-      toast.notify(id ? 'Änderung gespeichert.' : 'Spendenaktion angelegt.'); setSaved(JSON.stringify(form)); nav.pop();
-    } catch (e) { setError(e instanceof ApiError ? e.message : 'Das hat nicht geklappt. Bitte erneut versuchen.'); } finally { setBusy(false); }
+      toast.notify(asDraft ? 'Als Entwurf gespeichert. Du findest ihn in der Verwaltung unter „Entwürfe“.' : firstPublish ? 'Spendenaktion veröffentlicht.' : 'Änderung gespeichert.');
+      setSaved(JSON.stringify(form)); nav.pop();
+    } catch (e) { setError(e instanceof ApiError ? e.message : 'Das hat nicht geklappt. Bitte erneut versuchen.'); } finally { setBusy(null); }
   };
 
   const remove = async () => {
-    setConfirmDelete(false); setBusy(true);
-    try { await api.admin.deleteCampaign(id!); toast.notify('Gelöscht.'); nav.pop(); }
-    catch (e) { setError(e instanceof ApiError ? e.message : 'Löschen hat nicht geklappt.'); } finally { setBusy(false); }
+    setConfirmDelete(false); setBusy('delete');
+    try { await api.admin.deleteCampaign(id!); toast.notify(isDraft ? 'Entwurf gelöscht.' : 'Gelöscht.'); nav.pop(); }
+    catch (e) { setError(e instanceof ApiError ? e.message : 'Löschen hat nicht geklappt.'); } finally { setBusy(null); }
   };
 
   /** Vorschau auch bei unfertiger Eingabe. */
@@ -126,11 +134,12 @@ export function CampaignEditor({ id }: { id?: string }) {
   const moreSummary = [form.endsAt ? tr('bis {0}', form.endsAt) : tr('ohne Enddatum'), form.active ? tr('aktiv') : tr('pausiert'), form.rich.repeatDays ? repeatLabel(Number(form.rich.repeatDays)) : null].filter(Boolean).join(' · ');
 
   return (
-    <EditorScreen title={id ? 'Spendenaktion bearbeiten' : 'Neue Spendenaktion'} dirty={dirty} error={error}
+    <EditorScreen title={id && isDraft ? 'Entwurf bearbeiten' : id ? 'Spendenaktion bearbeiten' : 'Neue Spendenaktion'} dirty={dirty} error={error}
       footer={loaded ? (
         <>
-          <Button label="Vorschau" kind="outline" onPress={() => setPreview(true)} style={{ paddingHorizontal: 16 }} />
-          <Button label={id ? 'Speichern' : 'Anlegen'} busy={busy} onPress={save} style={{ flex: 1 }} />
+          <Button label="Vorschau" kind="outline" onPress={() => setPreview(true)} style={{ paddingHorizontal: 12 }} />
+          {firstPublish ? <Button label="Entwurf" kind="outline" busy={busy === 'draft'} disabled={!!busy} accessibilityLabel={tr('Als Entwurf speichern')} onPress={() => save(true)} style={{ paddingHorizontal: 12 }} /> : null}
+          <Button label={firstPublish ? 'Veröffentlichen' : 'Speichern'} busy={busy === 'publish'} disabled={!!busy} onPress={() => save(false)} style={{ flex: 1 }} />
         </>
       ) : null}>
       {existing.loading && id ? <Loading /> : null}
@@ -138,6 +147,7 @@ export function CampaignEditor({ id }: { id?: string }) {
       {id && existing.data === null && !existing.loading && !existing.error ? <ErrorState message="Die Spendenaktion existiert nicht mehr." onRetry={nav.pop} /> : null}
       {loaded ? (
         <>
+          {isDraft ? <Notice icon="edit" text="Entwurf: nur die Verwaltung sieht ihn. Mit „Veröffentlichen“ erscheint er für alle, die ihn sehen dürfen." /> : null}
           <FormSection step={1} title="Worum geht es?" open>
             <Field label="Titel" value={form.title} onChangeText={(t) => set({ title: t })} autoCapitalize="sentences" autoCorrect maxLength={200} placeholder="z. B. Neue Küche" />
             <Field label="Kurzbeschreibung (optional)" value={form.description} onChangeText={(t) => set({ description: t })} multiline autoCapitalize="sentences" autoCorrect maxLength={2000} />
@@ -174,7 +184,7 @@ export function CampaignEditor({ id }: { id?: string }) {
             <RepeatFields value={form.rich} onChange={(r) => set({ rich: r })} />
           </FormSection>
 
-          {id ? <Button label="Spendenaktion löschen" kind="danger" disabled={busy} onPress={() => setConfirmDelete(true)} /> : null}
+          {id ? <Button label={isDraft ? 'Entwurf löschen' : 'Spendenaktion löschen'} kind="danger" busy={busy === 'delete'} disabled={!!busy} onPress={() => setConfirmDelete(true)} /> : null}
         </>
       ) : null}
       <ConfirmDialog visible={confirmDelete} title="Spendenaktion löschen?" message="Die Aktion verschwindet für alle. Das lässt sich nicht rückgängig machen." confirmLabel="Löschen" onConfirm={remove} onCancel={() => setConfirmDelete(false)} />

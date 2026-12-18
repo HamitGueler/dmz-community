@@ -48,6 +48,7 @@ function templates(): { label: string; value: string; apply: (f: Form) => Form }
 /**
  * Umfrage anlegen und ändern (README, Abschnitt 18): Frage, Antworten, wer sie sieht, Mehrfachauswahl, ob Teilnehmende das Ergebnis sehen,
  * optionales Ende. Beim Bearbeiten steht das aktuelle Ergebnis oben; entfernte Antworten verlieren ihre Stimmen.
+ * Als Entwurf speicherbar: keine Abstimmung und keine Nachricht bis zum Veröffentlichen.
  */
 export function PollEditor({ id }: { id?: string }) {
   const { colors } = useTheme();
@@ -61,7 +62,9 @@ export function PollEditor({ id }: { id?: string }) {
   const [loaded, setLoaded] = useState(!id);
   const [version, setVersion] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** Bearbeitet gerade einen Entwurf (noch nicht veröffentlicht)? */
+  const [isDraft, setIsDraft] = useState(false);
+  const [busy, setBusy] = useState<'draft' | 'publish' | 'delete' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [openMore, setOpenMore] = useState(!!id);
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
@@ -72,12 +75,14 @@ export function PollEditor({ id }: { id?: string }) {
     const f: Form = {
       question: p.question, description: p.description ?? '', options: p.options.map((o) => ({ key: o.id, id: o.id, text: o.text })),
       visibility: p.visibility, multipleChoice: p.multipleChoice, showResults: p.showResults,
-      endDate: p.closesAt ? formatDate(p.closesAt) : '', endTime: p.closesAt ? formatTime(p.closesAt) : '20:00', closed: p.closed && !(p.closesAt && new Date(p.closesAt).getTime() <= Date.now()), notify: false,
+      endDate: p.closesAt ? formatDate(p.closesAt) : '', endTime: p.closesAt ? formatTime(p.closesAt) : '20:00', closed: p.closed && !(p.closesAt && new Date(p.closesAt).getTime() <= Date.now()), notify: !!p.draft,
     };
-    setForm(f); setSaved(JSON.stringify(f)); setVersion(p.version); setLoaded(true);
+    setForm(f); setSaved(JSON.stringify(f)); setVersion(p.version); setIsDraft(!!p.draft); setLoaded(true);
   }, [existing.data, id]);
 
   const dirty = loaded && JSON.stringify(form) !== saved;
+  // Nachricht aufs Handy gibt es beim ersten Veröffentlichen: neu oder aus einem Entwurf.
+  const firstPublish = !id || isDraft;
   const setOption = (key: string, text: string) => set({ options: form.options.map((o) => (o.key === key ? { ...o, text } : o)) });
   const removeOption = (key: string) => set({ options: form.options.filter((o) => o.key !== key) });
   /** Neue Antwort; mit Text (z. B. Datum aus der Schnellwahl) füllt sie zuerst ein leeres Feld. */
@@ -88,7 +93,7 @@ export function PollEditor({ id }: { id?: string }) {
   };
   const votesOf = (oid: string | null) => (oid ? existing.data?.options.find((o) => o.id === oid)?.votes ?? 0 : 0);
 
-  const buildInput = (): PollInput | string => {
+  const buildInput = (asDraft: boolean): PollInput | string => {
     let closesAt: string | null = null;
     if (form.endDate.trim()) {
       const d = parseDateInput(form.endDate); const t = parseTimeInput(form.endTime || '20:00');
@@ -99,42 +104,50 @@ export function PollEditor({ id }: { id?: string }) {
     }
     const input: PollInput = {
       question: form.question.trim(), description: form.description.trim() || null, visibility: form.visibility, multipleChoice: form.multipleChoice,
-      showResults: form.showResults, closesAt, closed: form.closed, version, notify: !id && form.notify,
+      showResults: form.showResults, closesAt, closed: form.closed, version, notify: !asDraft && firstPublish && form.notify, draft: asDraft,
       options: form.options.filter((o) => o.text.trim()).map((o) => ({ id: o.id, text: o.text.trim() })),
     };
     return pollInputError(input) ?? input;
   };
 
-  const save = async () => {
+  /** Speichern: als Entwurf (nur in der Verwaltung sichtbar) oder veröffentlichen; ein Entwurf wird dabei veröffentlicht. */
+  const save = async (asDraft: boolean) => {
     setError(null);
-    const input = buildInput();
+    const input = buildInput(asDraft);
     if (typeof input === 'string') { setError(tr(input)); return; }
-    setBusy(true);
+    setBusy(asDraft ? 'draft' : 'publish');
     try {
       if (id) await api.admin.updatePoll(id, input); else await api.admin.createPoll(input);
-      toast.notify(id ? 'Umfrage gespeichert.' : form.visibility === 'members' ? 'Umfrage veröffentlicht für aktive Mitglieder.' : 'Umfrage veröffentlicht.');
+      toast.notify(asDraft ? 'Als Entwurf gespeichert. Du findest ihn in der Verwaltung unter „Entwürfe“.'
+        : !firstPublish ? 'Umfrage gespeichert.' : form.visibility === 'members' ? 'Umfrage veröffentlicht für aktive Mitglieder.' : 'Umfrage veröffentlicht.');
       setSaved(JSON.stringify(form)); nav.pop();
-    } catch (e) { setError(e instanceof ApiError ? e.message : tr('Das hat nicht geklappt. Bitte erneut versuchen.')); } finally { setBusy(false); }
+    } catch (e) { setError(e instanceof ApiError ? e.message : tr('Das hat nicht geklappt. Bitte erneut versuchen.')); } finally { setBusy(null); }
   };
 
   const remove = async () => {
-    setConfirmDelete(false); setBusy(true);
-    try { await api.admin.deletePoll(id!); toast.notify('Umfrage gelöscht.'); nav.pop(); }
-    catch (e) { setError(e instanceof ApiError ? e.message : tr('Löschen hat nicht geklappt.')); } finally { setBusy(false); }
+    setConfirmDelete(false); setBusy('delete');
+    try { await api.admin.deletePoll(id!); toast.notify(isDraft ? 'Entwurf gelöscht.' : 'Umfrage gelöscht.'); nav.pop(); }
+    catch (e) { setError(e instanceof ApiError ? e.message : tr('Löschen hat nicht geklappt.')); } finally { setBusy(null); }
   };
 
   const filled = form.options.filter((o) => o.text.trim()).length;
   const moreSummary = [tr(visibilityLabel[form.visibility]), form.multipleChoice ? tr('mehrere Antworten') : tr('eine Antwort'), form.endDate ? tr('bis {0}', form.endDate) : null].filter(Boolean).join(' · ');
 
   return (
-    <EditorScreen title={id ? 'Umfrage bearbeiten' : 'Neue Umfrage'} dirty={dirty} error={error}
-      footer={loaded ? <Button label={id ? 'Speichern' : 'Veröffentlichen'} busy={busy} onPress={save} style={{ flex: 1 }} /> : null}>
+    <EditorScreen title={id && isDraft ? 'Entwurf bearbeiten' : id ? 'Umfrage bearbeiten' : 'Neue Umfrage'} dirty={dirty} error={error}
+      footer={loaded ? (
+        <>
+          {firstPublish ? <Button label="Entwurf" kind="outline" busy={busy === 'draft'} disabled={!!busy} accessibilityLabel={tr('Als Entwurf speichern')} onPress={() => save(true)} style={{ paddingHorizontal: 12 }} /> : null}
+          <Button label={firstPublish ? 'Veröffentlichen' : 'Speichern'} busy={busy === 'publish'} disabled={!!busy} onPress={() => save(false)} style={{ flex: 1 }} />
+        </>
+      ) : null}>
       {existing.loading && id ? <Loading /> : null}
       {existing.error ? <ErrorState message={existing.error} onRetry={existing.reload} /> : null}
       {id && existing.data === null && !existing.loading && !existing.error ? <ErrorState message="Die Umfrage existiert nicht mehr." onRetry={nav.pop} /> : null}
       {loaded ? (
         <>
-          {existing.data ? (
+          {isDraft ? <Notice icon="edit" text="Entwurf: nur die Verwaltung sieht ihn. Mit „Veröffentlichen“ erscheint er für alle, die ihn sehen dürfen." /> : null}
+          {existing.data && !isDraft ? (
             <FormSection title={tr('Ergebnis · {0}', votersText(existing.data.voters ?? 0))} open>
               {(existing.data.voters ?? 0) > 0 ? <PollResults poll={existing.data} /> : <Text v="small" color={colors.muted}>Noch hat niemand abgestimmt.</Text>}
               <Text v="caption" color={colors.muted}>{tr('Prozent der Teilnehmenden; bei mehreren Antworten kann die Summe über 100 liegen.')}</Text>
@@ -186,11 +199,11 @@ export function PollEditor({ id }: { id?: string }) {
               <View style={{ flex: 2 }}><Field label="Uhrzeit" value={form.endTime} onChangeText={(t) => set({ endTime: autoFormatTime(t) })} keyboard="numeric" placeholder="HH:MM" maxLength={5} /></View>
             </View>
             <QuickPicks options={[{ label: tr('Kein Ende'), value: '' }, ...quickDates()]} value={form.endDate} onPick={(v) => set({ endDate: v })} />
-            {id ? <ToggleRow label="Umfrage beenden" hint="Danach kann niemand mehr abstimmen; Teilnehmende sehen das Ergebnis, wenn es oben erlaubt ist." value={form.closed} onChange={(v) => set({ closed: v })} /> : null}
-            {!id ? <ToggleRow label="Nachricht aufs Handy senden" hint={form.visibility === 'members' ? 'Geht nur an aktive Mitglieder.' : 'Geht an alle, die Nachrichten eingeschaltet haben.'} value={form.notify} onChange={(v) => set({ notify: v })} /> : null}
+            {id && !isDraft ? <ToggleRow label="Umfrage beenden" hint="Danach kann niemand mehr abstimmen; Teilnehmende sehen das Ergebnis, wenn es oben erlaubt ist." value={form.closed} onChange={(v) => set({ closed: v })} /> : null}
+            {firstPublish ? <ToggleRow label="Nachricht aufs Handy senden" hint={tr(form.visibility === 'members' ? 'Geht nur an aktive Mitglieder.' : 'Geht an alle, die Nachrichten eingeschaltet haben.') + ' ' + tr('Erst beim Veröffentlichen, nicht beim Entwurf.')} value={form.notify} onChange={(v) => set({ notify: v })} /> : null}
           </FormSection>
 
-          {id ? <Button label="Umfrage löschen" kind="danger" disabled={busy} onPress={() => setConfirmDelete(true)} /> : null}
+          {id ? <Button label={isDraft ? 'Entwurf löschen' : 'Umfrage löschen'} kind="danger" busy={busy === 'delete'} disabled={!!busy} onPress={() => setConfirmDelete(true)} /> : null}
         </>
       ) : null}
       <ConfirmDialog visible={confirmDelete} title="Umfrage löschen?" message="Die Umfrage und alle Stimmen verschwinden. Das lässt sich nicht rückgängig machen." confirmLabel="Löschen" onConfirm={remove} onCancel={() => setConfirmDelete(false)} />

@@ -79,7 +79,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     ...['x11', 'x12'].map((u) => ({ pollId: 'poll2', optionId: 'po7', userId: u })),
   ];
   const pollViewer = () => { const v = viewer(); const active = v?.status === 'active'; return { id: active ? v!.id : null, active, staff: active && (v!.role === 'admin' || v!.role === 'editor') }; };
-  const visiblePolls = () => polls.filter((x) => canSee(x.visibility, viewer()));
+  const visiblePolls = () => polls.filter((x) => !x.draft && canSee(x.visibility, viewer()));
   const applyPoll = (poll: StoredPoll, i: PollInput) => {
     const err = pollInputError(i);
     if (err) throw new ApiError(err, 400);
@@ -187,9 +187,9 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       if (reacted.delete(pid)) post.reactionCount--; else { reacted.add(pid); post.reactionCount++; }
       return { reacted: reacted.has(pid), count: post.reactionCount };
     },
-    campaigns: async () => campaigns.filter((c) => c.active).map(withTotals),
+    campaigns: async () => campaigns.filter((c) => c.active && !c.draft).map(withTotals),
     post: async (pid) => { const x = visible().find((p) => p.id === pid); if (!x) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return x; },
-    campaign: async (cid) => { const c = campaigns.find((x) => x.id === cid && x.active); if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return withTotals(c); },
+    campaign: async (cid) => { const c = campaigns.find((x) => x.id === cid && x.active && !x.draft); if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return withTotals(c); },
     polls: async () => visiblePolls().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((x) => pollView(x, votes, pollViewer(), now())),
     poll: async (pid) => { const x = visiblePolls().find((p) => p.id === pid); if (!x) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404); return pollView(x, votes, pollViewer(), now()); },
     vote: async (pid, optionIds) => {
@@ -250,7 +250,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     me: async () => { const v = viewer(); if (!v) throw new ApiError('Bitte melde dich an.', 401); return users.map(strip).find((x) => x.id === v.id)!; },
     registerDevice: async () => undefined,
     admin: {
-      summary: async () => { requireAdmin(); return { members: users.filter((u) => u.status === 'active').length, pending: users.filter((u) => u.status === 'pending').length, posts: posts.filter((x) => !x.draft).length, campaigns: campaigns.filter((c) => c.active).length }; },
+      summary: async () => { requireAdmin(); return { members: users.filter((u) => u.status === 'active').length, pending: users.filter((u) => u.status === 'pending').length, posts: posts.filter((x) => !x.draft).length, campaigns: campaigns.filter((c) => c.active && !c.draft).length }; },
       posts: async () => { requireAdmin(); return [...posts].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)); },
       createPost: async (i) => { requireAdmin(); const post: Post = { ...base, id: id(), draft: !!i.draft, kind: i.kind, title: i.title, body: i.body, visibility: i.visibility, publishedAt: iso(0), startsAt: i.kind === 'event' ? i.startsAt : null, endsAt: i.kind === 'event' ? i.endsAt : null, place: i.place, category: i.category, rich: richFromInput(i.rich) }; posts.unshift(post); return post; },
       updatePost: async (pid, i) => {
@@ -271,13 +271,14 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       republishCampaign: async (cid) => {
         requireAdmin(); const c = campaigns.find((x) => x.id === cid);
         if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+        if (c.draft) throw new ApiError('Ein Entwurf ist noch nicht veröffentlicht.', 409);
         c.publishedAt = iso(0); c.version++; return withTotals(c);
       },
       uploadImage: async () => { throw new ApiError('Bilder lassen sich nur mit einem Server hochladen.', 400); },
       polls: async () => { requireAdmin(); return [...polls].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).map((x) => pollView(x, votes, pollViewer(), now(), true)); },
       createPoll: async (i) => {
         requireAdmin();
-        const poll: StoredPoll = { id: id(), question: '', description: null, visibility: 'public', multipleChoice: false, showResults: true, closesAt: null, closedManually: false, publishedAt: iso(0), version: 1, options: [] };
+        const poll: StoredPoll = { id: id(), question: '', description: null, visibility: 'public', multipleChoice: false, showResults: true, closesAt: null, closedManually: false, publishedAt: iso(0), version: 1, options: [], draft: !!i.draft };
         applyPoll(poll, { ...i, options: i.options.map((o) => ({ ...o, id: null })) }); polls.unshift(poll);
         return pollView(poll, votes, pollViewer(), now(), true);
       },
@@ -285,7 +286,10 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
         requireAdmin(); const poll = polls.find((x) => x.id === pid);
         if (!poll) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
         if (i.version !== poll.version) throw stale();
-        applyPoll(poll, i); poll.version++;
+        if (!poll.draft && i.draft) throw new ApiError('Eine veröffentlichte Umfrage kann kein Entwurf mehr werden.', 409);
+        applyPoll(poll, i);
+        if (poll.draft && !i.draft) poll.publishedAt = iso(0);
+        poll.draft = !!i.draft; poll.version++;
         return pollView(poll, votes, pollViewer(), now(), true);
       },
       deletePoll: async (pid) => {
@@ -320,13 +324,15 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       clearErrors: async () => { requireAdmin(); errorLog.length = 0; },
       deletePost: async (pid) => { requireAdmin(); const ix = posts.findIndex((x) => x.id === pid); if (ix >= 0) posts.splice(ix, 1); },
       campaigns: async () => { requireAdmin(); return campaigns.map(withTotals); },
-      createCampaign: async (i) => { requireAdmin(); const c: DemoCampaign = { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, id: id(), version: 1, publishedAt: iso(0), rich: richFromInput(i.rich), reportedCents: 0, reportedCount: 0, reportedAt: null }; applyReported(c, i); campaigns.push(c); return withTotals(c); },
+      createCampaign: async (i) => { requireAdmin(); const c: DemoCampaign = { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, draft: !!i.draft, id: id(), version: 1, publishedAt: iso(0), rich: richFromInput(i.rich), reportedCents: 0, reportedCount: 0, reportedAt: null }; applyReported(c, i); campaigns.push(c); return withTotals(c); },
       updateCampaign: async (cid, i) => {
         requireAdmin(); const c = campaigns.find((x) => x.id === cid);
         if (!c) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
         if (i.version !== c.version) throw stale();
+        if (!c.draft && i.draft) throw new ApiError('Eine veröffentlichte Spendenaktion kann kein Entwurf mehr werden.', 409);
         applyReported(c, i);
-        Object.assign(c, { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, rich: richFromInput(i.rich), version: c.version + 1 }); return withTotals(c);
+        if (c.draft && !i.draft) c.publishedAt = iso(0);
+        Object.assign(c, { draft: !!i.draft, title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, rich: richFromInput(i.rich), version: c.version + 1 }); return withTotals(c);
       },
       deleteCampaign: async (cid) => { requireAdmin(); const ix = campaigns.findIndex((x) => x.id === cid); if (ix >= 0) { campaigns.splice(ix, 1); for (let k = donations.length - 1; k >= 0; k--) if (donations[k].campaignId === cid) donations.splice(k, 1); } },
       donations: async (cid) => { requireAdmin(); return donations.filter((d) => cid === undefined || d.campaignId === cid).sort((a, b) => b.donatedAt.localeCompare(a.donatedAt)); },

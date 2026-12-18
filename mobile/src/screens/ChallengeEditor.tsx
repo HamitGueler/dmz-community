@@ -106,7 +106,7 @@ export function ChallengeEditor({ id }: { id?: string }) {
     setBusy(asDraft ? 'draft' : 'publish');
     try {
       if (id) await api.admin.updateChallenge(id, input); else await api.admin.createChallenge(input);
-      toast.notify(asDraft ? 'Als Entwurf gespeichert. Du findest ihn in der Verwaltung unter „Challenges“.'
+      toast.notify(asDraft ? 'Als Entwurf gespeichert. Du findest ihn in der Verwaltung unter „Entwürfe“.'
         : id && !isDraft ? 'Challenge gespeichert.' : form.visibility === 'members' ? 'Challenge veröffentlicht für aktive Mitglieder.' : 'Challenge veröffentlicht.');
       setSaved(JSON.stringify(form)); nav.pop();
     } catch (e) { setError(e instanceof ApiError ? e.message : tr('Das hat nicht geklappt. Bitte erneut versuchen.')); } finally { setBusy(null); }

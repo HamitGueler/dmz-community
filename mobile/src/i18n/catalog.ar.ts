@@ -943,7 +943,6 @@ export const AR: Record<string, string> = {
   "Bitte ein Ziel von 1 bis 10.000.000 eingeben.": "يرجى إدخال هدف من 1 إلى 10.000.000.",
   "Bitte den Beginn als TT.MM.JJJJ eingeben.": "يرجى إدخال البداية بصيغة يوم.شهر.سنة.",
   "Bitte das Ende als TT.MM.JJJJ eingeben.": "يرجى إدخال النهاية بصيغة يوم.شهر.سنة.",
-  "Als Entwurf gespeichert. Du findest ihn in der Verwaltung unter „Challenges“.": "حُفظ كمسودة. تجده في الإدارة تحت «التحديات».",
   "Challenge gespeichert.": "تم حفظ التحدي.",
   "Challenge veröffentlicht für aktive Mitglieder.": "نُشر التحدي للأعضاء النشطين.",
   "Challenge veröffentlicht.": "نُشر التحدي.",
@@ -1103,4 +1102,10 @@ export const AR: Record<string, string> = {
   "Berlin": "برلين",
   "{0} freischalten": "تفعيل {0}",
   "{0} ablehnen": "رفض {0}",
+  "Entwürfe ({0})": "المسودات ({0})",
+  "Keine Entwürfe.": "لا توجد مسودات.",
+  "Beim Anlegen „Entwurf“ antippen: Der Eintrag wartet hier, bis du ihn veröffentlichst.": "عند الإنشاء اضغط „مسودة“: يبقى المنشور هنا حتى تنشره.",
+  "{0} · gespeichert am {1}": "{0} · حُفظ في {1}",
+  "Spendenaktion veröffentlicht.": "نُشرت حملة التبرع.",
+  "Entwurf gelöscht.": "حُذفت المسودة.",
 };

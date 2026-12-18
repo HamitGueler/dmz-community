@@ -47,7 +47,7 @@ public static class ContentEndpoints
     /// <summary>Stand = eingetragener Stand + Summe der einzeln erfassten Spenden; Datum = letzte Änderung des Stands oder letzte Einzelspende.</summary>
     public static CampaignDto ToDto(this Campaign c, long donatedCents = 0, int donations = 0, DateTimeOffset? lastDonation = null) =>
         new(c.Id, c.Title, c.Description, c.GoalCents, c.ReportedRaisedCents + donatedCents, c.ReportedDonorCount + donations, c.EndsAt, c.Active, c.Version,
-            c.PublishedAt, c.ToRich(), Latest(c.ReportedAt, lastDonation));
+            c.PublishedAt, c.ToRich(), Latest(c.ReportedAt, lastDonation), c.Draft);
 
     static DateTimeOffset? Latest(DateTimeOffset? a, DateTimeOffset? b) => a is null ? b : b is null ? a : (a > b ? a : b);
 
@@ -111,12 +111,12 @@ public static class ContentEndpoints
 
         g.MapGet("/campaigns/{id:guid}", async (Guid id, AppDb db) =>
         {
-            var c = await db.Campaigns.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Active);
+            var c = await db.Campaigns.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Active && !x.Draft);
             return c is null ? Results.NotFound() : Results.Ok((await ToDtosAsync(db, [c]))[0]);
         });
 
         g.MapGet("/campaigns", async (AppDb db) =>
-            Results.Ok(await ToDtosAsync(db, await db.Campaigns.AsNoTracking().Where(c => c.Active).OrderBy(c => c.EndsAt == null).ThenBy(c => c.EndsAt).ToListAsync())));
+            Results.Ok(await ToDtosAsync(db, await db.Campaigns.AsNoTracking().Where(c => c.Active && !c.Draft).OrderBy(c => c.EndsAt == null).ThenBy(c => c.EndsAt).ToListAsync())));
 
         g.MapGet("/info", (IOptions<InfoOptions> o) =>
         {

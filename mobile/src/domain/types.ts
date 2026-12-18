@@ -35,6 +35,8 @@ export type Campaign = {
   endsAt: string | null; active: boolean; version: number; publishedAt: string; rich: Rich;
   /** Wann der Spendenstand zuletzt aktualisiert wurde (UTC), sonst null. */
   raisedUpdatedAt?: string | null;
+  /** Entwurf: nur in der Verwaltung sichtbar; beim Speichern mit `draft: false` veröffentlicht. */
+  draft?: boolean;
 };
 /** Stand und Zahl der Spenden: von der Redaktion in der Aktion gepflegt, plus erfasste Einzelspenden (späterer Import). */
 /** `raisedCents`/`donorCount`: Spendenstand, den die Redaktion aus FundraisingBox oder dem Kontoauszug überträgt; leer lässt den Stand unverändert. */
@@ -65,13 +67,15 @@ export type Poll = {
   closesAt: string | null; closed: boolean; publishedAt: string; version: number; options: PollOption[]; voters: number | null;
   /** Eigene Antworten (IDs); leer, wenn noch nicht abgestimmt. */
   myVotes: string[];
-  /** Darf der Betrachter jetzt abstimmen (aktives Mitglied, Umfrage läuft)? */
+  /** Darf der Betrachter jetzt abstimmen (aktives Mitglied, Umfrage läuft, kein Entwurf)? */
   canVote: boolean;
+  /** Entwurf: nur in der Verwaltung sichtbar, keine Abstimmung. */
+  draft?: boolean;
 };
-/** `options[].id`: bestehende Antwort (Stimmen bleiben), null = neue Antwort. */
+/** `options[].id`: bestehende Antwort (Stimmen bleiben), null = neue Antwort. `notify`: Nachricht beim Veröffentlichen. `draft`: als Entwurf speichern. */
 export type PollInput = {
   question: string; description: string | null; visibility: Visibility; multipleChoice: boolean; showResults: boolean;
-  closesAt: string | null; closed: boolean; options: { id: string | null; text: string }[]; version: number | null; notify: boolean;
+  closesAt: string | null; closed: boolean; options: { id: string | null; text: string }[]; version: number | null; notify: boolean; draft?: boolean;
 };
 
 /** Gemeinde-Challenge (README, Abschnitt 19). `total`/`participants` für alle gleich, ohne Namen; `mine`/`myLast` nur für das eigene Konto. */

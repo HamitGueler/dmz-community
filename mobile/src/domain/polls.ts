@@ -10,7 +10,7 @@ export const MAX_OPTIONS = 12;
 /** Gespeicherte Umfrage (Demo-Modus): wie `Poll`, aber ohne die Felder, die vom Betrachter abhängen. */
 export type StoredPoll = {
   id: string; question: string; description: string | null; visibility: Visibility; multipleChoice: boolean; showResults: boolean;
-  closesAt: string | null; closedManually: boolean; publishedAt: string; version: number; options: { id: string; text: string }[];
+  closesAt: string | null; closedManually: boolean; publishedAt: string; version: number; options: { id: string; text: string }[]; draft?: boolean;
 };
 export type StoredVote = { pollId: string; optionId: string; userId: string };
 export type PollViewer = { id: string | null; active: boolean; staff: boolean };
@@ -30,7 +30,8 @@ export function pollView(poll: StoredPoll, votes: StoredVote[], viewer: PollView
     options: poll.options.map((o) => ({ id: o.id, text: o.text, votes: results ? own.filter((v) => v.optionId === o.id).length : null })),
     voters: results ? new Set(own.map((v) => v.userId)).size : null,
     myVotes: mine,
-    canVote: viewer.active && !closed,
+    canVote: viewer.active && !closed && !poll.draft,
+    draft: !!poll.draft,
   };
 }
 
