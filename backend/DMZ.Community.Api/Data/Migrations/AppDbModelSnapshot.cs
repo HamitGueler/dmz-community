@@ -17,7 +17,7 @@ namespace DMZ.Community.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -38,6 +38,9 @@ namespace DMZ.Community.Api.Data.Migrations
                     b.Property<string>("Details")
                         .HasMaxLength(8000)
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Draft")
+                        .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("EndsAt")
                         .HasColumnType("datetimeoffset");
@@ -76,6 +79,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("YoutubeId")
@@ -134,6 +138,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Visibility")
@@ -249,6 +254,9 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<bool>("Draft")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("MultipleChoice")
                         .HasColumnType("bit");
 
@@ -264,6 +272,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Visibility")
@@ -382,6 +391,7 @@ namespace DMZ.Community.Api.Data.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Visibility")

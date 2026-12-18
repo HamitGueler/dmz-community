@@ -111,6 +111,35 @@ describe('Demo-Modus: Entwürfe und Umfragen wie im Backend', () => {
     expect((await api.posts())[0].title).toBe('Fertig'); // neues Datum: ganz oben
   });
 
+  it('Umfrage und Spendenaktion als Entwurf: unsichtbar, keine Stimme, Veröffentlichen geht nur in eine Richtung', async () => {
+    const { api, login } = app();
+    await login('admin@demo.test');
+    const poll = await api.admin.createPoll({ question: 'Entwurf?', description: null, visibility: 'public', multipleChoice: false, showResults: true,
+      closesAt: null, closed: false, options: [{ id: null, text: 'Ja' }, { id: null, text: 'Nein' }], version: null, notify: false, draft: true });
+    expect(poll.draft).toBe(true);
+    expect(poll.canVote).toBe(false);
+    const camp = await api.admin.createCampaign({ title: 'Neue Küche', description: null, goalCents: 100_000, endsAt: null, active: true, version: null, draft: true });
+    expect(camp.draft).toBe(true);
+
+    await login('mitglied@demo.test');
+    expect((await api.polls()).some((p) => p.id === poll.id)).toBe(false);
+    await expect(api.vote(poll.id, [poll.options[0].id])).rejects.toMatchObject({ status: 404 });
+    expect((await api.campaigns()).some((c) => c.id === camp.id)).toBe(false);
+    await expect(api.campaign(camp.id)).rejects.toMatchObject({ status: 404 });
+
+    await login('admin@demo.test');
+    await expect(api.admin.republishCampaign(camp.id, false)).rejects.toMatchObject({ status: 409 });
+    const opts = poll.options.map((o) => ({ id: o.id, text: o.text }));
+    const pub = await api.admin.updatePoll(poll.id, { question: 'Entwurf?', description: null, visibility: 'public', multipleChoice: false, showResults: true,
+      closesAt: null, closed: false, options: opts, version: poll.version, notify: false, draft: false });
+    expect(pub.draft).toBe(false);
+    await expect(api.admin.updatePoll(poll.id, { question: 'Entwurf?', description: null, visibility: 'public', multipleChoice: false, showResults: true,
+      closesAt: null, closed: false, options: opts, version: pub.version, notify: false, draft: true })).rejects.toMatchObject({ status: 409 });
+    const live = await api.admin.updateCampaign(camp.id, { title: 'Neue Küche', description: null, goalCents: 100_000, endsAt: null, active: true, version: camp.version, draft: false });
+    expect(live.draft).toBe(false);
+    expect((await api.campaigns()).some((c) => c.id === camp.id)).toBe(true);
+  });
+
   it('Umfragen: Mitglieder-Umfrage nur für aktive Mitglieder, Abstimmen nur angemeldet und aktiv', async () => {
     const { api, login, logout } = app();
     expect((await api.polls()).map((p) => p.id)).toEqual(['poll2']);

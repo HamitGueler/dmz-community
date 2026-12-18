@@ -68,6 +68,8 @@ public class Campaign : IRichContent
     public long GoalCents { get; set; }
     public DateTimeOffset? EndsAt { get; set; }
     public bool Active { get; set; } = true;
+    /// <summary>Entwurf: nur in der Verwaltung sichtbar, nie in Spenden, Feed oder als Nachricht. Beim Veröffentlichen gilt der Zeitpunkt als PublishedAt.</summary>
+    public bool Draft { get; set; }
     /// <summary>Wann die Aktion zuletzt (erneut) angezeigt wurde; bestimmt die Stelle im Feed.</summary>
     public DateTimeOffset PublishedAt { get; set; } = DateTimeOffset.UtcNow;
     public string? Details { get; set; }
@@ -140,6 +142,8 @@ public class Poll
     public DateTimeOffset? ClosesAt { get; set; }
     /// <summary>Von Hand beendet.</summary>
     public bool Closed { get; set; }
+    /// <summary>Entwurf: nur in der Verwaltung sichtbar, keine Abstimmung und keine Nachricht. Beim Veröffentlichen gilt der Zeitpunkt als PublishedAt.</summary>
+    public bool Draft { get; set; }
     public DateTimeOffset PublishedAt { get; set; } = DateTimeOffset.UtcNow;
     public int Version { get; set; } = 1;
     public List<PollOption> Options { get; set; } = [];

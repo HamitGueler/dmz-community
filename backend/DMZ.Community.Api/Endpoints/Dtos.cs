@@ -15,10 +15,13 @@ public sealed record PostInput(PostKind Kind, string? Title, string? Body, Visib
     DateTimeOffset? EndsAt, string? Place, string? Category, int? Version, bool Notify, RichInput? Rich = null, bool Draft = false);
 
 public sealed record CampaignDto(Guid Id, string Title, string? Description, long GoalCents, long RaisedCents, int DonorCount,
-    DateTimeOffset? EndsAt, bool Active, int Version, DateTimeOffset PublishedAt, RichDto Rich, DateTimeOffset? RaisedUpdatedAt = null);
-/// <summary>RaisedCents/DonorCount: eingetragener Stand („Bisher gesammelt“, „Anzahl Spenden“). Beim Anlegen null = 0, beim Ändern null = unverändert.</summary>
+    DateTimeOffset? EndsAt, bool Active, int Version, DateTimeOffset PublishedAt, RichDto Rich, DateTimeOffset? RaisedUpdatedAt = null, bool Draft = false);
+/// <summary>
+/// RaisedCents/DonorCount: eingetragener Stand („Bisher gesammelt“, „Anzahl Spenden“). Beim Anlegen null = 0, beim Ändern null = unverändert.
+/// Draft: als Entwurf speichern; ein Entwurf wird mit Draft=false veröffentlicht, zurück zum Entwurf geht nicht.
+/// </summary>
 public sealed record CampaignInput(string? Title, string? Description, long GoalCents, DateTimeOffset? EndsAt, bool Active, int? Version, RichInput? Rich = null,
-    long? RaisedCents = null, int? DonorCount = null);
+    long? RaisedCents = null, int? DonorCount = null, bool Draft = false);
 public sealed record RepublishInput(bool Notify);
 public sealed record ClientErrorInput(string? Message, string? Detail, string? Screen);
 public sealed record ErrorDto(Guid Id, DateTimeOffset At, string Source, string Message, string? Detail, string? Where);
@@ -34,11 +37,15 @@ public sealed record InfoDto(string Name, string? Iban, string? AccountHolder, s
 
 /// <summary>Umfrage für die App. Votes/Voters nur, wenn der Betrachter das Ergebnis sehen darf (sonst null). MyVotes: eigene Antworten.</summary>
 public sealed record PollDto(Guid Id, string Question, string? Description, Visibility Visibility, bool MultipleChoice, bool ShowResults,
-    DateTimeOffset? ClosesAt, bool Closed, DateTimeOffset PublishedAt, int Version, List<PollOptionDto> Options, int? Voters, List<Guid> MyVotes, bool CanVote);
+    DateTimeOffset? ClosesAt, bool Closed, DateTimeOffset PublishedAt, int Version, List<PollOptionDto> Options, int? Voters, List<Guid> MyVotes, bool CanVote,
+    bool Draft = false);
 public sealed record PollOptionDto(Guid Id, string Text, int? Votes);
-/// <summary>Antworten: Id gesetzt = bestehende Antwort (Stimmen bleiben), ohne Id = neue Antwort; fehlende Antworten werden samt Stimmen gelöscht.</summary>
+/// <summary>
+/// Antworten: Id gesetzt = bestehende Antwort (Stimmen bleiben), ohne Id = neue Antwort; fehlende Antworten werden samt Stimmen gelöscht.
+/// Notify: Nachricht beim Veröffentlichen. Draft: als Entwurf speichern; zurück zum Entwurf geht nicht.
+/// </summary>
 public sealed record PollInput(string? Question, string? Description, Visibility Visibility, bool MultipleChoice, bool ShowResults, DateTimeOffset? ClosesAt,
-    bool Closed, List<PollOptionInput>? Options, int? Version, bool Notify = false);
+    bool Closed, List<PollOptionInput>? Options, int? Version, bool Notify = false, bool Draft = false);
 public sealed record PollOptionInput(Guid? Id, string? Text);
 public sealed record VoteInput(List<Guid>? OptionIds);
 

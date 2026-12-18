@@ -17,7 +17,7 @@ import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 
-/** Verwaltung: wenige große Knöpfe. Beiträge und Termine anlegen, neue Mitglieder freischalten. */
+/** Verwaltung: wenige große Knöpfe. Inhalte anlegen, Entwürfe fertigstellen, neue Mitglieder freischalten. */
 export function AdminScreen() {
   const { colors } = useTheme();
   const { api, profile } = useSession();
@@ -29,7 +29,6 @@ export function AdminScreen() {
   const campaigns = useLoad(() => api.admin.campaigns(), [api]);
   const polls = useLoad(() => (canEdit(profile) ? api.admin.polls() : Promise.resolve([])), [api, profile]);
   const challenges = useLoad(() => (canEdit(profile) ? api.admin.challenges() : Promise.resolve([])), [api, profile]);
-  const drafts = (posts.data ?? []).filter((p) => p.draft);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const decide = async (m: Member, status: 'active' | 'blocked') => {
@@ -45,15 +44,18 @@ export function AdminScreen() {
   const items = adminItems({ posts: posts.data ?? [], polls: polls.data ?? [], challenges: challenges.data ?? [], campaigns: campaigns.data ?? [] });
   const shown = filterAdminItems(items, filter).slice(0, 30);
   const count = (f: AdminFilter) => filterAdminItems(items, f).length;
-  const runningPolls = (polls.data ?? []).filter((p) => !p.closed).length;
+  // Entwürfe aller Arten in einem eigenen Abschnitt; erst „leer“ melden, wenn alle Listen geladen sind.
+  const drafts = filterAdminItems(items, 'draft');
+  const allLoaded = !!(posts.data && polls.data && challenges.data && campaigns.data);
+  const runningPolls = (polls.data ?? []).filter((p) => !p.closed && !p.draft).length;
   const tone = (st: AdminStatus) => (st === 'draft' ? 'tint' : st === 'public' ? 'ok' : 'muted') as 'tint' | 'ok' | 'muted';
   const filters: { id: AdminFilter; label: string }[] = [
-    { id: 'all', label: 'Alle' }, { id: 'draft', label: 'Entwürfe' }, { id: 'post', label: 'Beiträge' }, { id: 'poll', label: 'Umfragen' },
+    { id: 'all', label: 'Alle' }, { id: 'post', label: 'Beiträge' }, { id: 'poll', label: 'Umfragen' },
     { id: 'challenge', label: 'Challenges' }, { id: 'campaign', label: 'Spenden' },
   ];
   const stats: { label: string; value: number | undefined; icon: IconName }[] = [
     ...(isAdmin(profile) ? [{ label: tr('warten auf Freischaltung'), value: summary.data?.pending, icon: 'people' as IconName }] : []),
-    ...(canEdit(profile) ? [{ label: tr('Entwürfe'), value: posts.data ? drafts.length + (challenges.data ?? []).filter((c) => c.draft).length : undefined, icon: 'edit' as IconName },
+    ...(canEdit(profile) ? [{ label: tr('Entwürfe'), value: allLoaded ? drafts.length : undefined, icon: 'edit' as IconName },
       { label: tr('Umfragen laufen'), value: polls.data ? runningPolls : undefined, icon: 'poll' as IconName }] : []),
   ];
 
@@ -85,6 +87,26 @@ export function AdminScreen() {
         </View>
       ) : null}
 
+      {canEdit(profile) ? (
+        <View style={{ gap: 8 }}>
+          <SectionTitle>{drafts.length > 0 ? tr('Entwürfe ({0})', drafts.length) : tr('Entwürfe')}</SectionTitle>
+          {!allLoaded && drafts.length === 0 && !(posts.error || polls.error || challenges.error || campaigns.error) ? <Loading /> : null}
+          {allLoaded && drafts.length === 0 ? <Empty title="Keine Entwürfe." hint="Beim Anlegen „Entwurf“ antippen: Der Eintrag wartet hier, bis du ihn veröffentlichst." /> : null}
+          {drafts.length > 0 ? (
+            <>
+              <Group>
+                {drafts.map((it, i, arr) => (
+                  <Row key={it.key} icon="edit" label={it.title} last={i === arr.length - 1}
+                    hint={tr('{0} · gespeichert am {1}', it.type, formatDate(it.at))}
+                    onPress={() => nav.push(it.open)} />
+                ))}
+              </Group>
+              <Text v="caption" color={colors.muted} style={{ marginHorizontal: 4 }}>{tr('Nur die Verwaltung sieht Entwürfe. Antippen zum Bearbeiten und Veröffentlichen.')}</Text>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+
       {isAdmin(profile) ? <View style={{ gap: 8 }}>
         <SectionTitle right={pending.data && pending.data.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel={tr('Alle Mitglieder')} onPress={() => nav.push({ name: 'members' })} style={{ minHeight: 44, justifyContent: 'center' }}><Text v="small" style={{ fontWeight: '600' }}>{tr('Alle {0}', pending.data.length)}</Text></Pressable> : undefined}>Wartet auf Freischaltung</SectionTitle>
         {pending.loading && !pending.data ? <Loading /> : null}
@@ -107,7 +129,7 @@ export function AdminScreen() {
       <View style={{ gap: 8 }}>
         <SectionTitle>Inhalte</SectionTitle>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-          {filters.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => <Chip key={f.id} label={f.label} count={f.id === 'draft' ? count('draft') : undefined} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
+          {filters.filter((f) => f.id === 'all' || count(f.id) > 0).map((f) => <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />)}
         </ScrollView>
         {(posts.loading && !posts.data) || (campaigns.loading && !campaigns.data) ? <Loading /> : null}
         {posts.error && !posts.data ? <ErrorState message={posts.error} onRetry={posts.reload} /> : null}
@@ -124,7 +146,6 @@ export function AdminScreen() {
             ))}
           </Group>
         ) : null}
-        {drafts.length > 0 ? <Text v="caption" color={colors.muted} style={{ marginHorizontal: 4 }}>{tr('Nur die Verwaltung sieht Entwürfe. Antippen zum Bearbeiten und Veröffentlichen.')}</Text> : null}
       </View>
 
       {isAdmin(profile) ? (

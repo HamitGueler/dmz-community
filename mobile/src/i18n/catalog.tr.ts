@@ -943,7 +943,6 @@ export const TR: Record<string, string> = {
   "Bitte ein Ziel von 1 bis 10.000.000 eingeben.": "Lütfen 1 ile 10.000.000 arasında bir hedef gir.",
   "Bitte den Beginn als TT.MM.JJJJ eingeben.": "Lütfen başlangıcı GG.AA.YYYY olarak gir.",
   "Bitte das Ende als TT.MM.JJJJ eingeben.": "Lütfen bitişi GG.AA.YYYY olarak gir.",
-  "Als Entwurf gespeichert. Du findest ihn in der Verwaltung unter „Challenges“.": "Taslak olarak kaydedildi. Yönetimde „Hedefler“ altında bulursun.",
   "Challenge gespeichert.": "Hedef kaydedildi.",
   "Challenge veröffentlicht für aktive Mitglieder.": "Hedef aktif üyeler için yayımlandı.",
   "Challenge veröffentlicht.": "Hedef yayımlandı.",
@@ -1103,4 +1102,10 @@ export const TR: Record<string, string> = {
   "Berlin": "Berlin",
   "{0} freischalten": "{0} adlı kişiyi onayla",
   "{0} ablehnen": "{0} adlı kişiyi reddet",
+  "Entwürfe ({0})": "Taslaklar ({0})",
+  "Keine Entwürfe.": "Taslak yok.",
+  "Beim Anlegen „Entwurf“ antippen: Der Eintrag wartet hier, bis du ihn veröffentlichst.": "Oluştururken „Taslak“a dokun: Kayıt, yayımlayana kadar burada bekler.",
+  "{0} · gespeichert am {1}": "{0} · {1} tarihinde kaydedildi",
+  "Spendenaktion veröffentlicht.": "Bağış kampanyası yayımlandı.",
+  "Entwurf gelöscht.": "Taslak silindi.",
 };

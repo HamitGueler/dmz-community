@@ -23,7 +23,7 @@ public static class AdminEndpoints
         staff.MapGet("/summary", async (AppDb db) => Results.Ok(new SummaryDto(
             await db.Users.CountAsync(u => u.Status == MemberStatus.Active),
             await db.Users.CountAsync(u => u.Status == MemberStatus.Pending),
-            await db.Posts.CountAsync(p => !p.Draft), await db.Campaigns.CountAsync(c => c.Active))));
+            await db.Posts.CountAsync(p => !p.Draft), await db.Campaigns.CountAsync(c => c.Active && !c.Draft))));
 
         // --- Beiträge und Termine ---
         g.MapGet("/posts", async (AppDb db) =>
@@ -79,6 +79,7 @@ public static class AdminEndpoints
         {
             var c = await db.Campaigns.FindAsync([id], ct);
             if (c is null) return Results.NotFound();
+            if (c.Draft) return Results.Conflict(new { title = "Ein Entwurf ist noch nicht veröffentlicht." });
             await Repeat.RepublishAsync(db, push, c, r?.Notify ?? true, DateTimeOffset.UtcNow, ct);
             return Results.Ok((await ContentEndpoints.ToDtosAsync(db, [c]))[0]);
         });
@@ -91,17 +92,22 @@ public static class AdminEndpoints
         {
             var c = new Campaign();
             if (await Validate(c, r, db) is { } err) return Results.ValidationProblem(err);
+            c.Draft = r.Draft;
             db.Campaigns.Add(c);
             await db.SaveChangesAsync();
             return Results.Created($"/api/admin/campaigns/{c.Id}", (await ContentEndpoints.ToDtosAsync(db, [c]))[0]);
         });
 
+        // Ändern; ein Entwurf wird mit Draft=false veröffentlicht (neues Veröffentlichungsdatum).
         g.MapPut("/campaigns/{id:guid}", async (Guid id, CampaignInput r, AppDb db) =>
         {
             var c = await db.Campaigns.FindAsync(id);
             if (c is null) return Results.NotFound();
             if (r.Version != c.Version) return Conflict();
+            if (!c.Draft && r.Draft) return Results.Conflict(new { title = "Eine veröffentlichte Spendenaktion kann kein Entwurf mehr werden." });
             if (await Validate(c, r, db) is { } err) return Results.ValidationProblem(err);
+            if (c.Draft && !r.Draft) c.PublishedAt = DateTimeOffset.UtcNow;
+            c.Draft = r.Draft;
             c.Version++;
             await db.SaveChangesAsync();
             return Results.Ok((await ContentEndpoints.ToDtosAsync(db, [c]))[0]);

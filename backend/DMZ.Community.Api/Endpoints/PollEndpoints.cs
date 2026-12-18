@@ -27,7 +27,8 @@ public static class PollEndpoints
         return new(u.Id, true, u.Role is UserRole.Admin or UserRole.Editor);
     }
 
-    static IQueryable<Poll> VisibleTo(this IQueryable<Poll> q, bool members) => members ? q : q.Where(x => x.Visibility == Visibility.Public);
+    static IQueryable<Poll> VisibleTo(this IQueryable<Poll> q, bool members) =>
+        members ? q.Where(x => !x.Draft) : q.Where(x => !x.Draft && x.Visibility == Visibility.Public);
 
     static async Task<List<PollDto>> ToDtosAsync(AppDb db, List<Poll> polls, Viewer v, bool admin = false)
     {
@@ -43,7 +44,7 @@ public static class PollEndpoints
                 .Select(o => new PollOptionDto(o.Id, o.Text, results ? votes.Count(x => x.OptionId == o.Id) : null)).ToList();
             int? voters = results ? votes.Where(x => x.PollId == poll.Id).Select(x => x.UserId).Distinct().Count() : null;
             return new PollDto(poll.Id, poll.Question, poll.Description, poll.Visibility, poll.MultipleChoice, poll.ShowResults, poll.ClosesAt, closed,
-                poll.PublishedAt, poll.Version, options, voters, mine, v.Active && !closed);
+                poll.PublishedAt, poll.Version, options, voters, mine, v.Active && !closed && !poll.Draft, poll.Draft);
         }).ToList();
     }
 
@@ -100,24 +101,27 @@ public static class PollEndpoints
         {
             var poll = new Poll();
             if (await ApplyAsync(poll, r, db) is { } err) return Results.ValidationProblem(err);
+            poll.Draft = r.Draft;
             db.Polls.Add(poll);
             await db.SaveChangesAsync(ct);
-            if (r.Notify)
-            {
-                var tokens = await PushAudience.TokensAsync(db, poll.Visibility, ct);
-                if (tokens.Count > 0) await push.SendAsync(tokens, "Neue Umfrage", poll.Question, new PushLink(poll.Id, "poll", null), ct);
-            }
+            if (r.Notify && !poll.Draft) await NotifyAsync(db, push, poll, ct);
             return Results.Created($"/api/admin/polls/{poll.Id}", (await ToDtosAsync(db, [poll], await ViewerAsync(p, db), admin: true))[0]);
         });
 
-        admin.MapPut("/polls/{id:guid}", async (Guid id, PollInput r, ClaimsPrincipal p, AppDb db) =>
+        // Ändern; ein Entwurf wird mit Draft=false veröffentlicht (neues Veröffentlichungsdatum, optional Nachricht).
+        admin.MapPut("/polls/{id:guid}", async (Guid id, PollInput r, ClaimsPrincipal p, AppDb db, IPushSender push, CancellationToken ct) =>
         {
-            var poll = await db.Polls.Include(x => x.Options).FirstOrDefaultAsync(x => x.Id == id);
+            var poll = await db.Polls.Include(x => x.Options).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (poll is null) return Results.NotFound();
             if (r.Version != poll.Version) return AdminEndpoints.Conflict();
+            if (!poll.Draft && r.Draft) return Results.Conflict(new { title = "Eine veröffentlichte Umfrage kann kein Entwurf mehr werden." });
             if (await ApplyAsync(poll, r, db) is { } err) return Results.ValidationProblem(err);
+            var publishing = poll.Draft && !r.Draft;
+            poll.Draft = r.Draft;
+            if (publishing) poll.PublishedAt = DateTimeOffset.UtcNow;
             poll.Version++;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(ct);
+            if (publishing && r.Notify) await NotifyAsync(db, push, poll, ct);
             return Results.Ok((await ToDtosAsync(db, [poll], await ViewerAsync(p, db), admin: true))[0]);
         });
 
@@ -129,6 +133,12 @@ public static class PollEndpoints
             await db.SaveChangesAsync();
             return Results.NoContent();
         });
+    }
+
+    static async Task NotifyAsync(AppDb db, IPushSender push, Poll poll, CancellationToken ct)
+    {
+        var tokens = await PushAudience.TokensAsync(db, poll.Visibility, ct);
+        if (tokens.Count > 0) await push.SendAsync(tokens, "Neue Umfrage", poll.Question, new PushLink(poll.Id, "poll", null), ct);
     }
 
     /// <summary>Prüft und übernimmt die Eingabe. Antworten mit bekannter Id behalten ihre Stimmen; entfernte Antworten verlieren sie.</summary>

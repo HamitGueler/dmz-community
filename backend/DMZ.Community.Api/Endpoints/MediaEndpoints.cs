@@ -47,7 +47,7 @@ public static class MediaEndpoints
         {
             var key = id.ToString();
             var isPublic = await db.Posts.AnyAsync(x => !x.Draft && x.Visibility == Visibility.Public && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct)
-                || await db.Campaigns.AnyAsync(x => x.Active && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct);
+                || await db.Campaigns.AnyAsync(x => x.Active && !x.Draft && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct);
             if (!isPublic && !await ContentEndpoints.SeesMembersContentAsync(p, db)) return Results.NotFound();
             var img = await db.Images.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id, ct);
             if (img is null) return Results.NotFound();
