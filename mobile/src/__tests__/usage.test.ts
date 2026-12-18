@@ -4,9 +4,11 @@ import { createDemoApi } from '../data/demoApi';
 import { createHttpApi } from '../data/httpApi';
 import { flushUsage, setUsageEnabled, setUsageSender, track } from '../data/usage';
 import { parseSettings } from '../domain/settings';
+import { setLang } from '../i18n/lang';
 import type { UsageReport } from '../domain/types';
 import {
-  countsAsOpen, groupTotals, isEmptyReport, MAX_COUNT, MAX_ITEMS, monthBars, monthLabel, REOPEN_AFTER_MS, totalOf,
+  areaShares, countsAsOpen, groupTotals, isEmptyReport, MAX_COUNT, MAX_ITEMS, monthAverage, monthLabel, monthSeries, monthShort, monthTrend,
+  percentText, REOPEN_AFTER_MS, totalOf,
   USAGE_EVENTS, UsageBuffer, UsageItem, usageForRoute, usageForTab, usageLabel,
 } from '../domain/usage';
 
@@ -123,22 +125,53 @@ describe('Nutzungsstatistik: Auswertung für die Verwaltung', () => {
     ],
   };
 
-  it('summiert über den Zeitraum und zeigt Balken je Monat, neuester zuerst', () => {
+  it('summiert über den Zeitraum und liefert die Monatsreihe, ältester zuerst, mit Durchschnitt ohne laufenden Monat', () => {
     expect(totalOf(report, 'appOpen')).toBe(140);
     expect(totalOf(report, 'donateDone')).toBe(0);
-    expect(monthBars(report.months, 'appOpen')).toEqual([
-      { month: '2026-12', label: 'Dez 2026', value: 20, share: 0.25 },
-      { month: '2026-11', label: 'Nov 2026', value: 80, share: 1 },
-      { month: '2026-10', label: 'Okt 2026', value: 40, share: 0.5 },
+    const points = monthSeries(report.months, 'appOpen');
+    expect(points).toEqual([
+      { month: '2026-10', label: 'Okt 2026', short: 'Okt', value: 40 },
+      { month: '2026-11', label: 'Nov 2026', short: 'Nov', value: 80 },
+      { month: '2026-12', label: 'Dez 2026', short: 'Dez', value: 20 },
     ]);
-    expect(monthBars([{ month: '2026-12', counts: {} }], 'appOpen')[0].share).toBe(0);
+    expect(monthAverage(points)).toBe(60);
+    expect(monthAverage(points.slice(0, 1))).toBe(40);
+    expect(monthAverage([])).toBe(0);
+    expect(monthSeries([{ month: '2026-12', counts: {} }], 'appOpen')[0].value).toBe(0);
     expect(monthLabel('kaputt')).toBe('kaputt');
+  });
+
+  it('Monatsnamen folgen der App-Sprache', () => {
+    setLang('tr');
+    expect(monthShort('2026-12')).toBe('Ara');
+    setLang('ar');
+    expect(monthLabel('2026-03')).toBe('مارس 2026');
+    setLang('de');
+    expect(monthShort('2026-05')).toBe('Mai');
+  });
+
+  it('Trend: letzter abgeschlossener Monat gegenüber dem davor, ohne Vergleich null', () => {
+    expect(monthTrend(report.months, 'appOpen')).toEqual({ month: '2026-11', pct: 100 });
+    expect(monthTrend(report.months, 'postView')).toBeNull(); // Vormonat 0
+    expect(monthTrend(report.months.slice(1), 'appOpen')).toBeNull(); // nur ein abgeschlossener Monat
+    expect(monthTrend([{ month: '2026-09', counts: { appOpen: 80 } }, { month: '2026-10', counts: { appOpen: 20 } }, { month: '2026-11', counts: {} }], 'appOpen')).toEqual({ month: '2026-10', pct: -75 });
+  });
+
+  it('Anteile nach Bereich: feste Reihenfolge, ohne App-Öffnungen und einzelne Koranseiten, Summe 1', () => {
+    const r: UsageReport = { ...report, months: [{ month: '2026-12', counts: { appOpen: 500, postView: 6, linkOpen: 2, quranOpen: 2, quranPage: 300, pollVote: 0 } }] };
+    const shares = areaShares(r);
+    expect(shares.map((s) => s.group)).toEqual(['Inhalte', 'Spenden', 'Koran und Gebet', 'Mitmachen']);
+    expect(shares.map((s) => s.value)).toEqual([8, 0, 2, 0]);
+    expect(shares.reduce((s, x) => s + x.share, 0)).toBeCloseTo(1);
+    expect(shares[0].share).toBeCloseTo(0.8);
+    expect(areaShares({ ...r, months: [] }).every((s) => s.share === 0)).toBe(true);
+    expect([0, 0.003, 0.2, 1].map(percentText)).toEqual(['0 %', '< 1 %', '20 %', '100 %']);
   });
 
   it('gruppiert nach Bereichen und lässt leere Bereiche weg', () => {
     const groups = groupTotals(report);
     expect(groups.map((g) => g.group)).toEqual(['App', 'Inhalte', 'Koran und Gebet']);
-    expect(groups[0].rows[0]).toEqual({ id: 'appOpen', label: 'App geöffnet', value: 140, share: 1 });
+    expect(groups[0].rows[0]).toEqual({ id: 'appOpen', label: 'App geöffnet', value: 140, share: 1, series: [40, 80, 20] });
     expect(usageLabel('quranOpen')).toBe('Koran geöffnet');
     expect(usageLabel('neu')).toBe('neu');
     expect(isEmptyReport(report)).toBe(false);

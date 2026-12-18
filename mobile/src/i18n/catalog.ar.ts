@@ -1168,4 +1168,15 @@ export const AR: Record<string, string> = {
   "Bei Umfragen abgestimmt": "تصويت في الاستطلاعات",
   "Bei Challenges eingetragen": "مساهمات في التحديات",
   "Mabruk und Gefällt mir": "مبروك والإعجابات",
+  // Nutzungsstatistik: Diagramme
+  "Ø {0} pro Monat · Säule antippen": "المتوسط {0} شهرياً · اضغط على عمود",
+  "Durchschnitt (abgeschlossene Monate)": "المتوسط (الأشهر المكتملة)",
+  "laufender Monat, noch nicht vorbei": "الشهر الجاري، لم ينتهِ بعد",
+  "Aktionen": "إجراء",
+  "{0} gegenüber dem Vormonat ({1})": "{0} مقارنة بالشهر السابق ({1})",
+  "Pfeil: letzter abgeschlossener Monat gegenüber dem davor.": "السهم: آخر شهر مكتمل مقارنة بالشهر الذي قبله.",
+  "Verlauf pro Monat": "التطور الشهري",
+  "Kennzahl": "المؤشر",
+  "Anteile nach Bereich": "الحصص حسب المجال",
+  "Alle Aktionen im Zeitraum ohne App-Öffnungen. Koranseiten zählen hier nicht einzeln, sondern über „Koran geöffnet“.": "جميع الإجراءات في الفترة دون فتح التطبيق. لا تُحسب صفحات القرآن هنا منفردة، بل عبر «فُتح القرآن».",
 };

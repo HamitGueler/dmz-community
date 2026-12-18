@@ -12,7 +12,7 @@ import { Icon, IconName } from './Icon';
 type Variant = keyof typeof typo;
 
 /** Schrift der Oberfläche: Inter, auf Arabisch Noto Sans Arabic (Wahlpunkt D in `theme/choices.ts`). */
-const uiFonts = () => (choices.arabicUi === 'noto' && getLang() === 'ar' ? arabicUiFonts : fonts);
+export const uiFonts = () => (choices.arabicUi === 'noto' && getLang() === 'ar' ? arabicUiFonts : fonts);
 
 /** Text mit der richtigen Schnittstufe; `arabic` setzt Amiri (Koran, Bittgebete, Grußformeln). */
 export function Text({ v = 'body', color, style, arabic, children, ...rest }: React.ComponentProps<typeof RNText> & { v?: Variant; color?: string; arabic?: boolean }) {

@@ -43,6 +43,17 @@ export const dark: Colors = {
 
 export const palettes: Record<ColorMode, Colors> = { light, dark };
 
+/**
+ * Diagrammfarben (README, Abschnitt 20): Kategorien für Anteile nach Bereich, feste Reihenfolge, die Farbe folgt dem
+ * Bereich. Geprüft mit einem Palette-Validator (Farbsehschwäche-Abstand, Helligkeitsband) auf Karte hell (#FFFFFF) und
+ * dunkel (#172026). Orange, Türkis und Gelb liegen hell unter 3:1 Kontrast, deshalb stehen Zahl und Prozent immer als
+ * Text in der Legende. Einzelne Datenreihen (Säulen, Verlauf) nutzen `progress` (Marineblau bzw. Beige).
+ */
+export const chartSeries: Record<ColorMode, readonly [string, string, string, string]> = {
+  light: ['#257DE0', '#F47230', '#00B894', '#F2A600'],
+  dark: ['#338CED', '#E76624', '#00A888', '#D28E05'],
+};
+
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 } as const;
 export const radius = { sm: 10, md: 12, lg: 14, xl: 16, xxl: 20, pill: 999 } as const;
 /** Mindestgröße für Touch-Ziele (dp). */
