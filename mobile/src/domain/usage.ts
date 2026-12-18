@@ -1,3 +1,4 @@
+import { tr } from '../i18n/lang';
 import type { UsageMonth, UsageReport } from './types';
 
 /**
@@ -125,26 +126,72 @@ export const usageLabel = (e: string) => USAGE_EVENTS.find((x) => x.id === e)?.l
 /** Summe eines Ereignisses über alle Monate des Berichts. */
 export const totalOf = (r: UsageReport, e: UsageEvent) => r.months.reduce((s, m) => s + (m.counts[e] ?? 0), 0);
 
-/** Kurzer Monatsname „Dez 2026“ aus „2026-12“. */
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+/** Kurzer Monatsname in der App-Sprache („Dez“, „Ara“, „ديسمبر“) aus „2026-12“; unbekannt bleibt der Schlüssel. */
+export function monthShort(key: string): string {
+  const m = Number(key.split('-')[1]);
+  return MONTHS[m - 1] ? tr(MONTHS[m - 1]) : key;
+}
+/** Monat mit Jahr „Dez 2026“ aus „2026-12“. */
 export function monthLabel(key: string): string {
-  const [y, m] = key.split('-').map(Number);
-  return MONTHS[m - 1] ? `${MONTHS[m - 1]} ${y}` : key;
+  const y = key.split('-')[0];
+  const s = monthShort(key);
+  return s === key ? key : `${s} ${y}`;
 }
 
-/** Balken für ein Ereignis je Monat, neuester Monat zuerst; `share` 0–1 relativ zum stärksten Monat. */
-export function monthBars(months: UsageMonth[], e: UsageEvent): { month: string; label: string; value: number; share: number }[] {
-  const max = Math.max(0, ...months.map((m) => m.counts[e] ?? 0));
-  return [...months].reverse().map((m) => {
-    const value = m.counts[e] ?? 0;
-    return { month: m.month, label: monthLabel(m.month), value, share: max > 0 ? value / max : 0 };
-  });
+export type MonthPoint = { month: string; label: string; short: string; value: number };
+
+/** Werte eines Ereignisses je Monat, ältester zuerst (Zeitachse des Säulendiagramms). */
+export function monthSeries(months: UsageMonth[], e: UsageEvent): MonthPoint[] {
+  return months.map((m) => ({ month: m.month, label: monthLabel(m.month), short: monthShort(m.month), value: m.counts[e] ?? 0 }));
 }
 
-/** Ereignisse einer Gruppe mit Summe im Zeitraum; `share` relativ zum stärksten der Gruppe. Gruppen ohne Zählung entfallen. */
-export function groupTotals(r: UsageReport): { group: UsageGroup; rows: { id: UsageEvent; label: string; value: number; share: number }[] }[] {
+/** Durchschnitt je Monat ohne den laufenden (letzten) Monat; mit nur einem Monat dieser selbst. */
+export function monthAverage(points: MonthPoint[]): number {
+  const done = points.length > 1 ? points.slice(0, -1) : points;
+  return done.length ? done.reduce((s, p) => s + p.value, 0) / done.length : 0;
+}
+
+/**
+ * Entwicklung des letzten abgeschlossenen Monats gegenüber dem davor, in Prozent (gerundet).
+ * Der laufende Monat zählt nicht, weil er noch nicht vorbei ist. null, wenn es keinen Vergleich gibt.
+ */
+export function monthTrend(months: UsageMonth[], e: UsageEvent): { month: string; pct: number } | null {
+  if (months.length < 3) return null;
+  const last = months[months.length - 2];
+  const prev = months[months.length - 3].counts[e] ?? 0;
+  if (prev === 0) return null;
+  return { month: last.month, pct: Math.round((((last.counts[e] ?? 0) - prev) / prev) * 100) };
+}
+
+/** Bereiche, deren Aktionen im Anteilsdiagramm zusammengezählt werden. „App“ (Öffnungen) ist keine Aktion. */
+export const SHARE_GROUPS: UsageGroup[] = ['Inhalte', 'Spenden', 'Koran und Gebet', 'Mitmachen'];
+/** Einzelne Koranseiten würden den Bereich übergewichten (jede Seite zählt); dort zählt „Koran geöffnet“. */
+const NOT_IN_SHARES: ReadonlySet<UsageEvent> = new Set(['quranPage']);
+
+/** Anteile der Aktionen nach Bereich, feste Reihenfolge (Farbe folgt dem Bereich, nicht dem Rang). Summe der Anteile 1. */
+export function areaShares(r: UsageReport): { group: UsageGroup; value: number; share: number }[] {
+  const rows = SHARE_GROUPS.map((group) => ({
+    group,
+    value: USAGE_EVENTS.filter((e) => e.group === group && !NOT_IN_SHARES.has(e.id)).reduce((s, e) => s + totalOf(r, e.id), 0),
+  }));
+  const sum = rows.reduce((s, x) => s + x.value, 0);
+  return rows.map((x) => ({ ...x, share: sum > 0 ? x.value / sum : 0 }));
+}
+
+/** Ganzzahliger Prozentwert, der für kleine Anteile nicht auf 0 fällt („< 1 %“ statt „0 %“). */
+export function percentText(share: number): string {
+  if (share <= 0) return '0 %';
+  if (share < 0.005) return '< 1 %';
+  return `${Math.round(share * 100)} %`;
+}
+
+/** Ereignisse einer Gruppe mit Summe im Zeitraum und Verlauf je Monat (`series`, ältester zuerst); `share` relativ zum stärksten der Gruppe. Gruppen ohne Zählung entfallen. */
+export function groupTotals(r: UsageReport): { group: UsageGroup; rows: { id: UsageEvent; label: string; value: number; share: number; series: number[] }[] }[] {
   return USAGE_GROUPS.map((group) => {
-    const rows = USAGE_EVENTS.filter((e) => e.group === group).map((e) => ({ id: e.id, label: e.label, value: totalOf(r, e.id) }));
+    const rows = USAGE_EVENTS.filter((e) => e.group === group).map((e) => ({
+      id: e.id, label: e.label, value: totalOf(r, e.id), series: r.months.map((m) => m.counts[e.id] ?? 0),
+    }));
     const max = Math.max(0, ...rows.map((x) => x.value));
     return { group, rows: rows.map((x) => ({ ...x, share: max > 0 ? x.value / max : 0 })) };
   }).filter((g) => g.rows.some((x) => x.value > 0));

@@ -1168,4 +1168,15 @@ export const TR: Record<string, string> = {
   "Bei Umfragen abgestimmt": "Anketlerde oy verildi",
   "Bei Challenges eingetragen": "Challenge'lara katkı girildi",
   "Mabruk und Gefällt mir": "Mabruk ve beğeniler",
+  // Nutzungsstatistik: Diagramme
+  "Ø {0} pro Monat · Säule antippen": "Ayda ort. {0} · sütuna dokunun",
+  "Durchschnitt (abgeschlossene Monate)": "Ortalama (tamamlanan aylar)",
+  "laufender Monat, noch nicht vorbei": "devam eden ay, henüz bitmedi",
+  "Aktionen": "İşlem",
+  "{0} gegenüber dem Vormonat ({1})": "Önceki aya göre {0} ({1})",
+  "Pfeil: letzter abgeschlossener Monat gegenüber dem davor.": "Ok: son tamamlanan ay, bir önceki aya göre.",
+  "Verlauf pro Monat": "Aylık seyir",
+  "Kennzahl": "Gösterge",
+  "Anteile nach Bereich": "Alanlara göre paylar",
+  "Alle Aktionen im Zeitraum ohne App-Öffnungen. Koranseiten zählen hier nicht einzeln, sondern über „Koran geöffnet“.": "Dönemdeki tüm işlemler, uygulama açılışları hariç. Kur'an sayfaları burada tek tek değil, „Kur'an açıldı“ üzerinden sayılır.",
 };
