@@ -14,6 +14,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<StoredImage> Images => Set<StoredImage>();
     public DbSet<ErrorEntry> Errors => Set<ErrorEntry>();
     public DbSet<UsageCount> Usage => Set<UsageCount>();
+    public DbSet<SupportPledge> SupportPledges => Set<SupportPledge>();
     public DbSet<Poll> Polls => Set<Poll>();
     public DbSet<PollOption> PollOptions => Set<PollOption>();
     public DbSet<PollVote> PollVotes => Set<PollVote>();
@@ -114,6 +115,15 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.ToTable("UsageCounts");
             e.HasKey(x => new { x.Day, x.Name, x.Ref });
             e.Property(x => x.Name).HasMaxLength(30);
+        });
+        b.Entity<SupportPledge>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Source).HasMaxLength(10);
+            e.Property(x => x.Via).HasMaxLength(20);
+            e.Property(x => x.Label).HasMaxLength(80);
+            e.HasIndex(x => x.EndedOn);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
         });
         b.Entity<PushDevice>(e =>
         {

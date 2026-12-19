@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 import { Screen, SubHeader } from '../components/Screen';
 import { Button, Card, ErrorState, Loading, Notice, Text } from '../components/ui';
 import { donationFormUrl } from '../domain/donation';
-import { donationPrefillScript, startSupport } from '../domain/support';
+import { donationPrefillScript, newPledgeId, startSupport } from '../domain/support';
 import { todayKey } from '../domain/time';
 import { useSettings } from '../data/settings';
 import { useNav } from '../navigation/navigation';
@@ -52,7 +52,7 @@ export function DonationFormScreen({ amount, monthly = false }: { amount?: numbe
             if (!s.url.includes('donation=success') || thanks) return;
             setThanks(true);
             track(monthly ? 'supportDone' : 'donateDone');
-            if (monthly && cents) update((x) => ({ ...x, support: startSupport(x.support, cents, 'webform', todayKey()) }));
+            if (monthly && cents) update((x) => ({ ...x, support: startSupport(x.support, cents, 'webform', todayKey(), newPledgeId()) }));
           }}
           // Nur die Gemeinde-Seite und der Zahlungsanbieter dürfen in der App laden; alles andere öffnet im Browser.
           onShouldStartLoadWithRequest={(r) => {

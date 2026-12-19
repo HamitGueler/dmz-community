@@ -31,6 +31,12 @@ public sealed record UsageItem(string? Name, Guid? Ref, int Count = 1);
 /// <summary>Monat als „yyyy-MM“; Counts je Ereignis (nur Ereignisse mit mindestens 1).</summary>
 public sealed record UsageMonthDto(string Month, Dictionary<string, int> Counts);
 public sealed record UsageTopDto(Guid Id, string Kind, string Title, int Views, int Opens);
+public sealed record SupportPledgeInput(int AmountCents, string? Via, bool Share = false);
+public sealed record SupporterInput(int AmountCents, string? Via, DateOnly StartedOn, DateOnly? EndedOn, string? Label);
+public sealed record SupportMonthDto(string Month, int Active, int Started, int Ended, int MonthlyCents);
+public sealed record SupporterDto(Guid? Id, string Source, string Name, int AmountCents, string Via, DateOnly StartedOn, DateOnly? EndedOn);
+public sealed record SupportReportDto(int Active, int MonthlyCents, int AverageCents, int FromApp, int FromAdmin, int Anonymous,
+    Dictionary<string, int> ByVia, List<SupportMonthDto> Months, List<SupporterDto> Supporters);
 public sealed record UsageReportDto(DateOnly From, DateOnly To, List<UsageMonthDto> Months, List<UsageTopDto> Top);
 public sealed record DonationDto(Guid Id, Guid? CampaignId, long AmountCents, DateTimeOffset DonatedAt, string? Note);
 public sealed record DonationInput(Guid? CampaignId, long AmountCents, DateTimeOffset? DonatedAt, string? Note);

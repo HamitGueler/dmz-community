@@ -3,7 +3,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } f
 import { NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold } from '@expo-google-fonts/noto-sans-arabic';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './auth/session';
@@ -42,6 +42,9 @@ import { SpecialDayScreen } from './screens/SpecialDayScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { DonationFormScreen } from './screens/DonationFormScreen';
 import { SupportScreen } from './screens/SupportScreen';
+import { SupportStatsScreen } from './screens/SupportStatsScreen';
+import { useSupportSync } from './data/support';
+import type { SupportState } from './domain/support';
 import { ReadScreen, SurahScreen } from './screens/ReadScreen';
 import { useWidgetLinks, useWidgetRefresh } from './widgets/bridge';
 import { registerNotificationActions, useNotificationActions } from './data/mabruk';
@@ -49,7 +52,7 @@ import { registerNotificationActions, useNotificationActions } from './data/mabr
 function Shell() {
   const { colors } = useTheme();
   const { ready, profile, api } = useSession();
-  const { settings, ready: settingsReady } = useSettings();
+  const { settings, ready: settingsReady, update: updateSettings } = useSettings();
   const nav = useNav();
   const toast = useToast();
   const lang = useLang();
@@ -63,6 +66,9 @@ function Shell() {
     onOpen: (link) => { track('pushOpen'); nav.switchTab('start'); if (link.kind === 'challenge') nav.push({ name: 'challengeDetail', id: link.postId }); },
   });
   useIftarOpen({ dua: (id) => { track('pushOpen'); nav.switchTab('read'); nav.push({ name: 'dua', id }); }, page: (n, page) => { track('pushOpen'); nav.switchTab('read'); nav.push({ name: 'surah', n, page }); } });
+  // Freiwillige App-Unterstützung an die Verwaltung melden (README, Abschnitt 21).
+  const updateSupport = useCallback((f: (s: SupportState) => SupportState) => updateSettings((x) => ({ ...x, support: f(x.support) })), [updateSettings]);
+  useSupportSync(api, settingsReady, !!profile, settings.support, updateSupport);
   // Anonyme Nutzungsstatistik (README, Abschnitt 20): Öffnungen, Reiter und Unterseiten zählen; abschaltbar im Profil.
   useEffect(() => startUsage(), []);
   useEffect(() => { if (settingsReady) setUsageEnabled(settings.usageStats); }, [settingsReady, settings.usageStats]);
@@ -100,6 +106,7 @@ function Shell() {
       : top.name === 'location' ? <LocationScreen />
       : top.name === 'donateForm' ? <DonationFormScreen amount={top.amount} monthly={top.monthly} />
       : top.name === 'support' ? <SupportScreen />
+      : top.name === 'supportStats' ? <SupportStatsScreen />
       : top.name === 'surah' ? <SurahScreen n={top.n} page={top.page} />
       : top.name === 'dua' ? <DuaScreen id={top.id} cat={top.cat} />
       : top.name === 'profile' ? <ProfileScreen onBack={nav.pop} />

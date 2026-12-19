@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react';
+import type { Api } from './api';
 import type { Route } from '../navigation/navigation';
-import type { SupportVia } from '../domain/support';
+import { markSynced, SupportState, supportSync, SupportVia } from '../domain/support';
 
 /**
  * Zahlungsweg für die freiwillige Unterstützung (README, Abschnitt 21), austauschbar.
@@ -43,3 +45,23 @@ export const demoSupport: SupportPayments = {
 
 /** Wahl beim Bauen; ohne Angabe das echte Spendenformular. */
 export const supportPayments: SupportPayments = process.env.EXPO_PUBLIC_SUPPORT_PROVIDER === 'demo' ? demoSupport : webFormSupport;
+
+/**
+ * Hält die Meldung an die Verwaltung aktuell (README, Abschnitt 21): sendet Beginn, Änderung und Ende, sobald sich der
+ * Stand ändert, und beim nächsten Start erneut, wenn es ohne Netz nicht geklappt hat. Fehler bleiben still, weil
+ * die Meldung freiwillig ist und die Person nichts tun muss; nichts davon sperrt oder verzögert die App.
+ */
+export function useSupportSync(api: Api, ready: boolean, signedIn: boolean, support: SupportState, update: (f: (s: SupportState) => SupportState) => void) {
+  const busy = useRef(false);
+  useEffect(() => {
+    if (!ready || busy.current) return;
+    const action = supportSync(support, signedIn);
+    if (!action) return;
+    busy.current = true;
+    const via = action.type === 'put' ? (action.via === 'standingOrder' ? 'standingOrder' : 'webform') : null;
+    const run = action.type === 'end' ? api.endSupport(action.id) : api.reportSupport(action.id, action.amountCents, via!, action.share);
+    run.then(() => update((s) => markSynced(s, action)))
+      .catch((e) => console.warn('Unterstützung konnte nicht gemeldet werden', e))
+      .finally(() => { busy.current = false; });
+  }, [api, ready, signedIn, support, update]);
+}

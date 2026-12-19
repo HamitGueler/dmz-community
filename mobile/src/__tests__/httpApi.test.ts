@@ -38,6 +38,22 @@ describe('HttpApi spricht mit dem Backend', () => {
     expect(JSON.parse(calls[0].init.body as string)).toEqual({ title: 'X' });
   });
 
+  it('meldet App-Unterstützung ohne Namen ohne Token und Geräte-ID, mit Namen mit Token', async () => {
+    const { api, calls } = setup([json(204), json(204), json(204)]);
+    await api.reportSupport('id-1', 199, 'webform', false);
+    expect(calls[0].url).toBe('https://api.test/api/support/pledges/id-1');
+    expect(calls[0].init.method).toBe('PUT');
+    expect(calls[0].init.headers.Authorization).toBeUndefined();
+    expect(calls[0].init.headers['X-Device-Id']).toBeUndefined();
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ amountCents: 199, via: 'webform', share: false });
+    await api.reportSupport('id-1', 500, 'standingOrder', true);
+    expect(calls[1].init.headers.Authorization).toBe('Bearer tok');
+    await api.endSupport('id-1');
+    expect(calls[2].init.method).toBe('DELETE');
+    expect(calls[2].init.headers.Authorization).toBeUndefined();
+    expect(calls[2].init.headers['X-Device-Id']).toBeUndefined();
+  });
+
   it('schickt bei Anmeldung und Registrierung kein Token mit', async () => {
     const { api, calls } = setup([json(200, { token: 'neu', profile: {} })]);
     await api.login('a@b.de', 'geheim123');

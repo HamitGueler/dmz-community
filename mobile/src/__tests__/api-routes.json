@@ -5,8 +5,10 @@
   "DELETE /api/admin/errors",
   "DELETE /api/admin/polls/{id}",
   "DELETE /api/admin/posts/{id}",
+  "DELETE /api/admin/support/{id}",
   "DELETE /api/admin/usage",
   "DELETE /api/challenges/{id}/entries/{id}",
+  "DELETE /api/support/pledges/{id}",
   "GET /api/admin/campaigns",
   "GET /api/admin/challenges",
   "GET /api/admin/donations",
@@ -15,6 +17,7 @@
   "GET /api/admin/polls",
   "GET /api/admin/posts",
   "GET /api/admin/summary",
+  "GET /api/admin/support",
   "GET /api/admin/usage",
   "GET /api/campaigns",
   "GET /api/campaigns/{id}",
@@ -38,6 +41,7 @@
   "POST /api/admin/polls",
   "POST /api/admin/posts",
   "POST /api/admin/posts/{id}/republish",
+  "POST /api/admin/support",
   "POST /api/auth/login",
   "POST /api/auth/register",
   "POST /api/challenges/{id}/entries",
@@ -49,6 +53,8 @@
   "PUT /api/admin/challenges/{id}",
   "PUT /api/admin/polls/{id}",
   "PUT /api/admin/posts/{id}",
+  "PUT /api/admin/support/{id}",
   "PUT /api/challenges/{id}/entries/{id}",
-  "PUT /api/polls/{id}/vote"
+  "PUT /api/polls/{id}/vote",
+  "PUT /api/support/pledges/{id}"
 ]
