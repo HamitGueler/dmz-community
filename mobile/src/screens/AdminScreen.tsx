@@ -10,7 +10,7 @@ import { ADMIN_STATUS_LABEL, AdminFilter, AdminStatus, adminItems, filterAdminIt
 import { initials } from '../domain/format';
 import { ApiError } from '../data/api';
 import { useLoad } from '../data/useLoad';
-import { CREATE_KINDS, canEdit, isAdmin, roleLabel } from '../domain/rules';
+import { CREATE_KINDS, canCash, canEdit, isAdmin, roleLabel } from '../domain/rules';
 import { formatDate } from '../domain/time';
 import { Member } from '../domain/types';
 import { useNav } from '../navigation/navigation';
@@ -154,7 +154,15 @@ export function AdminScreen() {
           <Group>
             <Row icon="people" label="Mitglieder" hint={summary.data ? tr('{0} Mitglieder', summary.data.members) : undefined} onPress={() => nav.push({ name: 'members' })} />
             <Row icon="chart" label="Nutzung" hint="Anonyme Zahlen: wie oft die App genutzt wird" onPress={() => nav.push({ name: 'usage' })} />
+            <Row icon="heart" label="Unterstützer" hint="Wer die App freiwillig unterstützt, Summe und Verlauf" onPress={() => nav.push({ name: 'supportStats' })} />
             <Row icon="info" label="Fehlerprotokoll" hint="Für Rückfragen und zur Fehlersuche" last onPress={() => nav.push({ name: 'errors' })} />
+          </Group>
+        </View>
+      ) : canCash(profile) ? (
+        <View>
+          <SectionTitle>Kasse</SectionTitle>
+          <Group>
+            <Row icon="heart" label="Unterstützer" hint="Wer die App freiwillig unterstützt, Summe und Verlauf" last onPress={() => nav.push({ name: 'supportStats' })} />
           </Group>
         </View>
       ) : null}

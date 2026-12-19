@@ -128,6 +128,27 @@ public class UsageCount
     public int Count { get; set; }
 }
 
+/// <summary>
+/// Freiwillige Unterstützung der App (README, Abschnitt 21). Eine Zeile je laufender oder beendeter Unterstützung:
+/// aus der App gemeldet (Kennung zufällig, vom Handy erzeugt, keine Geräte-ID) oder von der Verwaltung eingetragen.
+/// Gespeichert werden nur Betrag, Weg und Beginn/Ende; ein Name nur, wenn die Person das in der App wählt
+/// (dann `UserId`) oder die Verwaltung eine kurze Bezeichnung einträgt. Keine Zahlungsdaten.
+/// </summary>
+public class SupportPledge
+{
+    public Guid Id { get; set; }
+    /// <summary>"app" oder "admin".</summary>
+    public string Source { get; set; } = "app";
+    public int AmountCents { get; set; }
+    /// <summary>"webform", "standingOrder" oder "other".</summary>
+    public string Via { get; set; } = "webform";
+    public DateOnly StartedOn { get; set; }
+    public DateOnly? EndedOn { get; set; }
+    public Guid? UserId { get; set; }
+    public string? Label { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
 /// <summary>Fehlerprotokoll für die Verwaltung: Fehler der App und unbehandelte Fehler des Servers.</summary>
 public class ErrorEntry
 {

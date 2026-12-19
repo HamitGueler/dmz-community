@@ -6,7 +6,7 @@ import { useSession } from '../auth/session';
 import { useNav } from '../navigation/navigation';
 import { useToast } from '../components/feedback';
 import { PageTitle, Screen } from '../components/Screen';
-import { Button, Card, Empty, ErrorState, Field, Group, Loading, Progress, SectionTitle, Select, Text } from '../components/ui';
+import { Button, Card, Empty, ErrorState, Field, Group, Loading, Progress, Row, SectionTitle, Select, Text } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useLoad } from '../data/useLoad';
 import { formatCents, parseEuroToCents, percent } from '../domain/format';
@@ -124,6 +124,9 @@ export function DonateScreen() {
           </Group>
         ) : null}
       </View>
+      <Group>
+        <Row icon="heart" label="Die App unterstützen" hint="Freiwillig, ab 1,99 € im Monat. Die App bleibt kostenlos." last onPress={() => nav.push({ name: 'support' })} />
+      </Group>
       <Text v="caption" color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: space.lg }}>Das Online-Formular ist das der Gemeinde-Webseite; die Zahlung läuft über FundraisingBox. Die Zweckauswahl gilt nur für die Überweisung.</Text>
     </Screen>
   );

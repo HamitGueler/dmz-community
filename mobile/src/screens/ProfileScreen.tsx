@@ -14,7 +14,7 @@ import { syncIftarAlerts } from '../data/iftarAlerts';
 import { IFTAR_MODES, IftarMode } from '../domain/settings';
 import { alertsSupported } from '../data/prayerAlerts';
 import { WidgetSection } from '../components/WidgetSection';
-import { initials } from '../domain/format';
+import { formatCents, initials } from '../domain/format';
 import { isAdmin, isStaff, roleLabel, statusLabel } from '../domain/rules';
 import { useNav } from '../navigation/navigation';
 import { Appearance, useTheme } from '../theme/appearance';
@@ -119,6 +119,14 @@ export function ProfileScreen({ onBack }: { onBack?: () => void } = {}) {
           <Icon name="chevron" size={20} color={colors.onHeaderSoft} />
         </Pressable>
       ) : null}
+
+      <View>
+        <SectionTitle>Unterstützen</SectionTitle>
+        <Group>
+          <Row icon="heart" label="App unterstützen" last onPress={() => nav.push({ name: 'support' })}
+            hint={settings.support.active ? tr('Danke! {0} im Monat', formatCents(settings.support.amountCents ?? 0)) : 'Freiwillig, ab 1,99 € im Monat. Die App bleibt kostenlos.'} />
+        </Group>
+      </View>
 
       <View>
         <SectionTitle>Benachrichtigungen</SectionTitle>

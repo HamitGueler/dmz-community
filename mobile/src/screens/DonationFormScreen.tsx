@@ -4,13 +4,21 @@ import { WebView } from 'react-native-webview';
 import { Screen, SubHeader } from '../components/Screen';
 import { Button, Card, ErrorState, Loading, Notice, Text } from '../components/ui';
 import { donationFormUrl } from '../domain/donation';
+import { donationPrefillScript, newPledgeId, startSupport } from '../domain/support';
+import { todayKey } from '../domain/time';
+import { useSettings } from '../data/settings';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
 import { tr } from '../i18n/lang';
 import { track } from '../data/usage';
 
-/** Formular in der App. Im Browser (Web-Vorschau) gibt es keinen eingebetteten Bereich; dort öffnet ein Knopf die Seite. */
-export function DonationFormScreen({ amount }: { amount?: number }) {
+/**
+ * Formular in der App. Im Browser (Web-Vorschau) gibt es keinen eingebetteten Bereich; dort öffnet ein Knopf die Seite.
+ * Betrag (und bei `monthly` der Rhythmus „Monatlich“ für die App-Unterstützung, README Abschnitt 21) werden vorausgefüllt.
+ */
+export function DonationFormScreen({ amount, monthly = false }: { amount?: number; monthly?: boolean }) {
+  const { update } = useSettings();
+  const cents = amount && amount > 0 ? Math.round(amount * 100) : null;
   const { colors } = useTheme();
   const nav = useNav();
   const [loading, setLoading] = useState(true);
@@ -30,8 +38,8 @@ export function DonationFormScreen({ amount }: { amount?: number }) {
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
-      <SubHeader title="Online spenden" onBack={nav.pop} />
-      {thanks ? <View style={{ padding: 12 }}><Notice icon="check" text="Vielen Dank für deine Spende! Die Bestätigung kommt per E-Mail." /></View> : null}
+      <SubHeader title={monthly ? 'App unterstützen' : 'Online spenden'} onBack={nav.pop} />
+      {thanks ? <View style={{ padding: 12 }}><Notice icon="check" text={monthly ? 'Vielen Dank, dass du die App unterstützt! Die Bestätigung kommt per E-Mail.' : 'Vielen Dank für deine Spende! Die Bestätigung kommt per E-Mail.'} /></View> : null}
       {error ? <View style={{ padding: 12 }}><ErrorState message="Das Formular konnte nicht geladen werden. Bitte die Internetverbindung prüfen." onRetry={() => { setError(false); setLoading(true); }} /></View> : (
         <WebView
           source={{ uri: url }}
@@ -39,7 +47,13 @@ export function DonationFormScreen({ amount }: { amount?: number }) {
           onLoadEnd={() => setLoading(false)}
           onError={() => { setError(true); setLoading(false); }}
           onHttpError={() => { setError(true); setLoading(false); }}
-          onNavigationStateChange={(s) => { if (s.url.includes('donation=success') && !thanks) { setThanks(true); track('donateDone'); } }}
+          injectedJavaScript={donationPrefillScript(cents, monthly)}
+          onNavigationStateChange={(s) => {
+            if (!s.url.includes('donation=success') || thanks) return;
+            setThanks(true);
+            track(monthly ? 'supportDone' : 'donateDone');
+            if (monthly && cents) update((x) => ({ ...x, support: startSupport(x.support, cents, 'webform', todayKey(), newPledgeId()) }));
+          }}
           // Nur die Gemeinde-Seite und der Zahlungsanbieter dürfen in der App laden; alles andere öffnet im Browser.
           onShouldStartLoadWithRequest={(r) => {
             const ok = /^https:\/\/([a-z0-9-]+\.)*(dmzberlin\.de|fundraisingbox\.com|paypal\.com|paypalobjects\.com|jquery\.com)(\/|$)/.test(r.url) || r.url === 'about:blank';

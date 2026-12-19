@@ -1,7 +1,7 @@
 import { localPrayerTimes, localSpecialDays } from './localCalc';
 import { Api, ApiError } from './api';
 import { getDeviceId } from './storage';
-import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, Info, Member, MemberStatus, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UsageReport, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, Info, Member, MemberStatus, Poll, PollInput, Post, PostInput, Profile, Session, Summary, SupporterInput, SupportReportData, UsageReport, UserRole } from '../domain/types';
 
 type Opts = {
   baseUrl: string;
@@ -94,6 +94,11 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized, timeoutMs = 2
     register: (email, displayName, password) => call<Session>('POST', '/api/auth/register', { email, displayName, password }, false),
     me: () => get<Profile>('/api/me'),
     registerDevice: (token) => send('POST', '/api/devices', { token }),
+    // Ohne Namen ohne Anmeldung und ohne Geräte-ID senden, damit die Meldung sich keiner Person zuordnen lässt.
+    reportSupport: async (id, amountCents, via, share) => {
+      await request('PUT', `/api/support/pledges/${id}`, JSON.stringify({ amountCents, via, share }), { 'Content-Type': 'application/json' }, share, timeoutMs, !share);
+    },
+    endSupport: async (id) => { await request('DELETE', `/api/support/pledges/${id}`, undefined, {}, false, timeoutMs, true); },
     admin: {
       summary: () => get<Summary>('/api/admin/summary'),
       posts: () => get<Post[]>('/api/admin/posts'),
@@ -121,6 +126,10 @@ export function createHttpApi({ baseUrl, getToken, onUnauthorized, timeoutMs = 2
       clearErrors: () => send('DELETE', '/api/admin/errors'),
       usage: (months) => get<UsageReport>(`/api/admin/usage?months=${months}`),
       clearUsage: () => send('DELETE', '/api/admin/usage'),
+      supportReport: (months) => get<SupportReportData>(`/api/admin/support?months=${months}`),
+      addSupporter: async (i: SupporterInput) => { await send('POST', '/api/admin/support', i); },
+      updateSupporter: (id, i: SupporterInput) => send('PUT', `/api/admin/support/${id}`, i),
+      deleteSupporter: (id) => send('DELETE', `/api/admin/support/${id}`),
       campaigns: () => get<Campaign[]>('/api/admin/campaigns'),
       createCampaign: (i: CampaignInput) => send('POST', '/api/admin/campaigns', i),
       updateCampaign: (id, i) => send('PUT', `/api/admin/campaigns/${id}`, i),

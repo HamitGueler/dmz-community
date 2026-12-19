@@ -59,6 +59,13 @@ export type Member = { id: string; email: string; displayName: string; role: Use
 export type Summary = { members: number; pending: number; posts: number; campaigns: number };
 
 /** Nutzungsstatistik (README, Abschnitt 20): Monat „yyyy-MM“ mit Zählern je Ereignis. */
+/** Statistik „Unterstützer“ in der Verwaltung (README, Abschnitt 21). Namen nur mit Zustimmung oder als Eintrag der Verwaltung. */
+export type SupporterVia = 'webform' | 'standingOrder' | 'other';
+export type SupportMonth = { month: string; active: number; started: number; ended: number; monthlyCents: number };
+export type Supporter = { id: string | null; source: 'app' | 'admin'; name: string; amountCents: number; via: SupporterVia; startedOn: string; endedOn: string | null };
+export type SupportReportData = { active: number; monthlyCents: number; averageCents: number; fromApp: number; fromAdmin: number; anonymous: number;
+  byVia: Record<string, number>; months: SupportMonth[]; supporters: Supporter[] };
+export type SupporterInput = { amountCents: number; via: SupporterVia; startedOn: string; endedOn: string | null; label: string };
 export type UsageMonth = { month: string; counts: Record<string, number> };
 /** Meistgesehene Beiträge und Aktionen im Zeitraum: Aufrufe der Detailseite und geöffnete Links/Videos. */
 export type UsageTop = { id: string; kind: 'post' | 'campaign'; title: string; views: number; opens: number };

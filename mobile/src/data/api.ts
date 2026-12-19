@@ -1,4 +1,4 @@
-import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, UsageReport, UserRole } from '../domain/types';
+import { Challenge, ChallengeInput, Campaign, CampaignInput, ErrorEntry, Donation, DonationInput, SpecialDay, Info, Member, MemberStatus, PrayerDay, Poll, PollInput, Post, PostInput, Profile, Session, Summary, SupporterInput, SupportReportData, UsageReport, UserRole } from '../domain/types';
 import type { UsageItem } from '../domain/usage';
 
 /** Fehler mit lesbarer deutscher Meldung für die Anzeige; `status` für gezielte Reaktionen (401, 409). */
@@ -33,6 +33,10 @@ export interface Api {
   reportError(message: string, detail?: string, screen?: string): Promise<void>;
   /** Anonyme Nutzungszähler senden (ohne Anmeldung, ohne Geräte-ID); wirft bei Fehlern, damit die App sie später erneut sendet. */
   sendUsage(items: UsageItem[]): Promise<void>;
+  /** Freiwillige App-Unterstützung melden oder ändern (README, Abschnitt 21); `share` nur mit Zustimmung und Anmeldung. */
+  reportSupport(id: string, amountCents: number, via: 'webform' | 'standingOrder', share: boolean): Promise<void>;
+  /** Gemeldete Unterstützung beenden. */
+  endSupport(id: string): Promise<void>;
   /** `at`: Standort im Raum Berlin (Bezirksmitte); ohne Angabe Berlin-Mitte. */
   prayerTimes(dateKey: string, at?: { lat: number; lon: number }): Promise<PrayerDay>;
   info(): Promise<Info>;
@@ -66,6 +70,11 @@ export interface Api {
     /** Nutzungsstatistik der letzten `months` Monate (1–24), nur Admins. */
     usage(months: number): Promise<UsageReport>;
     clearUsage(): Promise<void>;
+    /** Statistik „Unterstützer“ (Admin und Kasse). */
+    supportReport(months: number): Promise<SupportReportData>;
+    addSupporter(input: SupporterInput): Promise<void>;
+    updateSupporter(id: string, input: SupporterInput): Promise<void>;
+    deleteSupporter(id: string): Promise<void>;
     campaigns(): Promise<Campaign[]>;
     createCampaign(input: CampaignInput): Promise<Campaign>;
     updateCampaign(id: string, input: CampaignInput): Promise<Campaign>;

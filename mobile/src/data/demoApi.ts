@@ -5,6 +5,7 @@ import { berlinToIso, berlinParts, dayKey } from '../domain/time';
 import { richFromInput } from '../domain/rich';
 import { demoImageUrl } from './demoImages';
 import { challengeInputError, challengeView, entryError, StoredChallenge, StoredEntry } from '../domain/challenges';
+import { addDays, buildSupportReport, PledgeRow, supporterInputError, supportAmountError } from '../domain/support';
 import { isPollClosed, pollInputError, pollView, StoredPoll, StoredVote, voteError } from '../domain/polls';
 import { ChallengeInput, Campaign, Donation, EMPTY_RICH, ErrorEntry, Info, Member, MemberStatus, PollInput, Post, Profile, Session, UsageReport, UserRole } from '../domain/types';
 
@@ -138,7 +139,7 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
   const monthKey = (back: number) => { const d = new Date(Date.UTC(p.year, p.month0 - back, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const usage = new Map<string, Record<string, number>>();
   const seedBase: Record<string, number> = { appOpen: 620, pushOpen: 85, widgetOpen: 40, postView: 410, campaignView: 120, linkOpen: 64, videoOpen: 38, donateView: 150,
-    donateOpen: 46, donateDone: 9, ibanCopy: 14, quranOpen: 230, quranPage: 1900, duaView: 175, readView: 260, prayerView: 540, calendarView: 130, pollVote: 22, challengeEntry: 48, reaction: 95 };
+    donateOpen: 46, donateDone: 9, ibanCopy: 14, supportView: 70, supportOpen: 18, supportDone: 6, quranOpen: 230, quranPage: 1900, duaView: 175, readView: 260, prayerView: 540, calendarView: 130, pollVote: 22, challengeEntry: 48, reaction: 95 };
   for (let back = 0; back < 24; back++) {
     // Leicht wachsend und im Ramadan-Monat (hier: vor 9 Monaten) deutlich höher; der laufende Monat nur bis heute.
     const f = back === 0 ? p.day / 31 : (1 - back * 0.03) * (back === 9 ? 1.8 : 1);
@@ -177,6 +178,24 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
     if (i.raisedCents != null) c.reportedCents = i.raisedCents;
     if (i.donorCount != null) c.reportedCount = i.donorCount;
     if (changed) c.reportedAt = iso(0);
+  };
+
+  // Freiwillige App-Unterstützung (README, Abschnitt 21): Beispielmeldungen über ein Jahr, langsam wachsend.
+  const todayKey0 = dayKey(new Date(now()).toISOString());
+  const pledges: (PledgeRow & { userId: string | null })[] = [];
+  const amounts = [199, 199, 300, 500, 199, 1000, 250, 199, 500, 400, 199, 700, 199, 300, 2000, 199, 500, 199];
+  amounts.forEach((a, k) => {
+    const started = addDays(todayKey0, -(360 - k * 19));
+    const ended = k % 6 === 2 ? addDays(started, 75) : null;
+    pledges.push({ id: `pledge-${k}`, source: 'app', amountCents: a, via: k % 4 === 1 ? 'standingOrder' : 'webform', startedOn: started, endedOn: ended && ended <= todayKey0 ? ended : null, userName: null, label: null, userId: k === 5 ? 'u-member' : null });
+  });
+  pledges.push({ id: 'pledge-admin-1', source: 'admin', amountCents: 1000, via: 'standingOrder', startedOn: addDays(todayKey0, -200), endedOn: null, userName: null, label: 'Familie Y. (Dauerauftrag)', userId: null });
+  const pledgeRows = (): PledgeRow[] => pledges.map(({ userId, ...r }) => ({ ...r, userName: userId ? users.find((u) => u.id === userId)?.displayName ?? null : null }));
+  const requireCash = () => {
+    const v = viewer();
+    if (!v) throw new ApiError('Bitte melde dich an.', 401);
+    if (!(v.status === 'active' && (v.role === 'admin' || v.role === 'treasurer'))) throw new ApiError('Dafür fehlt die Berechtigung.', 403);
+    return v;
   };
 
   const viewer = (): Profile | null => {
@@ -250,6 +269,16 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
       return challengeView(c, entries, v, now());
     },
     imageUrl: demoImageUrl,
+    reportSupport: async (pid, amountCents, via, share) => {
+      const err = supportAmountError(amountCents); if (err) throw new ApiError(err, 400);
+      const today = dayKey(new Date(now()).toISOString());
+      const v = share ? viewer() : null;
+      const row = pledges.find((x) => x.id === pid);
+      if (row && row.source !== 'app') throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+      if (!row) pledges.push({ id: pid, source: 'app', amountCents, via, startedOn: today, endedOn: null, userName: null, label: null, userId: v?.id ?? null });
+      else { if (row.endedOn) { row.endedOn = null; row.startedOn = today; } row.amountCents = amountCents; row.via = via; row.userId = v?.id ?? null; }
+    },
+    endSupport: async (pid) => { const row = pledges.find((x) => x.id === pid && x.source === 'app' && !x.endedOn); if (row) row.endedOn = dayKey(new Date(now()).toISOString()); },
     sendUsage: async (items) => {
       const cur = usage.get(monthKey(0)) ?? {};
       usage.set(monthKey(0), cur);
@@ -354,6 +383,22 @@ export function createDemoApi(getToken: () => string | null, now: () => number =
         return { from: `${list[0].month}-01`, to: dayKey(new Date(now()).toISOString()), months: list, top: usageTop.map((t) => ({ ...t })) };
       },
       clearUsage: async () => { requireAdmin(); usage.clear(); usageTop.length = 0; },
+      supportReport: async (months) => { requireCash(); return buildSupportReport(pledgeRows(), dayKey(new Date(now()).toISOString()), months); },
+      addSupporter: async (i) => {
+        requireCash(); const err = supporterInputError(i, dayKey(new Date(now()).toISOString())); if (err) throw new ApiError(err, 400);
+        pledges.push({ id: id(), source: 'admin', amountCents: i.amountCents, via: i.via, startedOn: i.startedOn, endedOn: i.endedOn, userName: null, label: i.label.trim() || null, userId: null });
+      },
+      updateSupporter: async (sid, i) => {
+        requireCash(); const row = pledges.find((x) => x.id === sid && x.source === 'admin');
+        if (!row) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+        const err = supporterInputError(i, dayKey(new Date(now()).toISOString())); if (err) throw new ApiError(err, 400);
+        Object.assign(row, { amountCents: i.amountCents, via: i.via, startedOn: i.startedOn, endedOn: i.endedOn, label: i.label.trim() || null });
+      },
+      deleteSupporter: async (sid) => {
+        requireCash(); const ix = pledges.findIndex((x) => x.id === sid && x.source === 'admin');
+        if (ix < 0) throw new ApiError('Der Eintrag wurde nicht gefunden.', 404);
+        pledges.splice(ix, 1);
+      },
       deletePost: async (pid) => { requireAdmin(); const ix = posts.findIndex((x) => x.id === pid); if (ix >= 0) posts.splice(ix, 1); },
       campaigns: async () => { requireAdmin(); return campaigns.map(withTotals); },
       createCampaign: async (i) => { requireAdmin(); const c: DemoCampaign = { title: i.title, description: i.description, goalCents: i.goalCents, endsAt: i.endsAt, active: i.active, draft: !!i.draft, id: id(), version: 1, publishedAt: iso(0), rich: richFromInput(i.rich), reportedCents: 0, reportedCount: 0, reportedAt: null }; applyReported(c, i); campaigns.push(c); return withTotals(c); },
