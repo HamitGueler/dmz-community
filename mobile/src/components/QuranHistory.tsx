@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteBookmark, moveBookmark, renameBookmark, saveBookmark, useQuranLog } from '../data/quranHistory';
 import { surahName } from '../domain/quran';
-import { Bookmark, hizbOf } from '../domain/quranHistory';
+import { Bookmark, hizbOf, MAX_HISTORY } from '../domain/quranHistory';
 import { juzOf, versesOnPage } from '../domain/quranPages';
 import { berlinParts, formatTime, monthName } from '../domain/time';
 import { tr } from '../i18n/lang';
@@ -110,15 +110,16 @@ export function QuranHistory({ onOpen }: { onOpen: (page: number) => void }) {
   const [editing, setEditing] = useState<Bookmark | null>(null);
   return (
     <View style={{ gap: space.lg }}>
-      <View style={{ gap: space.sm }}>
-        <SectionTitle>Zuletzt gelesen</SectionTitle>
-        {log.history.length === 0 ? <Empty title="Noch nichts gelesen." hint="Zuletzt geöffnete Seiten erscheinen hier." />
-          : log.history.map((h) => <PageRow key={h.page} page={h.page} at={h.at} onPress={() => onOpen(h.page)} />)}
-      </View>
+      {/* Lesezeichen zuerst: bewusst gesetzt und dauerhaft; „Zuletzt gelesen“ ändert sich ständig und steht ohnehin als „Weiterlesen“ oben. */}
       <View style={{ gap: space.sm }}>
         <SectionTitle>Lesezeichen</SectionTitle>
-        {log.bookmarks.length === 0 ? <Empty title="Noch keine Lesezeichen." hint="Im Koran oben auf das Lesezeichen tippen." />
+        {log.bookmarks.length === 0 ? <Empty title="Noch keine Lesezeichen." hint="Im Koran unten links auf das Lesezeichen tippen." />
           : log.bookmarks.map((b) => <PageRow key={b.id} page={b.page} at={b.at} name={b.name} onPress={() => onOpen(b.page)} onMore={() => setEditing(b)} />)}
+      </View>
+      <View style={{ gap: space.sm }}>
+        <SectionTitle>Zuletzt gelesen</SectionTitle>
+        {log.history.length === 0 ? <Empty title="Noch nichts gelesen." hint="Die letzten fünf geöffneten Seiten erscheinen hier." />
+          : log.history.slice(0, MAX_HISTORY).map((h) => <PageRow key={h.page} page={h.page} at={h.at} onPress={() => onOpen(h.page)} />)}
       </View>
       <EditBookmarkSheet bookmark={editing} onClose={() => setEditing(null)} />
     </View>

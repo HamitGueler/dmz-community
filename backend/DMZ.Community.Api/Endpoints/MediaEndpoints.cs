@@ -2,6 +2,7 @@ using System.Security.Claims;
 using DMZ.Community.Api.Auth;
 using DMZ.Community.Api.Data;
 using DMZ.Community.Api.Domain;
+using DMZ.Community.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace DMZ.Community.Api.Endpoints;
@@ -9,7 +10,7 @@ namespace DMZ.Community.Api.Endpoints;
 /// <summary>Bilder für Beiträge und Aktionen sowie das Fehlerprotokoll der App.</summary>
 public static class MediaEndpoints
 {
-    const int MaxBytes = 3 * 1024 * 1024;
+    const int MaxBytes = 3 * 1024 * 1024, MaxErrors = 500;
 
     /// <summary>Erkennt das Bildformat an den ersten Bytes, nicht am Dateinamen oder der Angabe des Absenders.</summary>
     public static string? Sniff(ReadOnlySpan<byte> b)
@@ -45,8 +46,8 @@ public static class MediaEndpoints
         app.MapGet("/api/images/{id:guid}", async (Guid id, ClaimsPrincipal p, AppDb db, CancellationToken ct) =>
         {
             var key = id.ToString();
-            var isPublic = await db.Posts.AnyAsync(x => x.Visibility == Visibility.Public && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct)
-                || await db.Campaigns.AnyAsync(x => x.Active && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct);
+            var isPublic = await db.Posts.AnyAsync(x => !x.Draft && x.Visibility == Visibility.Public && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct)
+                || await db.Campaigns.AnyAsync(x => x.Active && !x.Draft && (x.ImageId == id || (x.Details != null && x.Details.Contains(key))), ct);
             if (!isPublic && !await ContentEndpoints.SeesMembersContentAsync(p, db)) return Results.NotFound();
             var img = await db.Images.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id, ct);
             if (img is null) return Results.NotFound();
@@ -58,18 +59,12 @@ public static class MediaEndpoints
         {
             var msg = r.Message?.Trim();
             if (string.IsNullOrEmpty(msg)) return Results.ValidationProblem(AuthEndpoints.Err("message", "Die Meldung fehlt."));
-            db.Errors.Add(new ErrorEntry { Source = "app", Message = Cut(msg, 500)!, Detail = Cut(r.Detail, 4000), Where = Cut(r.Screen, 200) });
+            db.Errors.Add(new ErrorEntry { Source = "app", Message = Text.Cut(msg, 500)!, Detail = Text.Cut(r.Detail, 4000), Where = Text.Cut(r.Screen, 200) });
             await db.SaveChangesAsync(ct);
-            // Die letzten 500 Einträge genügen; ältere werden entfernt.
-            var count = await db.Errors.CountAsync(ct);
-            if (count > 500)
-            {
-                var old = (await db.Errors.Select(e => new { e.Id, e.At }).ToListAsync(ct)).OrderBy(e => e.At).Take(count - 500).Select(e => e.Id).ToList();
-                await db.Errors.Where(e => old.Contains(e.Id)).ExecuteDeleteAsync(ct);
-            }
+            // Die letzten 500 Einträge genügen; ältere werden entfernt (eine Abfrage in der Datenbank).
+            var keep = db.Errors.OrderByDescending(e => e.At).Take(MaxErrors).Select(e => e.Id);
+            await db.Errors.Where(e => !keep.Contains(e.Id)).ExecuteDeleteAsync(ct);
             return Results.NoContent();
         }).RequireRateLimiting(AuthSetup.ErrorRateLimit);
     }
-
-    static string? Cut(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Length <= max ? s : s[..max];
 }

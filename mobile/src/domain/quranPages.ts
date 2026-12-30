@@ -1,7 +1,7 @@
 import { SURAHS, parseRef } from './quran';
 
 /** Seiteneinteilung des Medina-Mushaf (604 Seiten): erste Verse je Seite, Quelle Quran.com-Schnittstelle (v4, `verses/by_page`). */
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const FIRST: string[] = require('../../assets/data/quran-pages.json');
 export const PAGE_COUNT = FIRST.length;
 

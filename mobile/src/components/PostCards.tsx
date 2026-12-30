@@ -1,7 +1,8 @@
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { formatCents, percent } from '../domain/format';
-import { relativeTime, berlinParts, weekdayShort, formatTime } from '../domain/time';
+import { cardTime, postedLabel, berlinParts, weekdayShort, formatTime } from '../domain/time';
+import { choices } from '../theme/choices';
 import { Campaign, Post } from '../domain/types';
 import { tr } from '../i18n/lang';
 import { radius, space } from '../theme';
@@ -12,30 +13,47 @@ import { HeaderPattern, Icon } from './Icon';
 import { Badge, Card, Progress, Text } from './ui';
 
 const MONTHS_SHORT = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
+type IconKey = React.ComponentProps<typeof Icon>['name'];
 
-function CardLabel({ icon, label, right, color }: { icon?: React.ComponentProps<typeof Icon>['name']; label: string; right?: string; color?: string }) {
+/**
+ * Kopfzeile jeder Karte (README, Abschnitt 3): Art mit Symbol links, rechts klein und grau die Zeit (Wahlpunkt A).
+ * Alle Karten haben denselben Aufbau: Kopfzeile, Titel, Text, Aktion.
+ */
+function CardLabel({ icon, label, at, color, extra }: { icon?: IconKey; label: string; at?: string; color?: string; extra?: React.ReactNode }) {
   const { colors } = useTheme();
+  const c = color ?? colors.tintInk;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {icon ? <Icon name={icon} size={16} color={color ?? colors.brand} stroke={2} /> : null}
-      <Text v="label" color={color ?? colors.brand}>{label}</Text>
-      {right ? <Text v="caption" color={colors.muted} style={{ marginLeft: 'auto', fontSize: 12 }}>{right}</Text> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+        {icon ? <Icon name={icon} size={15} color={c} stroke={2} /> : null}
+        <Text v="label" color={c} style={{ flexShrink: 1 }}>{label}</Text>
+      </View>
+      {extra}
+      {at ? <Posted at={at} style={{ marginLeft: 'auto' }} /> : null}
     </View>
   );
 }
 
-const MembersOnly = () => <Badge label="Nur Mitglieder" icon="lock" />;
+/** Zeit an der Karte klein und zurückhaltend (Wahlpunkt A, `theme/choices.ts`); Vorlesen immer mit ganzem Datum. */
+export function Posted({ at, style }: { at: string; style?: React.ComponentProps<typeof Text>['style'] }) {
+  const { colors } = useTheme();
+  const text = cardTime(at, choices.postTime);
+  if (!text) return null;
+  return <Text v="caption" color={colors.muted} style={[{ fontSize: 12, fontVariant: ['tabular-nums'] }, style]} accessibilityLabel={postedLabel(at)}>{text}</Text>;
+}
 
-/** Titelbild oben in der Karte, falls der Beitrag eines hat. */
-function CardCover({ imageId, height = 150 }: { imageId: string | null; height?: number }) {
+const MembersOnly = () => <Badge label="Nur Mitglieder" icon="lock" tone="muted" />;
+
+/** Titelbild randlos oben in der Karte, falls der Beitrag eines hat. */
+function CardCover({ imageId, height = 148 }: { imageId: string | null; height?: number }) {
   const { api } = useSession();
   const { colors } = useTheme();
   const uri = imageId ? api.imageUrl(imageId) : null;
   if (!uri) return null;
-  return <Image source={{ uri }} accessibilityIgnoresInvertColors resizeMode="cover" accessible={false} style={{ width: '100%', height, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, marginBottom: space.sm }} />;
+  return <Image source={{ uri }} accessibilityIgnoresInvertColors resizeMode="cover" accessible={false} style={{ width: '100%', height, backgroundColor: colors.surfaceMuted }} />;
 }
 
-/** Kleine Hinweise, was die Detailseite zusätzlich bietet: Video, Links, ausführlicher Text. */
+/** Fuß der Karte: was die Detailseite zusätzlich bietet (Video, Links) und „Weiterlesen“. */
 function MoreHints({ post }: { post: Post }) {
   const { colors } = useTheme();
   const r = post.rich;
@@ -45,17 +63,16 @@ function MoreHints({ post }: { post: Post }) {
   ].filter(Boolean) as string[];
   if (!items.length && !r.details) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: space.sm, flexWrap: 'wrap', minHeight: 32 }}>
       {items.map((t) => (
-        <View key={t} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.tint }}><Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>{t}</Text></View>
+        <View key={t} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 13, backgroundColor: colors.surfaceMuted }}><Text v="caption" color={colors.textSoft} style={{ fontWeight: '500' }}>{t}</Text></View>
       ))}
-      <Text v="small" color={colors.brand} style={{ fontWeight: '600', marginLeft: 'auto' }}>Mehr lesen ›</Text>
+      <Text v="small" color={colors.brand} style={{ fontWeight: '600', marginLeft: 'auto' }}>Weiterlesen ›</Text>
     </View>
   );
 }
 
-
-/** Reaktionsknopf: „Zusagen“, „Mabruk“, „Beileid aussprechen“. */
+/** Reaktionsknopf: „Zusagen“, „Mabruk“. */
 export function ReactButton({ label, activeLabel, post, onPress, filled = false, calm = false }: { label: string; activeLabel?: string; post: Post; onPress: () => void; filled?: boolean; calm?: boolean }) {
   const { colors } = useTheme();
   const on = post.reacted;
@@ -69,9 +86,9 @@ export function ReactButton({ label, activeLabel, post, onPress, filled = false,
     <Wrap play={plays}>
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${text}, ${post.reactionCount}`} onPress={press}
       style={{ minHeight: 48, justifyContent: 'center' }}>
-      <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? colors.tint : filled ? colors.fill : colors.card, borderWidth: 1, borderColor: on ? colors.tintBorder : filled ? colors.fill : colors.border }}>
+      <View style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? colors.tint : filled ? colors.fill : colors.card, borderWidth: 1, borderColor: on ? colors.tintBorder : filled ? colors.fill : colors.border }}>
         {filled ? null : <Icon name="heart" size={18} color={on ? colors.tintInk : colors.text} fill={on ? colors.tintInk : 'none'} />}
-        <Text style={{ fontWeight: on ? '600' : '500', fontSize: 14 }} color={on ? colors.tintInk : filled ? colors.onFill : colors.text}>{text}{filled ? '' : ` · ${post.reactionCount}`}</Text>
+        <Text style={{ fontWeight: on || filled ? '600' : '500', fontSize: 14 }} color={on ? colors.tintInk : filled ? colors.onFill : colors.text}>{text}{filled ? '' : ` · ${post.reactionCount}`}</Text>
       </View>
     </Pressable>
     </Wrap>
@@ -81,31 +98,35 @@ export function ReactButton({ label, activeLabel, post, onPress, filled = false,
 export function EventCard({ post, onReact }: { post: Post; onReact: () => void }) {
   const { colors } = useTheme();
   const p = post.startsAt ? berlinParts(post.startsAt) : null;
-  const when = post.startsAt ? `${formatTime(post.startsAt)}${post.endsAt ? '–' + formatTime(post.endsAt) : ''} ${tr('Uhr')}`.trim() : '';
+  const when = post.startsAt ? `${weekdayShort(berlinParts(post.startsAt).weekday)}, ${formatTime(post.startsAt)}${post.endsAt ? '–' + formatTime(post.endsAt) : ''} ${tr('Uhr')}`.trim() : '';
   return (
-    <Card>
+    <Card style={{ padding: 0, overflow: 'hidden' }}>
       <CardCover imageId={post.rich.imageId} height={130} />
-      <CardLabel icon="calendar" label="Veranstaltung" right={relativeTime(post.publishedAt)} />
-      <View style={{ flexDirection: 'row', gap: 14, marginTop: space.md }}>
-        {p ? (
-          <View style={{ width: 56, borderRadius: radius.md, backgroundColor: colors.dateTile, alignItems: 'center', paddingVertical: 8 }} accessibilityLabel={`${p.day}. ${tr(MONTHS_SHORT[p.month0])}`}>
-            <Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>{tr(MONTHS_SHORT[p.month0])}</Text>
-            <Text color={colors.brand} style={{ fontSize: 24, fontWeight: '700', lineHeight: 28 }}>{p.day}</Text>
-            <Text color={colors.muted} style={{ fontSize: 11 }}>{weekdayShort(p.weekday)}</Text>
+      <View style={{ padding: space.lg }}>
+        <CardLabel icon="calendar" label="Termin" at={post.publishedAt} extra={post.visibility === 'members' ? <MembersOnly /> : null} />
+        <View style={{ flexDirection: 'row', gap: 14, marginTop: space.md }}>
+          {p ? (
+            <View style={{ width: 56, borderRadius: radius.md, backgroundColor: colors.dateTile, alignItems: 'center', paddingVertical: 8, alignSelf: 'flex-start' }} accessibilityLabel={`${p.day}. ${tr(MONTHS_SHORT[p.month0])}`}>
+              <Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>{tr(MONTHS_SHORT[p.month0])}</Text>
+              <Text color={colors.brand} style={{ fontSize: 24, fontWeight: '700', lineHeight: 28 }}>{p.day}</Text>
+              <Text v="caption" color={colors.muted}>{weekdayShort(p.weekday)}</Text>
+            </View>
+          ) : null}
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text v="h2">{post.title}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
+              {when ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name="clock" size={15} color={colors.muted} /><Text v="small" color={colors.muted}>{when}</Text></View> : null}
+              {post.place ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}><Icon name="pin" size={15} color={colors.muted} /><Text v="small" color={colors.muted} style={{ flexShrink: 1 }}>{post.place}</Text></View> : null}
+            </View>
+            {post.body ? <Text v="body" color={colors.textSoft}>{post.body}</Text> : null}
           </View>
-        ) : null}
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text v="h2">{post.title}</Text>
-          {post.body ? <Text v="body" color={colors.textSoft}>{post.body}</Text> : null}
-          <Text v="small" color={colors.muted}>{[when, post.place].filter(Boolean).join(' · ')}</Text>
-          {post.visibility === 'members' ? <MembersOnly /> : null}
         </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.sm, flexWrap: 'wrap' }}>
+          <ReactButton label="Zusagen" activeLabel="Ich komme ✓" filled post={post} onPress={onReact} />
+          <Text v="small" color={colors.muted}>{tr('{0} kommen', post.reactionCount)}</Text>
+        </View>
+        <MoreHints post={post} />
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.sm }}>
-        <ReactButton label="Zusagen" activeLabel="✓ Ich komme" filled post={post} onPress={onReact} />
-        <Text v="small" color={colors.muted}>{tr('{0} Zusagen', post.reactionCount)}</Text>
-      </View>
-      <MoreHints post={post} />
     </Card>
   );
 }
@@ -116,19 +137,19 @@ export function FamilyCard({ post, onReact }: { post: Post; onReact: () => void 
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       {wedding ? (
-        <View style={{ height: 92, backgroundColor: colors.header, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 14 }}>
-          <Icon name="rings" size={40} color={colors.accent} stroke={1.4} />
+        <View style={{ height: 88, backgroundColor: colors.header, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 14 }}>
+          <Icon name="rings" size={38} color={colors.accent} stroke={1.4} />
           <Text arabic color={colors.accent} style={{ fontSize: 26, lineHeight: 40 }}>بارك الله لكما</Text>
         </View>
-      ) : null}
-      <View style={{ padding: space.lg, paddingTop: wedding ? 14 : space.lg, gap: 6 }}>
-        <Text v="label" color={colors.tintInk}>{wedding ? 'Eheschließung' : post.category ?? 'Familie'}</Text>
-        <Text v="h2">{post.title}</Text>
+      ) : <CardCover imageId={post.rich.imageId} />}
+      <View style={{ padding: space.lg, gap: 6 }}>
+        <CardLabel icon="people" label={post.category ? `${tr('Familie')} · ${tr(wedding ? 'Eheschließung' : post.category)}` : 'Familie'} at={post.publishedAt} extra={post.visibility === 'members' ? <MembersOnly /> : null} />
+        <Text v="h2" style={{ marginTop: 2 }}>{post.title}</Text>
         {post.body ? <Text v="body" color={colors.textSoft}>{post.body}</Text> : null}
-        {post.visibility === 'members' ? <MembersOnly /> : null}
-        <View style={{ flexDirection: 'row', marginTop: space.sm }}>
+        <View style={{ flexDirection: 'row', marginTop: space.xs }}>
           <ReactButton label="Mabruk" post={post} onPress={onReact} />
         </View>
+        <MoreHints post={post} />
       </View>
     </Card>
   );
@@ -137,13 +158,14 @@ export function FamilyCard({ post, onReact }: { post: Post; onReact: () => void 
 export function NewsCard({ post }: { post: Post }) {
   const { colors } = useTheme();
   return (
-    <Card style={{ gap: 6 }}>
+    <Card style={{ padding: 0, overflow: 'hidden' }}>
       <CardCover imageId={post.rich.imageId} />
-      <CardLabel label={post.category ?? 'Neuigkeit'} right={relativeTime(post.publishedAt)} />
-      <Text v="h2">{post.title}</Text>
-      {post.body ? <Text v="body" color={colors.textSoft}>{post.body}</Text> : null}
-      {post.visibility === 'members' ? <MembersOnly /> : null}
-      <MoreHints post={post} />
+      <View style={{ padding: space.lg, gap: 6 }}>
+        <CardLabel icon="megaphone" label={post.category ?? 'Neuigkeit'} at={post.publishedAt} extra={post.visibility === 'members' ? <MembersOnly /> : null} />
+        <Text v="h2" style={{ marginTop: 2 }}>{post.title}</Text>
+        {post.body ? <Text v="body" color={colors.textSoft}>{post.body}</Text> : null}
+        <MoreHints post={post} />
+      </View>
     </Card>
   );
 }
@@ -153,19 +175,16 @@ export function CondolenceCard({ post, onReact }: { post: Post; onReact: () => v
   const [plays, setPlays] = React.useState(0);
   const press = () => { if (!post.reacted) setPlays((n) => n + 1); onReact(); };
   return (
-    <Card tone="muted" style={{ paddingVertical: 18, gap: 6 }}>
-      <Text arabic style={{ fontSize: 22, textAlign: 'center', lineHeight: 36 }}>إنا لله وإنا إليه راجعون</Text>
+    <Card tone="muted" style={{ gap: 6 }}>
+      <CardLabel icon="info" label="Trauer" at={post.publishedAt} color={colors.textSoft} extra={post.visibility === 'members' ? <MembersOnly /> : null} />
+      <Text arabic style={{ fontSize: 22, textAlign: 'center', lineHeight: 36, marginTop: 6 }}>إنا لله وإنا إليه راجعون</Text>
       <Text v="caption" color={colors.muted} style={{ textAlign: 'center' }}>Wir gehören Allah, und zu Ihm kehren wir zurück.</Text>
       <Text v="h3" style={{ textAlign: 'center', marginTop: 8 }}>{post.title}</Text>
-      {post.body ? (
-        <View style={{ backgroundColor: colors.card, borderRadius: radius.md, padding: space.md, marginTop: 8 }}>
-          <Text v="body" style={{ lineHeight: 22 }}>{post.body}</Text>
-        </View>
-      ) : null}
+      {post.body ? <Text v="small" color={colors.textSoft} style={{ textAlign: 'center' }}>{post.body}</Text> : null}
       <Calm play={plays}>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: post.reacted }} accessibilityLabel={`${tr('Beileid aussprechen')}, ${post.reactionCount}`} onPress={press}
-        style={{ minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.muted, alignItems: 'center', justifyContent: 'center', marginTop: 8, backgroundColor: post.reacted ? colors.tint : 'transparent' }}>
-        <Text style={{ fontWeight: '600', fontSize: 14 }}>{post.reacted ? 'Beileid ausgesprochen' : 'Beileid aussprechen'} · {post.reactionCount}</Text>
+        style={{ minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: post.reacted ? colors.tintBorder : colors.border, alignItems: 'center', justifyContent: 'center', marginTop: 8, backgroundColor: post.reacted ? colors.tint : colors.card }}>
+        <Text style={{ fontWeight: '600', fontSize: 15 }} color={post.reacted ? colors.tintInk : colors.text}>{post.reacted ? 'Beileid ausgesprochen' : 'Beileid aussprechen'} · {post.reactionCount}</Text>
       </Pressable>
       </Calm>
     </Card>
@@ -188,21 +207,26 @@ function PostCardBody({ post, onReact }: { post: Post; onReact: () => void }) {
   }
 }
 
+/** Spendenaktion auf Start: Bild, Kopfzeile, Titel, Balken, Stand und ein klarer Knopf. Antippen öffnet die Detailseite. */
 export function CampaignTeaser({ campaign, onPress }: { campaign: Campaign; onPress: () => void }) {
   const { colors } = useTheme();
+  const pct = percent(campaign.raisedCents, campaign.goalCents);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Spendenaktion ${campaign.title}`} onPress={onPress}>
-      <Card style={{ gap: 6 }}>
-        <CardCover imageId={campaign.rich.imageId} height={120} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text v="label" color={colors.brand}>Spendenaktion</Text>
-          <Text v="small" color={colors.brand} style={{ fontWeight: '600' }}>Spenden ›</Text>
-        </View>
-        <Text v="h2">{campaign.title}</Text>
-        <View style={{ marginTop: 6 }}><Progress percent={percent(campaign.raisedCents, campaign.goalCents)} /></View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
-          <Text v="small" color={colors.muted}><Text v="small" style={{ fontWeight: '700' }}>{formatCents(campaign.raisedCents)}</Text> von {formatCents(campaign.goalCents)}</Text>
-          <Text v="small" color={colors.muted}>{campaign.donorCount} Spender</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr('Spendenaktion {0}, {1} Prozent. Details öffnen', campaign.title, pct)} onPress={onPress}>
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <CardCover imageId={campaign.rich.imageId} height={112} />
+        <View style={{ padding: space.lg, gap: 6 }}>
+          <CardLabel icon="heart" label="Spendenaktion" at={campaign.publishedAt} />
+          <Text v="h2" style={{ marginTop: 2 }}>{campaign.title}</Text>
+          <View style={{ marginTop: 6 }}><Progress percent={pct} /></View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Text v="small" color={colors.muted} style={{ flexShrink: 1 }}>{tr('{0} von {1}', formatCents(campaign.raisedCents), formatCents(campaign.goalCents))}</Text>
+            <Text v="small" color={colors.muted}>{pct} %</Text>
+          </View>
+          <View style={{ marginTop: 6, minHeight: 48, borderRadius: radius.md, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Icon name="heart" size={18} color={colors.onAccent} />
+            <Text style={{ fontWeight: '600', fontSize: 15 }} color={colors.onAccent}>Jetzt spenden</Text>
+          </View>
         </View>
       </Card>
     </Pressable>

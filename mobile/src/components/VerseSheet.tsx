@@ -7,16 +7,16 @@ import { useLoad } from '../data/useLoad';
 import { cleanTranslation } from '../domain/duas';
 import { parseRef, SURAHS } from '../domain/quran';
 import { fontFamily, translationInfo } from '../domain/quranSettings';
-import { tr } from '../i18n/lang';
+import { getLang, tr } from '../i18n/lang';
 import { space, touch } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { Icon } from './Icon';
 import { ErrorState, Text } from './ui';
 
-/** Quelle eines Verses in Worten: „Sure 2 (Al-Baqara), Vers 183“. */
+/** Quelle eines Verses in Worten: „Sure 2 (Al-Baqara), Vers 183“; auf Arabisch mit dem arabischen Surennamen. */
 export const verseSource = (ref: string) => {
   const r = parseRef(ref);
-  return r ? tr('Sure {0} ({1}), Vers {2}', r.surah, SURAHS[r.surah - 1].tr, r.ayah) : ref;
+  return r ? tr('Sure {0} ({1}), Vers {2}', r.surah, SURAHS[r.surah - 1][getLang() === 'ar' ? 'ar' : 'tr'], r.ayah) : ref;
 };
 
 function Translation({ verseKey, translationId }: { verseKey: string; translationId: string }) {
@@ -27,7 +27,7 @@ function Translation({ verseKey, translationId }: { verseKey: string; translatio
   return (
     <View style={{ gap: 4 }}>
       <Text v="bodyLg">{cleanTranslation(q.data[verseKey] ?? '')}</Text>
-      <Text v="caption" color={colors.muted}>{translationInfo(translationId).credit}, über Quran.com</Text>
+      <Text v="caption" color={colors.muted}>{tr('{0}, über Quran.com', translationInfo(translationId).credit)}</Text>
     </View>
   );
 }

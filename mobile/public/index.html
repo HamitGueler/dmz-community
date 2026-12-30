@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Vorschau der DMZ Gemeinde-App mit Beispieldaten" />
+    <!-- Reine Vorschau zum Weitergeben per Link, nicht für Suchmaschinen (README, Abschnitt 11). -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#2F404C" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- „Zum Home-Bildschirm“ auf dem iPhone. Pfade relativ, damit sie auch in einem Unterordner stimmen. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DMZ Vorschau" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background: #2f404c;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        height: 100dvh;
+        flex: 1;
+      }
+      /* Unter 16 px zoomt Safari auf dem iPhone beim Antippen eines Eingabefelds hinein. */
+      input,
+      textarea {
+        font-size: 16px !important;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Bitte JavaScript einschalten, um die Vorschau zu öffnen.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

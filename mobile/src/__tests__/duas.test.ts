@@ -1,4 +1,4 @@
-import { bareArabic, cleanTranslation, cutTranslation, duaSource, DUAS, segmentArabic, segmentIsPartial } from '../domain/duas';
+import { bareArabic, cleanTranslation, cutTranslation, DUA_CATEGORIES, duaSource, DUAS, duasIn, segmentArabic, segmentIsPartial } from '../domain/duas';
 import { parseRef, SURAHS } from '../domain/quran';
 
 const verseWords = (ref: string) => { const r = parseRef(ref)!; return SURAHS[r.surah - 1].v[r.ayah - 1].split(' '); };
@@ -13,12 +13,33 @@ describe('Bittgebete: arabischer Zuschnitt', () => {
       expect((s.from ?? 1) <= (s.to ?? n)).toBe(true);
     }
   });
-  it('jedes Gebet beginnt mit dem ersten Wort der Bitte (Rabbana, Rabbi oder La ilaha)', () => {
+  it('jedes Gebet beginnt mit dem ersten Wort der Bitte (kein Erzähltext davor)', () => {
+    // Erlaubte Anfänge: Rabbana/Rabbi; sonst nur die ausdrücklich bekannten Gebete mit ihrem eigenen ersten Wort.
+    const other: Record<string, string> = {
+      yunus: 'لا', fatiha: 'بسم', falaq: 'قل', nas: 'قل', hasbuna: 'حسبنا', hasbiya: 'حسبي', maida: 'اللهم',
+      wali: 'أنت', ghufranak: 'غفرانك', ayyub: 'أني', maghlub: 'أني', yusuf: 'فاطر',
+    };
     for (const d of DUAS) {
       const first = bareArabic(segmentArabic(d.segments[0]).split(' ')[0]);
-      expect([/^ربنا$/, /^رب$/, /^ربي$/, /^رب/, /^لا$/].some((re) => re.test(first))).toBe(true);
-      if (d.id !== 'yunus') expect(first.startsWith('رب')).toBe(true);
+      if (other[d.id]) expect([d.id, first]).toEqual([d.id, other[d.id]]);
+      else expect([d.id, /^ربن?ا?$|^ربي?$|^رب/.test(first)]).toEqual([d.id, true]);
     }
+  });
+  it('Themen: viele Gebete, jedes mit mindestens einem Thema, jedes Thema gefüllt', () => {
+    expect(DUAS.length).toBeGreaterThanOrEqual(50);
+    for (const d of DUAS) expect([d.id, d.cats.length > 0]).toEqual([d.id, true]);
+    for (const c of DUA_CATEGORIES) expect([c.id, duasIn(c.id).length >= 2]).toEqual([c.id, true]);
+    expect(duasIn('bekannt').length).toBeGreaterThanOrEqual(10);
+    expect(duasIn('umrah').map((d) => d.id)).toEqual(expect.arrayContaining(['dunya', 'taqabbal', 'muslimayn']));
+  });
+  it('eigener Anfang in der Übersetzung (z. B. „Allah genügt uns“) und ganze Wörter beim Suchen', () => {
+    const t = 'Diejenigen, zu denen die Leute sagten: "Fürchtet sie!" ... und sagten: "Uns genügt Allah, und Er ist der beste Anwalt!"';
+    expect(cutTranslation(t, 'de', true, undefined, ['Unsere Genüge ist Allah', 'Uns genügt Allah']).text).toBe('Uns genügt Allah, und Er ist der beste Anwalt!');
+    // „Rabbimizin“ ist kein Anfang, „Rabbimiz!“ schon
+    expect(cutTranslation('Rabbimizin ilmi her şeyi kuşatmıştır. Rabbimiz! Bize sabır ver', 'tr', true).text).toBe('Rabbimiz! Bize sabır ver');
+  });
+  it('Erläuterungen nach {*} gehören nicht zur Übersetzung', () => {
+    expect(cleanTranslation('"Rabbim! beni iyilere kat!" {*} Hasılı, ne zamanki ... {*}ilh.')).toBe('"Rabbim! beni iyilere kat!"');
   });
   it('bekannte Grenzen: Rabbana atina beginnt bei Wort 4 von 2:201 und endet mit „an-nar“', () => {
     const dunya = DUAS.find((d) => d.id === 'dunya')!;
@@ -67,7 +88,7 @@ describe('Bittgebete: Übersetzung zuschneiden', () => {
     expect(cutTranslation('They said, "Our Lord, we have wronged ourselves."', 'en', true).text).toBe('Our Lord, we have wronged ourselves.');
   });
   it('Schlusswort für zusammengefasste Verse', () => {
-    expect(cutTranslation('Musa: &quot;Rabbim! Göğsümü genişlet, sözümü iyi anlasınlar. Ailemden Harun’u …&quot; dedi.', 'tr', false, 'anlasınlar').text)
+    expect(cutTranslation('Musa: &quot;Rabbim! Göğsümü genişlet, sözümü iyi anlasınlar. Ailemden Harun’u …&quot; dedi.', 'tr', false, ['anlasınlar']).text)
       .toBe('Rabbim! Göğsümü genişlet, sözümü iyi anlasınlar.');
   });
   it('ohne gefundenen Anfang: ganzer Vers, als ungenau markiert', () => {

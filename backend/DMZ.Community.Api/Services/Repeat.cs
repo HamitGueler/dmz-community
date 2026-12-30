@@ -37,7 +37,7 @@ public static class Repeat
     static async Task SendAsync(AppDb db, IPushSender push, Visibility v, string title, string body, PushLink? link, CancellationToken ct)
     {
         var tokens = await PushAudience.TokensAsync(db, v, ct);
-        if (tokens.Count > 0) await push.SendAsync(tokens, title, body.Length <= 120 ? body : body[..117] + "…", link, ct);
+        if (tokens.Count > 0) await push.SendAsync(tokens, title, Text.Preview(body), link, ct);
     }
 
     /// <summary>Ein Durchlauf: alles, was fällig ist, wird erneut angezeigt. Gibt die Zahl der erneuerten Einträge zurück.</summary>
@@ -45,10 +45,10 @@ public static class Repeat
     {
         var n = 0;
         // Zeitvergleiche im Speicher: SQLite kann DateTimeOffset nicht sortieren oder vergleichen.
-        var posts = (await db.Posts.Where(p => p.RepeatEveryDays != null).ToListAsync(ct))
+        var posts = (await db.Posts.Where(p => p.RepeatEveryDays != null && !p.Draft).ToListAsync(ct))
             .Where(p => p.NextRepeatAt <= now && (p.Kind != PostKind.Event || p.StartsAt > now)).ToList();
         foreach (var p in posts) { await RepublishAsync(db, push, p, true, now, ct); n++; }
-        var camps = (await db.Campaigns.Where(c => c.RepeatEveryDays != null && c.Active).ToListAsync(ct))
+        var camps = (await db.Campaigns.Where(c => c.RepeatEveryDays != null && c.Active && !c.Draft).ToListAsync(ct))
             .Where(c => c.NextRepeatAt <= now && (c.EndsAt is null || c.EndsAt > now)).ToList();
         foreach (var c in camps) { await RepublishAsync(db, push, c, true, now, ct); n++; }
         return n;

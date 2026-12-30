@@ -10,7 +10,8 @@ export type Bookmark = { id: string; name: string; page: number; at: string };
 export type QuranLog = { history: HistoryEntry[]; bookmarks: Bookmark[] };
 
 export const EMPTY_QURAN_LOG: QuranLog = { history: [], bookmarks: [] };
-export const MAX_HISTORY = 20;
+/** Nur die letzten fünf Seiten, damit die Liste kurz bleibt (Wunsch aus der Gemeinde). */
+export const MAX_HISTORY = 5;
 export const MAX_BOOKMARKS = 100;
 export const MAX_BOOKMARK_NAME = 60;
 const PAGES = 604;
@@ -21,7 +22,7 @@ const validIso = (s: unknown): s is string => typeof s === 'string' && !Number.i
 /** Leerer Name wird zu „Seite {page}“ (deutscher Quelltext; die Anzeige übersetzt selbst). */
 export const bookmarkName = (name: string, page: number): string => name.trim().slice(0, MAX_BOOKMARK_NAME) || `Seite ${page}`;
 
-/** Seite besucht: steht sie schon im Verlauf, wandert sie nach oben. Höchstens 20 Einträge. */
+/** Seite besucht: steht sie schon im Verlauf, wandert sie nach oben. Höchstens MAX_HISTORY (5) Einträge; ältere gespeicherte Stände werden beim Lesen gekürzt. */
 export function addVisit(log: QuranLog, page: number, nowIso: string): QuranLog {
   if (!validPage(page)) return log;
   const history = [{ page, at: nowIso }, ...log.history.filter((h) => h.page !== page)].slice(0, MAX_HISTORY);

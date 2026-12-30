@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Baut assets/data/quran-lines.json (Zeilen des 15-zeiligen Medina-Mushaf, 604 Seiten)
-// und assets/data/quran-line-widths.json (breiteste Zeile je Seite und Schrift in em).
+// (assets/data/quran-line-widths.json kommt aus build-quran-line-widths.mjs).
 //
 // Quelle der Zeilen: Quran.com-Schnittstelle v4, `verses/by_page/{p}`, Wortfeld `line_number`.
 // Mushaf-Wahl: Die öffentliche v4-Schnittstelle ignoriert den Parameter `mushaf` (1, 2 und 5
@@ -25,6 +25,7 @@
 // Aufruf (im Ordner mobile/):
 //   npm i --prefix /tmp/claude-0/fk fontkit     # einmalig, nur für die Breitenmessung
 //   node scripts/build-quran-lines.mjs
+//   node scripts/build-quran-line-widths.mjs   # Versendmarken am Zeilenanfang nachziehen, Breiten je Zeile
 // Rohantworten werden unter /tmp/claude-0/qlines-cache zwischengespeichert (QLINES_CACHE).
 
 import fs from 'node:fs';
@@ -265,7 +266,7 @@ json.forEach((page, i) => {
 console.log('Verhältnis Zeile/Median (Zehntel):', JSON.stringify(hist));
 console.log(`kurze Zeilen (Seite 3-604): ${shortList.length}`, shortList.slice(0, 40).join(' '));
 fs.writeFileSync(path.join(ROOT, 'assets/data/quran-lines.json'), JSON.stringify(json));
-fs.writeFileSync(path.join(ROOT, 'assets/data/quran-line-widths.json'), JSON.stringify(out));
+// Die Breiten je Zeile schreibt build-quran-line-widths.mjs (danach ausführen); hier dienen sie nur der Erkennung kurzer Zeilen.
 for (const [k, arr] of Object.entries(out)) {
   const body = arr.slice(2);
   console.log(`${k}: Seiten 3-604 ${Math.min(...body)}–${Math.max(...body)} em, Seite 1/2 ${arr[0]}/${arr[1]}; hhea ${JSON.stringify(metrics[k])}`);

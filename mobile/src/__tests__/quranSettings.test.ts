@@ -8,7 +8,9 @@ describe('Koran-Einstellungen', () => {
   });
   it('übernimmt gültige Werte, verwirft unbekannte', () => {
     const s = parseQuranSettings(JSON.stringify({ font: 'naskh', size: 40, translation: '77', reciter: '3', mode: 'translation', lastPage: 42 }));
-    expect(s).toEqual({ font: 'naskh', size: 40, translation: '77', reciter: '3', mode: 'translation', lastPage: 42, openLast: true });
+    expect(s).toEqual({ font: 'naskh', size: 40, translation: '77', reciter: '3', mode: 'translation', lastPage: 42, openLast: true, redAllah: true, verseHint: true });
+    expect(parseQuranSettings(JSON.stringify({ verseHint: false })).verseHint).toBe(false);
+    expect(parseQuranSettings(JSON.stringify({ redAllah: false })).redAllah).toBe(false);
     expect(parseQuranSettings(JSON.stringify({ mode: 'flow', openLast: false }))).toMatchObject({ mode: 'flow', openLast: false });
     const bad = parseQuranSettings(JSON.stringify({ font: 'comic', size: 13, translation: '999', reciter: 'x', mode: 'scroll', lastPage: 900 }));
     expect(bad).toEqual(DEFAULT_QURAN_SETTINGS);

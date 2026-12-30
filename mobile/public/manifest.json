@@ -1,0 +1,12 @@
+{
+  "name": "DMZ Gemeinde (Vorschau)",
+  "short_name": "DMZ Vorschau",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2F404C",
+  "theme_color": "#2F404C",
+  "icons": [{ "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

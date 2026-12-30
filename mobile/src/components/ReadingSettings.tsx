@@ -9,7 +9,7 @@ import { radius, space, touch } from '../theme';
 import { useTheme } from '../theme/appearance';
 import { Icon } from './Icon';
 import { useQuranFonts } from './quranFonts';
-import { Button, Select, Text } from './ui';
+import { Button, Select, Switch, Text } from './ui';
 
 /** Blatt von unten mit Titel und Schließen-Knopf (Leseeinstellungen, Versdetails). */
 export function BottomSheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
@@ -53,6 +53,13 @@ export function ReadingSettingsSheet({ visible, onClose }: { visible: boolean; o
           </View>
           <Button label="A+" kind="outline" accessibilityLabel={tr('Schrift größer')} disabled={settings.size >= FONT_SIZES[FONT_SIZES.length - 1]} onPress={() => updateQuranSettings({ size: stepSize(settings.size, 1) })} />
         </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '600' }}>{tr('„Allah“ rot hervorheben')}</Text>
+          <Text v="caption" color={colors.muted}>{tr('In der Seitenansicht des Korans, wie in türkischen Mushaf-Drucken.')}</Text>
+        </View>
+        <Switch label={tr('„Allah“ rot hervorheben')} value={settings.redAllah} onChange={(redAllah) => updateQuranSettings({ redAllah })} />
       </View>
       <Select label={tr('Übersetzung')} value={settings.translation} onChange={(translation) => updateQuranSettings({ translation })}
         options={TRANSLATIONS.map((t) => ({ value: t.value, label: t.label }))} />

@@ -1,4 +1,4 @@
-import { remainingText, berlinOffsetMinutes, berlinParts, berlinToIso, dayKey, firstWeekdayMonday0, formatTime, parseDateInput, parseTimeInput, relativeTime, untilText } from '../domain/time';
+import { remainingText, berlinOffsetMinutes, berlinParts, berlinToIso, dayKey, firstWeekdayMonday0, formatTime, parseDateInput, parseTimeInput, postedTime, postedLabel, untilText } from '../domain/time';
 
 describe('Berliner Zeit', () => {
   it('kennt Winter- und Sommerzeit samt Umstellung 2026', () => {
@@ -34,9 +34,12 @@ describe('Berliner Zeit', () => {
   });
   it('formuliert Abstände', () => {
     const now = Date.UTC(2026, 11, 14, 12, 0);
-    expect(relativeTime('2026-12-14T10:00:00Z', now)).toBe('vor 2 Std');
-    expect(relativeTime('2026-12-14T11:59:40Z', now)).toBe('gerade eben');
-    expect(relativeTime('2026-12-13T11:00:00Z', now)).toBe('gestern');
+    expect(postedTime('2026-12-14T10:00:00Z', now)).toBe('Heute, 11:00');
+    expect(postedTime('2026-12-13T23:30:00Z', now)).toBe('Heute, 00:30'); // Berliner Tag, nicht UTC
+    expect(postedTime('2026-12-13T11:00:00Z', now)).toBe('Gestern, 12:00');
+    expect(postedTime('2026-06-01T16:05:00Z', now)).toBe('01.06., 18:05');
+    expect(postedTime('2025-12-31T12:00:00Z', now)).toBe('31.12.2025');
+    expect(postedLabel('2026-12-13T11:00:00Z')).toBe('Veröffentlicht am 13.12.2026 um 12:00 Uhr');
     expect(untilText('2026-12-14T13:12:00Z', now)).toBe('in 1 Std 12 Min');
     expect(untilText('2026-12-14T12:20:00Z', now)).toBe('in 20 Min');
   });

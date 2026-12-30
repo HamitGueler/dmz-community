@@ -1,8 +1,14 @@
 import { parseSettings, DEFAULT_SETTINGS } from '../domain/settings';
-import { placeById } from '../domain/places';
+import { DEFAULT_LOCATION, placeName } from '../domain/places';
 
 describe('Orte', () => {
-  it('unbekannter Ort fällt auf Mitte zurück', () => expect(placeById('xyz').id).toBe('mitte'));
+  it('Standard ist Berlin, ohne Bezirk', () => expect(DEFAULT_LOCATION).toMatchObject({ name: 'Berlin', source: 'default' }));
+  it('Name aus der Ortsbestimmung: Stadt statt Bezirk, Land nur im Ausland', () => {
+    expect(placeName({ city: 'Berlin', district: 'Mitte', country: 'Deutschland', isoCountryCode: 'DE' }, 52.5, 13.4)).toBe('Berlin');
+    expect(placeName({ city: 'Istanbul', district: 'Fatih', country: 'Türkei', isoCountryCode: 'TR' }, 41, 29)).toBe('Istanbul, Türkei');
+    expect(placeName({ subregion: 'Landkreis Harz', country: 'Germany' }, 51.8, 11)).toBe('Landkreis Harz');
+    expect(placeName(null, 52.123, 13.456)).toBe('52.12, 13.46');
+  });
 });
 
 describe('Einstellungen', () => {
@@ -21,7 +27,8 @@ describe('Einstellungen', () => {
   });
   it('übernimmt gültige Werte und verwirft ungültige', () => {
     const s = parseSettings(JSON.stringify({ placeId: 'spandau', alerts: { fajr: 'vibrate', dhuhr: 'laut', asr: 'sound' } }));
-    expect(s.location).toMatchObject({ name: 'Spandau, Berlin', source: 'preset' }); // Migration vom alten Bezirks-Stand
+    expect(s.location).toEqual(DEFAULT_SETTINGS.location); // alter Bezirks-Stand wird zu Berlin
+    expect(parseSettings(JSON.stringify({ location: { name: 'Mitte, Berlin', lat: 52.52, lon: 13.405, source: 'preset' } })).location).toEqual(DEFAULT_SETTINGS.location);
     expect(s.alerts).toMatchObject({ fajr: 'vibrate', dhuhr: 'off', asr: 'sound', maghrib: 'off' });
   });
 });

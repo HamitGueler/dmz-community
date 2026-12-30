@@ -72,7 +72,7 @@ public static partial class Rich
         }
         c.Details = details; c.ImageId = r.ImageId; c.YoutubeId = yt;
         c.LinksJson = links.Count == 0 ? null : JsonSerializer.Serialize(links, Json);
-        c.RepeatEveryDays = r.RepeatEveryDays; c.NextRepeatAt = r.RepeatEveryDays is null ? null : r.NextRepeatAt;
+        c.RepeatEveryDays = r.RepeatEveryDays; c.NextRepeatAt = r.RepeatEveryDays is null ? null : r.NextRepeatAt?.ToUniversalTime();
         return null;
     }
 }

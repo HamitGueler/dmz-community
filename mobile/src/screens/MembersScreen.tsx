@@ -1,3 +1,4 @@
+import { tr } from '../i18n/lang';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSession } from '../auth/session';
@@ -43,7 +44,7 @@ export function MembersScreen() {
           <Card key={m.id} style={{ gap: 10 }}>
             <View style={{ gap: 2 }}>
               <Text v="bodyLg" style={{ fontWeight: '600' }}>{m.displayName}{me ? ' (du)' : ''}</Text>
-              <Text v="small" color={colors.muted}>{m.email} · seit {formatDate(m.createdAt)}</Text>
+              <Text v="small" color={colors.muted}>{m.email} · {tr('seit {0}', formatDate(m.createdAt))}</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <Badge label={statusLabel[m.status]} tone={m.status === 'active' ? 'ok' : m.status === 'blocked' ? 'error' : 'tint'} />

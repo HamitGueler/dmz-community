@@ -1,4 +1,4 @@
-import { buildWidgetModel, mabrukPostId, parseWidgetModel, tabFromWidgetUrl, upcomingEvents, WidgetInput } from '../domain/widgets';
+import { buildWidgetModel, duaFit, eventRows, mabrukPostId, parseWidgetModel, prayerListFits, tabFromWidgetUrl, upcomingEvents, WidgetInput, widgetShape } from '../domain/widgets';
 import { prayerDay } from '../domain/prayerCalc';
 import { Campaign, EMPTY_RICH, Post } from '../domain/types';
 
@@ -115,5 +115,38 @@ describe('Links aus Widgets und Mitteilungen', () => {
     expect(mabrukPostId({ kind: 'family' })).toBeNull();
     expect(mabrukPostId({ kind: 'family', postId: 'x'.repeat(65) })).toBeNull();
     expect(mabrukPostId(null)).toBeNull();
+  });
+});
+
+describe('Widget-Größe und Layout', () => {
+  const fb = { width: 300, height: 73 };
+  it('nimmt die Standardgröße, wenn der Launcher nichts (oder Unsinn) meldet', () => {
+    expect(widgetShape(null, fb)).toEqual({ w: 300, h: 73, wide: true, tall: false });
+    expect(widgetShape({ width: 0, height: NaN }, fb).w).toBe(300);
+  });
+  it('rechnet mit großer Schrift kleiner: 4 × 2 bei 160 % gilt nicht mehr als hoch', () => {
+    expect(widgetShape({ width: 300, height: 150 }, fb).tall).toBe(true);
+    expect(widgetShape({ width: 300, height: 150, fontScale: 1.6 }, fb).tall).toBe(false);
+    expect(widgetShape({ width: 146, height: 73 }, fb).wide).toBe(false);
+  });
+  it('Gebetsliste untereinander nur, wenn sie schmal und hoch genug ist', () => {
+    expect(prayerListFits(widgetShape({ width: 160, height: 170 }, fb))).toBe(true);
+    expect(prayerListFits(widgetShape({ width: 160, height: 120 }, fb))).toBe(false);
+    expect(prayerListFits(widgetShape({ width: 300, height: 170 }, fb))).toBe(false);
+  });
+  it('Termine: eine Zeile flach, bis zu drei hoch', () => {
+    expect(eventRows(widgetShape({ width: 300, height: 73 }, fb))).toBe(1);
+    expect(eventRows(widgetShape({ width: 300, height: 160 }, fb))).toBe(3);
+    expect(eventRows(widgetShape({ width: 300, height: 110 }, fb))).toBe(1);
+  });
+  it('Bittgebet: kurzer Text bleibt groß, langer wird kleiner, ganz knapp mindestens eine Zeile', () => {
+    const wide1 = widgetShape({ width: 300, height: 90 }, fb);
+    expect(duaFit('Mein Herr, lass mich nicht allein.', wide1).fontSize).toBe(13);
+    const long = 'Unser Herr, gib uns im Diesseits Gutes und im Jenseits Gutes und bewahre uns vor der Strafe des (Höllen)feuers.';
+    const fit = duaFit(long, wide1);
+    expect(fit.fontSize).toBeLessThan(13);
+    expect(fit.maxLines).toBeGreaterThanOrEqual(2);
+    expect(duaFit(long, widgetShape({ width: 300, height: 170 }, fb)).fontSize).toBeGreaterThanOrEqual(14);
+    expect(duaFit(long, widgetShape({ width: 110, height: 40 }, fb)).maxLines).toBe(1);
   });
 });

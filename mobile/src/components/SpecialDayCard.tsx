@@ -1,45 +1,54 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, View } from 'react-native';
+import { useVerseTranslation } from '../data/verseOfDay';
 import { hijriText } from '../domain/hijri';
 import { verseText } from '../domain/quran';
 import { SpecialDay } from '../domain/types';
-import { tr } from '../i18n/lang';
-import { radius, space } from '../theme';
+import { fitsRow } from '../domain/verseOfDay';
+import { getLang, tr } from '../i18n/lang';
+import { useNav } from '../navigation/navigation';
+import { radius } from '../theme';
 import { useTheme } from '../theme/appearance';
-import { Icon } from './Icon';
+import { Icon, IconName } from './Icon';
 import { Text } from './ui';
-import { VerseSheet, verseSource } from './VerseSheet';
+import { verseSource } from './VerseSheet';
 
-const KIND_LABEL = { fasten: 'Fasten', fest: 'Fest', nacht: 'Besondere Nacht', info: 'Hinweis' } as const;
+export const KIND_LABEL = { fasten: 'Fasten', fest: 'Fest', nacht: 'Besondere Nacht', info: 'Hinweis' } as const;
+export const KIND_ICON: Record<SpecialDay['kind'], IconName> = { fasten: 'moon', fest: 'sun', nacht: 'moon', info: 'info' };
 
 /**
- * Besonderer Tag als Karte: Datum (auch Hijri), Bedeutung, ein motivierender Satz und ein passender Vers.
- * Der Vers ist eine Auswahl der App zum Thema des Tages (keine Vorschrift); Antippen zeigt Übersetzung und Quelle.
+ * Besonderer Tag auf Start (README, Abschnitt 17): schmale beige Karte statt der früheren großen dunklen Karte.
+ * Darunter der Vers zum Tag, ganz und mit Quelle (Wunsch HG, Dez 2026); lange Verse nur als Quelle, ganz auf der Detailseite.
+ * Antippen öffnet die Detailseite mit Bedeutung, Hinweis und Vers.
  */
-export function SpecialDayCard({ day, when }: { day: SpecialDay; when: string }) {
+export function SpecialDayCard({ day, when }: { day: SpecialDay; when: 'Heute' | 'Morgen' }) {
   const { colors } = useTheme();
-  const [open, setOpen] = useState(false);
+  const nav = useNav();
   const [y, m, d] = day.date.split('-').map(Number);
+  const t = useVerseTranslation(day.verse);
+  const arabicUi = getLang() === 'ar';
   const ar = day.verse ? verseText(day.verse) : null;
+  // Auf Arabisch steht der Koran-Wortlaut selbst, sonst die Übersetzung; beides nur, wenn der ganze Vers in die Karte passt.
+  const verseLine = arabicUi ? (ar && fitsRow(ar) ? ar : null) : t.data && fitsRow(t.data.text) ? t.data.text : null;
   return (
-    <View style={{ backgroundColor: colors.header, borderRadius: radius.xl, padding: space.lg, gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="calendar" size={16} color={colors.accent} stroke={2} />
-        <Text v="label" color={colors.accent}>{tr(when)} · {tr(KIND_LABEL[day.kind])}</Text>
-        <Text v="caption" color={colors.onHeaderSoft} style={{ marginLeft: 'auto' }}>{hijriText(y, m, d)}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${tr(when)}: ${day.title}. ${tr('Details öffnen')}`} onPress={() => nav.push({ name: 'specialDay', day, when })}
+      style={{ backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.tintBorder, borderRadius: radius.lg, padding: 14, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={KIND_ICON[day.kind]} size={18} color={colors.tintInk} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>{tr(when)} · {hijriText(y, m, d)}</Text>
+          <Text v="bodyLg" style={{ fontWeight: '600' }}>{day.title}</Text>
+        </View>
+        <Icon name="chevron" size={18} color={colors.tintInk} />
       </View>
-      <Text v="h1" color="#FFFFFF" accessibilityRole="header">{day.title}</Text>
-      <Text v="body" color={colors.onHeaderSoft}>{day.hint}</Text>
-      {day.message ? <Text v="body" color="#FFFFFF" style={{ fontStyle: 'italic' }}>{day.message}</Text> : null}
-      {ar && day.verse ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Vers zum Tag')}: ${verseSource(day.verse)}. ${tr('Antippen für die Übersetzung')}`} onPress={() => setOpen(true)}
-          style={{ backgroundColor: colors.headerGlass, borderRadius: radius.lg, padding: space.md, gap: 6, minHeight: 48 }}>
-          <Text arabic color={colors.accent} style={{ fontSize: 24, lineHeight: 42, textAlign: 'right', writingDirection: 'rtl' }} numberOfLines={3}>{ar}</Text>
-          <Text v="caption" color={colors.onHeaderSoft}>{tr('Vers zum Tag')} · {verseSource(day.verse)}</Text>
-          <Text v="caption" color={colors.accent} style={{ fontWeight: '600' }}>{tr('Antippen für die Übersetzung')} ›</Text>
-        </Pressable>
+      {day.verse ? (
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.tintBorder, paddingTop: 10, gap: 4 }}>
+          {verseLine ? <Text arabic={arabicUi} v="small" color={colors.textSoft} style={arabicUi ? { fontSize: 19, lineHeight: 34 } : { fontStyle: 'italic' }}>{arabicUi ? verseLine : `„${verseLine}“`}</Text> : null}
+          <Text v="caption" color={colors.tintInk} style={{ fontWeight: '600' }}>{tr('Vers zum Tag')} · {verseSource(day.verse)}</Text>
+        </View>
       ) : null}
-      <VerseSheet verseKey={open ? day.verse : null} onClose={() => setOpen(false)} />
-    </View>
+    </Pressable>
   );
 }
