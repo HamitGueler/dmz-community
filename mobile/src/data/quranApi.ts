@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { parseSegments, WordTiming } from '../domain/duaClip';
 import { audioUrl } from '../domain/quranSettings';
+import { isIsolatedPreview } from './config';
 
 /**
  * Übersetzungen und Rezitationen zur Laufzeit von der Quran.com-Schnittstelle (v4, ohne Schlüssel), README Abschnitt 14.
@@ -12,6 +13,7 @@ const API = 'https://api.quran.com/api/v4';
 const memory = new Map<string, unknown>();
 
 async function getJson<T>(url: string): Promise<T> {
+  if (isIsolatedPreview) throw new Error('Übersetzung und Rezitation sind in dieser Vorschau nicht dabei. In der App gibt es beides.');
   let res: Response;
   try { res = await fetch(url, { headers: { Accept: 'application/json' } }); } catch { throw new Error('Keine Verbindung zu Quran.com. Bitte Internet prüfen.'); }
   if (!res.ok) throw new Error(`Quran.com antwortet nicht wie erwartet (${res.status}).`);

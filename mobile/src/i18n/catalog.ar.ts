@@ -253,6 +253,7 @@ export const AR: Record<string, string> = {
   "Zurzeit läuft keine Aktion.": "لا توجد حملة جارية حالياً.",
   "Neue Spendenaktionen erscheinen hier.": "حملات التبرع الجديدة تظهر هنا.",
   "Bitte einen Betrag wie 35 oder 12,50 eingeben.": "يرجى إدخال مبلغ مثل 35 أو 12,50.",
+  "Übersetzung und Rezitation sind in dieser Vorschau nicht dabei. In der App gibt es beides.": "الترجمة والتلاوة غير متاحتين في هذه المعاينة، وهما موجودتان في التطبيق.",
   "Vorschau: Beiträge und Zahlen sind Beispiele": "معاينة: المنشورات والأرقام أمثلة فقط",
   "Achtung: Die Spendenaktionen in dieser Vorschau sind Beispiele, aber das Formular der Webseite ist echt. Eine Spende dort geht wirklich an die Gemeinde.": "تنبيه: حملات التبرع في هذه المعاينة أمثلة فقط، لكن نموذج الموقع حقيقي. أي تبرع هناك يصل فعلاً إلى الجالية.",
   "Das Formular öffnet sich im Browser.": "يُفتح النموذج في المتصفح.",

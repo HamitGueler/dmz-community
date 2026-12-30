@@ -6,7 +6,7 @@ const path = require('path');
 module.exports = ({ config }) => {
   const adhan = path.join(__dirname, 'assets', 'sounds', 'adhan.mp3');
   const hasAdhan = fs.existsSync(adhan);
-  // Unterordner der Web-Vorschau, z. B. /dmz-community auf GitHub Pages (README, Abschnitt 11); leer = Wurzel.
+  // Unterordner der Web-Vorschau, z. B. /vorschau (README, Abschnitt 11); leer = Wurzel.
   const baseUrl = (process.env.WEB_BASE_URL ?? '').trim();
   return {
     ...config,

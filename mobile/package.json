@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "export:web": "expo export --platform web",
+    "export:artifact": "node scripts/build-web-artifact.mjs",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "apk": "eas build --platform android --profile preview",
