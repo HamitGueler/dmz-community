@@ -6,6 +6,7 @@ import { Button, Card, ErrorState, Loading, Notice, Text } from '../components/u
 import { donationFormUrl } from '../domain/donation';
 import { donationPrefillScript, newPledgeId, startSupport } from '../domain/support';
 import { todayKey } from '../domain/time';
+import { isWebPreview } from '../data/config';
 import { useSettings } from '../data/settings';
 import { useNav } from '../navigation/navigation';
 import { useTheme } from '../theme/appearance';
@@ -31,6 +32,7 @@ export function DonationFormScreen({ amount, monthly = false }: { amount?: numbe
       <Screen header={<SubHeader title="Online spenden" onBack={nav.pop} />}>
         <Card style={{ gap: 12 }}>
           <Text>Das Formular öffnet sich im Browser.</Text>
+          {isWebPreview ? <Notice icon="heart" text="Achtung: Die Spendenaktionen in dieser Vorschau sind Beispiele, aber das Formular der Webseite ist echt. Eine Spende dort geht wirklich an die Gemeinde." /> : null}
           <Button label="Formular öffnen" onPress={() => void Linking.openURL(url)} />
         </Card>
       </Screen>

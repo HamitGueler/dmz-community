@@ -8,6 +8,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './auth/session';
 import { ToastProvider, useToast } from './components/feedback';
+import { WebPreviewFrame } from './components/WebPreview';
 import { TabBar } from './components/TabBar';
 import { NavigationProvider, useNav } from './navigation/navigation';
 import { AdminScreen } from './screens/AdminScreen';
@@ -127,7 +128,7 @@ function Shell() {
       </View>
     );
   }
-  return (<View style={[{ flex: 1, backgroundColor: colors.page }, rtlStyle(lang)]}><StatusBar style="light" />{body}</View>);
+  return (<View style={[{ flex: 1, backgroundColor: colors.page }, rtlStyle(lang)]}><StatusBar style="light" /><WebPreviewFrame>{body}</WebPreviewFrame></View>);
 }
 
 installGlobalErrorHandler();

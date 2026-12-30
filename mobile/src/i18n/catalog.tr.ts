@@ -253,6 +253,8 @@ export const TR: Record<string, string> = {
   "Zurzeit läuft keine Aktion.": "Şu anda devam eden kampanya yok.",
   "Neue Spendenaktionen erscheinen hier.": "Yeni bağış kampanyaları burada görünür.",
   "Bitte einen Betrag wie 35 oder 12,50 eingeben.": "Lütfen 35 veya 12,50 gibi bir tutar gir.",
+  "Vorschau: Beiträge und Zahlen sind Beispiele": "Önizleme: Paylaşımlar ve sayılar örnektir",
+  "Achtung: Die Spendenaktionen in dieser Vorschau sind Beispiele, aber das Formular der Webseite ist echt. Eine Spende dort geht wirklich an die Gemeinde.": "Dikkat: Bu önizlemedeki bağış kampanyaları örnektir, ancak web sitesindeki form gerçektir. Orada yapılan bağış gerçekten cemaate gider.",
   "Das Formular öffnet sich im Browser.": "Form tarayıcıda açılır.",
   "Formular öffnen": "Formu aç",
   "Vielen Dank für deine Spende! Die Bestätigung kommt per E-Mail.": "Bağışın için çok teşekkürler! Onay e-posta ile gelir.",

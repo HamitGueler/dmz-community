@@ -159,6 +159,14 @@ EXPO_PUBLIC_API_URL=http://<Rechner>:5000 npx expo start   # mit lokalem Backend
 ```
 
 **APK:** GitHub, Actions, „Android APK“, Run workflow. Optional eine Server-Adresse eintragen (leer = Demo-APK). Nach rund 15 Minuten liegt `dmz-community-*.apk` als Artefakt am Lauf. Mit dem Feld „release_tag“ (z. B. `v0.1.0-demo`) wird sie zusätzlich als Prerelease veröffentlicht; das ist der einfachste Download, auch direkt auf dem Handy (Releases-Seite des Repos). Die APK ist für den Test per Direktinstallation (Unbekannte Quellen erlauben) und mit einem Debug-Schlüssel signiert, noch nicht für den Play Store. 
+
+**Web-Vorschau (zum Weitergeben, z. B. an iPhone-Nutzer):** Der Workflow „Web-Vorschau“ (`.github/workflows/web.yml`) baut die App als Webseite im Demo-Modus und stellt sie nach jedem Merge in `main` auf GitHub Pages: https://hamitgueler.github.io/dmz-community/. Einmalige Voraussetzung: Settings › Pages › Source „GitHub Actions“. In Pull Requests wird nur gebaut, nicht veröffentlicht.
+- Immer nur Beispieldaten: keine Server-Adresse, kein Backend, keine echten Mitglieder. Eine Zeile oben sagt das in allen drei Sprachen (`components/WebPreview.tsx`). Eingaben liegen nur im Browser; Beiträge und Anmeldungen sind nach dem Neuladen weg. Die Seite bittet Suchmaschinen, sie nicht aufzunehmen (`noindex`).
+- „App unterstützen“ läuft mit `EXPO_PUBLIC_SUPPORT_PROVIDER=demo` ohne Zahlung. „Online spenden“ führt zum echten Formular der Webseite und weist vorher darauf hin.
+- Auf dem iPhone: in Safari öffnen, Teilen, „Zum Home-Bildschirm“; dann startet sie ohne Adressleiste (`mobile/public/index.html`, `manifest.json`).
+- Nicht im Browser: Gebets- und Fastenerinnerungen, Push-Nachrichten, Adhan, Widgets, „Mabruk senden“ aus der Mitteilung, Nutzung ohne Internet.
+- Lokal: `cd mobile && EXPO_PUBLIC_SUPPORT_PROVIDER=demo npm run export:web`, dann `dist/` mit einem beliebigen Webserver öffnen. Für einen Unterordner `WEB_BASE_URL=/dmz-community` setzen.
+
 **APK über Expo (ohne GitHub Actions):** Der Build läuft dann in der Expo-Cloud und braucht nur ein kostenloses Konto auf expo.dev.
 
 ```bash
