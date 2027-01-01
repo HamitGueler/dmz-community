@@ -21,7 +21,7 @@
     "@expo-google-fonts/scheherazade-new": "^0.4.3",
     "@expo/metro-runtime": "~6.1.2",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "@umalqura/core": "^0.0.7",
+    "@umalqura/core": "^0.0.9",
     "adhan": "^4.4.6",
     "expo": "~54.0.0",
     "expo-asset": "~12.0.14",
